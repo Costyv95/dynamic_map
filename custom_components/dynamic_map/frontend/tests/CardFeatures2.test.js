@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { normalizeAction, buildQuickActions, updateQuickActions, lightsOnCount } from '../card/QuickActions.js';
+import { normalizeAction, buildQuickActions, updateQuickActions, lightsOnCount, guestHeld } from '../card/QuickActions.js';
 import { tempColor, roomTemperatureEntity, roomTint, tintSignature } from '../card/RoomTemperature.js';
 import { tintPalette, updateRoomStyles } from '../core/RoomStyles.js';
 
@@ -23,6 +23,37 @@ describe('built-in all-lights-off chip', () => {
         const off = { renderRoot: document.createElement('div'), config: { lights_off_button: false }, _hass: hass };
         buildQuickActions(off);
         expect(off.renderRoot.querySelector('.dm-quick-chip')).toBeNull();
+    });
+});
+
+describe('guest mode on the all-lights-off chip', () => {
+    const dial = (state, ids) => ({ state, attributes: { guest_entities: ids } });
+    it('leaves the held lights out of the count and the call while the dial is On, and only then', () => {
+        const hass = { states: {
+            'light.office': { state: 'on' }, 'light.kitchen': { state: 'on' }, 'light.flamingo': { state: 'on' },
+            'input_select.guest_mode': dial('On', ['light.office', 'light.flamingo', 'switch.office_plug']),
+        }, callService: vi.fn() };
+        expect([...guestHeld(hass)]).toEqual(['light.office', 'light.flamingo', 'switch.office_plug']);
+        expect(lightsOnCount(hass)).toBe(1);
+        const host = { renderRoot: document.createElement('div'), config: {}, _hass: hass };
+        buildQuickActions(host);
+        const chip = host.renderRoot.querySelector('.dm-quick-chip');
+        expect(chip.textContent).toContain('All lights off · 1');
+        chip.click(); chip.click();
+        expect(hass.callService).toHaveBeenCalledWith('light', 'turn_off', { entity_id: ['light.kitchen'] });
+        hass.states['light.kitchen'].state = 'off';
+        updateQuickActions(host, hass);
+        expect(chip.hidden).toBe(true);                               // only held lights on: nothing for the chip
+        hass.states['input_select.guest_mode'] = dial('Off', ['light.office', 'light.flamingo']);
+        expect(lightsOnCount(hass)).toBe(2);
+    });
+
+    it('holds nothing without the dial or with a malformed attribute', () => {
+        const states = { 'light.a': { state: 'on' } };
+        expect(guestHeld({ states }).size).toBe(0);
+        expect(guestHeld({ states: { ...states, 'input_select.guest_mode': { state: 'On', attributes: { guest_entities: 'light.a' } } } }).size).toBe(0);
+        expect(guestHeld({ states: { ...states, 'input_select.guest_mode': { state: 'On' } } }).size).toBe(0);
+        expect(guestHeld(null).size).toBe(0);
     });
 });
 

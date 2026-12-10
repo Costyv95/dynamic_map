@@ -11,7 +11,8 @@
  *       name: Garden
  *
  * A built-in "All lights off · N" chip (two taps) leads the row while any
- * light is on; `lights_off_button: false` removes it.
+ * light is on; `lights_off_button: false` removes it. While the Guest mode dial is On it skips
+ * the lights that dial holds (see GUEST_DIAL).
  */
 
 const CONFIRM_MS = 4000;
@@ -23,10 +24,25 @@ const CONFIRM_MS = 4000;
  */
 const LIGHTS_OFF = { builtin: 'lights_off', name: 'All lights off', icon: '🌙', call: { domain: 'light', service: 'turn_off', data: {} }, entity: null, confirm: true };
 
-/** The lights that are on right now. */
+/**
+ * Guest mode (ha_agent guest_mode.yaml): while this dial is On, the ids in its `guest_entities`
+ * attribute belong to a guest's room, and house-wide moves leave them alone. The chip neither
+ * counts nor switches them off; tapping them on the map still works.
+ */
+export const GUEST_DIAL = 'input_select.guest_mode';
+
+/** The ids Guest mode holds right now (empty unless the dial is On). */
+export function guestHeld(hass) {
+    const dial = hass && hass.states ? hass.states[GUEST_DIAL] : null;
+    const ids = dial && dial.state === 'On' && dial.attributes ? dial.attributes.guest_entities : null;
+    return new Set(Array.isArray(ids) ? ids : []);
+}
+
+/** The lights that are on right now, minus those Guest mode holds. */
 export function lightsOn(hass) {
     if (!hass || !hass.states) return [];
-    return Object.keys(hass.states).filter(id => id.startsWith('light.') && hass.states[id].state === 'on');
+    const held = guestHeld(hass);
+    return Object.keys(hass.states).filter(id => id.startsWith('light.') && hass.states[id].state === 'on' && !held.has(id));
 }
 
 /** How many lights are on right now. */
