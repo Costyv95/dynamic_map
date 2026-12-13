@@ -104,9 +104,22 @@ Everything lives in `<config>/dynamic_map_data/`:
 | `bg_floorN.png` | Only on floors made before floors were drawn (no `canvas`): read as the background, never written. The editor's 🎨 dialog can retire it. |
 | `icons/` | Custom icon images offered in the editor |
 
+### Editing one shortcut (services)
+
+For agents and scripts that should change one object, not save the whole file (#4873):
+
+| Service | Data | Reply |
+|---|---|---|
+| `dynamic_map.list_shortcuts` | `floor` | `{floor, shortcuts: [{id, name, type, entity_id?, parent?, description?}]}` |
+| `dynamic_map.get_shortcut` | `floor`, `id` | `{shortcut}`: the whole stored object |
+| `dynamic_map.save_shortcut` | `floor`, `shortcut` | `{shortcut, created}` |
+| `dynamic_map.delete_shortcut` | `floor`, `id` | `{deleted}`: pass it back to save to undo |
+
+`save_shortcut` adds the object when its `id` is missing or unknown (it then needs `name`, `type` and `position`, given as `[x, y]` in map % for both layouts or as `{horizontal, vertical}`; `scaleX`/`scaleY` default to 1). Otherwise it changes only the keys given: `config` merges one level deep, `null` removes a key, and `_` runtime keys are dropped. A new `entity_id` must exist and a `parent` must be a room on that floor. Writes keep the one-deep `.bak` like the editor's, and open cards reload through the `dynamic_map/data/subscribe` feed. An editor tab still open on older data overwrites the change on its next Save.
+
 ## Security model
 
-All `/api/dynamic_map/*` endpoints require Home Assistant authentication; write endpoints (save/delete) additionally require an **admin** user. The save endpoint only accepts the known per-floor filenames — it cannot write arbitrary files. The editor (an iframe panel) authenticates with your existing HA session; if you get an authentication error there, log in to HA with *"Keep me logged in"* checked and reload.
+All `/api/dynamic_map/*` endpoints require Home Assistant authentication; write endpoints (save/delete) additionally require an **admin** user. The save endpoint only accepts the known per-floor filenames — it cannot write arbitrary files. `save_shortcut` and `delete_shortcut` are open to admins and to the user ids listed in `dynamic_map: shortcut_writers:` (for a non-admin agent such as Niffty Core); a call without a user is refused. The editor (an iframe panel) authenticates with your existing HA session; if you get an authentication error there, log in to HA with *"Keep me logged in"* checked and reload.
 
 ## Development
 

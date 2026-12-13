@@ -15,18 +15,23 @@ function chip(entity, builtin) {
     return { chip: el, item: { entity, builtin } };
 }
 
-/** hass whose connection records the ha_tools subscription, so a test can push to it. */
+/**
+ * hass whose connection records the ha_tools subscription, so a test can push
+ * to it. Other feeds the card opens (dynamic_map/data) get a no-op one.
+ */
 function hassWithHaTools() {
     const feed = { push: null, unsub: vi.fn() };
+    feed.subscribe = vi.fn(async (cb, msg) => {
+        feed.push = cb;
+        feed.msg = msg;
+        return feed.unsub;
+    });
     const hass = {
         states: {},
         callService: vi.fn(),
         connection: {
-            subscribeMessage: vi.fn(async (cb, msg) => {
-                feed.push = cb;
-                feed.msg = msg;
-                return feed.unsub;
-            }),
+            subscribeMessage: (cb, msg) => (msg.type === HIDDEN_SUBSCRIBE.type
+                ? feed.subscribe(cb, msg) : Promise.resolve(() => {})),
         },
     };
     return { hass, feed };
@@ -78,11 +83,11 @@ describe('hidden entities from HA Tools', () => {
 
     it('subscribes once, however often hass changes', async () => {
         const card = cardWith({});
-        const { hass } = hassWithHaTools();
+        const { hass, feed } = hassWithHaTools();
         card.hass = hass;
         card.hass = { ...hass };
         await flush();
-        expect(hass.connection.subscribeMessage).toHaveBeenCalledTimes(1);
+        expect(feed.subscribe).toHaveBeenCalledTimes(1);
     });
 
     it('shows everything when HA Tools is not installed', async () => {
@@ -108,7 +113,7 @@ describe('hidden entities from HA Tools', () => {
         expect(feed.unsub).toHaveBeenCalledTimes(1);
         card.hass = hass;
         await flush();
-        expect(hass.connection.subscribeMessage).toHaveBeenCalledTimes(2);
+        expect(feed.subscribe).toHaveBeenCalledTimes(2);
     });
 
     it('leaves the built-in lights-off chip to its own rule', () => {
