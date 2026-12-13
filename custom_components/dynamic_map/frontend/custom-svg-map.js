@@ -19,6 +19,7 @@ import { buildTempLegend } from './card/TempLegend.js?v=3.2.1';
 import { buildSearch } from './card/Search.js?v=3.2.1';
 import { buildCalibrate } from './card/Calibrate.js?v=3.2.1';
 import { applyHidden, unwatchHidden, watchHidden } from './card/HiddenEntities.js?v=3.2.1';
+import { unwatchData, watchData } from './card/DataWatch.js?v=3.2.1';
 import { setDataBase, setDataFetch } from './shared/DataUrl.js?v=3.2.1';
 import { buildChoresMode } from './card/ChoresMode.js?v=3.2.1';
 import { choresSignature } from './card/Chores.js?v=3.2.1';
@@ -83,6 +84,7 @@ class CustomSvgMap extends HTMLElement {
         // may re-attach later (#1736). The loop parks and resumes on connect.
         if (this.animationFrame) { cancelAnimationFrame(this.animationFrame); this.animationFrame = null; this._parked = true; }
         unwatchHidden(this);
+        unwatchData(this);
     }
 
     static getStubConfig() {
@@ -213,6 +215,7 @@ class CustomSvgMap extends HTMLElement {
         }
         this.updateLiveFeatures(hass);
         watchHidden(this, hass);
+        watchData(this, hass);
         applyHidden(this);
     }
 

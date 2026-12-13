@@ -126,3 +126,58 @@ run_vacuum_schedule:
       required: true
       selector:
         text:
+list_shortcuts:
+  name: List map shortcuts
+  description: One short line per object on a floor (id, name, type, entity, room, description).
+  fields:
+    floor:
+      name: Floor
+      required: true
+      selector:
+        number: {min: 0, max: 20}
+get_shortcut:
+  name: Get a map shortcut
+  description: The whole stored object, as the editor saves it.
+  fields:
+    floor:
+      name: Floor
+      required: true
+      selector:
+        number: {min: 0, max: 20}
+    id:
+      name: Id
+      required: true
+      selector:
+        text:
+save_shortcut:
+  name: Save a map shortcut
+  description: >-
+    Add an object to a floor, or change one by its id (only the keys given change;
+    config merges one level; null removes a key). A new one needs name, type and
+    position ([x, y] in map %). Admins and the users in shortcut_writers only.
+  fields:
+    floor:
+      name: Floor
+      required: true
+      selector:
+        number: {min: 0, max: 20}
+    shortcut:
+      name: Shortcut
+      required: true
+      example: '{"name": "Reading lamp", "type": "light", "entity_id": "light.reading", "position": [40, 55]}'
+      selector:
+        object:
+delete_shortcut:
+  name: Delete a map shortcut
+  description: Remove one object from a floor; the reply carries it, so it can be saved back. Admins and the users in shortcut_writers only.
+  fields:
+    floor:
+      name: Floor
+      required: true
+      selector:
+        number: {min: 0, max: 20}
+    id:
+      name: Id
+      required: true
+      selector:
+        text:

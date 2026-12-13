@@ -23,7 +23,7 @@ from .const import (
     DOMAIN,
     URL_BASE_DATA,
 )
-from . import storage, texture_gen
+from . import data_feed, storage, texture_gen
 from .panel_entry import PANEL_ENTRY_URL, panel_entry_js
 
 _LOGGER = logging.getLogger(__name__)
@@ -73,6 +73,7 @@ class DynamicMapSaveView(DynamicMapView):
         except OSError as err:
             _LOGGER.error("Failed to save %s: %s", filename, err)
             return self.error(str(err), status=500)
+        data_feed.changed(self.hass, filename)
         return self.json({"success": True})
 
 

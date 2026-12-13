@@ -3,7 +3,7 @@
   "name": "Dynamic Floorplan Map",
   "version": "4.0.0",
   "documentation": "https://github.com/Costyv95/dynamic_map",
-  "dependencies": ["http", "frontend"],
+  "dependencies": ["http", "frontend", "websocket_api"],
   "codeowners": ["@Costyv95"],
   "requirements": [],
   "iot_class": "local_push"
