@@ -60,7 +60,7 @@ def status(dm_repo, portal_repo, fetch=True):
 def main():
     home = os.path.expanduser("~/workspace")
     dm_repo = os.environ.get("DYNAMIC_MAP_REPO", os.path.join(home, "dynamic_map"))
-    portal_repo = os.environ.get("PORTAL_REPO", os.path.join(home, "portal-platform"))
+    portal_repo = os.environ.get("PORTAL_REPO", os.path.join(home, "portal"))
     try:
         pinned, modified, behind = status(dm_repo, portal_repo)
     except (subprocess.CalledProcessError, OSError, ValueError, KeyError) as err:
