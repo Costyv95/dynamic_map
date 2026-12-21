@@ -17,6 +17,12 @@ SRC="$REPO_ROOT/custom_components/dynamic_map"
 REMOTE_HOST="${DYNAMIC_MAP_REMOTE:-ghemo_smoto@192.168.1.55}"
 REMOTE_PATH="${DYNAMIC_MAP_REMOTE_PATH:-/homeassistant/custom_components/dynamic_map/}"
 
+# Read only the user's ssh config: in the agent sandbox /etc/ssh is owned by
+# nobody, and ssh refuses it ("Bad owner or permissions"). RSYNC_RSH wins if set.
+SSH=(ssh)
+[ -f "$HOME/.ssh/config" ] && SSH=(ssh -F "$HOME/.ssh/config")
+export RSYNC_RSH="${RSYNC_RSH:-${SSH[*]}}"
+
 # 0. Build: copy sources to a temp dir and stamp cache-busting versions there
 BUILD_DIR="$(mktemp -d)"
 trap 'rm -rf "$BUILD_DIR"' EXIT
@@ -101,7 +107,7 @@ fi
 EOF
 )
 
-ssh -o ConnectTimeout=5 "$REMOTE_HOST" "$REMOTE_COMMANDS"
+"${SSH[@]}" -o ConnectTimeout=5 "$REMOTE_HOST" "$REMOTE_COMMANDS"
 
 echo ""
 echo "=== Deployment & Restart Completed Successfully ==="
