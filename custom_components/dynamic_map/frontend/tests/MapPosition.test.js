@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import '../custom-svg-map.js';
-import { spotForState } from '../card/PresenceLayer.js';
+import { isAway, spotForState } from '../card/PresenceLayer.js';
 import { buildCalibrate, toMapPercent, defaultTracker, roomAtPercent, roomProgress, stepText } from '../card/Calibrate.js';
 
 const svgNS = 'http://www.w3.org/2000/svg';
@@ -50,6 +50,24 @@ describe('map-position dots (#1354)', () => {
     it('a plain Bermuda area sensor still works (no x/y)', () => {
         expect(spotForState({ state: 'Office', attributes: {} }, 2)).toBe(null);
         expect(spotForState(pos({ floor: 2, x: 'nope', y: 1 }), 2)).toBe(null);
+    });
+
+    it("hides the dot while the person is out, though the sensor holds its last spot", () => {
+        const card = makeCard({ presence: [{ entity: 'sensor.p', person: 'person.p' }] });
+        card.buildPresenceLayer();
+        const spot = pos({ floor: 2, x: 12.5, y: 27, source: 'fingerprint' });
+        const dot = card._presenceDots[0];
+        card.updatePresence({ states: { 'sensor.p': spot, 'person.p': { state: 'home', attributes: {} } } });
+        expect(dot.visible).toBe(true);
+        for (const away of ['not_home', 'Costin Work']) {
+            card.updatePresence({ states: { 'sensor.p': spot, 'person.p': { state: away, attributes: {} } } });
+            expect(dot.visible).toBe(false);
+        }
+        // An unknown person (or none) leaves the sensor to decide.
+        card.updatePresence({ states: { 'sensor.p': spot, 'person.p': { state: 'unknown', attributes: {} } } });
+        expect(dot.visible).toBe(true);
+        expect(isAway(undefined)).toBe(false);
+        expect(isAway({ state: 'unavailable' })).toBe(false);
     });
 });
 

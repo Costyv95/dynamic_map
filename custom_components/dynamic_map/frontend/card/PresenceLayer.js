@@ -8,6 +8,11 @@ import { MapGeometry } from '../shared/MapGeometry.js?v=3.2.1';
  *
  * A dynamic_map map-position sensor (#1354) also carries `floor`, `x`, `y`
  * (map %): the dot then sits on that spot, and only on that floor.
+ *
+ * `person` (optional, a person entity) hides the dot while HA says the
+ * person is out: the position sensor holds its last spot while no proxy
+ * hears the phone (a locked phone at home), so it can't tell a quiet phone
+ * from one that left. An unknown or missing person changes nothing.
  */
 
 // Same set, order and floor rule as position_math.room_for_area; both suites
@@ -44,7 +49,7 @@ export function buildPresenceLayer(host) {
         label.textContent = initial;
         el.appendChild(label);
         layer.appendChild(el);
-        return { el, label, entity: it.entity, visible: false, curX: 0, curY: 0, tx: 0, ty: 0 };
+        return { el, label, entity: it.entity, person: it.person || null, visible: false, curX: 0, curY: 0, tx: 0, ty: 0 };
     });
     host.presenceLayer = layer;
     host.mapRoot.appendChild(layer);
@@ -87,6 +92,10 @@ export function updatePresence(host, hass) {
     if (!host._presenceDots || !hass || !hass.states) return;
     const byRoom = {};
     host._presenceDots.forEach(dot => {
+        if (isAway(hass.states[dot.person])) {
+            hide(dot);
+            return;
+        }
         const st = hass.states[dot.entity];
         const spot = spotForState(st, host.activeFloor);
         if (spot) {
@@ -154,6 +163,12 @@ export function spotForState(st, activeFloor) {
     const x = Number(a.x), y = Number(a.y);
     if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
     return { here: String(a.floor) === String(activeFloor), x, y };
+}
+
+/** Whether a person entity says they are out of the house: any known state but home. */
+export function isAway(person) {
+    const s = person ? String(person.state ?? '').trim().toLowerCase() : '';
+    return !!s && s !== 'home' && s !== 'unknown' && s !== 'unavailable';
 }
 
 function hide(dot) {
