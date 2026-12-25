@@ -18,7 +18,7 @@ import voluptuous as vol
 
 from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse
 from homeassistant.exceptions import ServiceValidationError
-from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import config_validation as cv, entity_registry as er
 
 from . import storage
 from .const import DATA_DIR, DOMAIN
@@ -80,7 +80,7 @@ class ObjectServices:
     def house(self):
         return self.hass.data[DOMAIN]["house"]
 
-    async def _floors(self):
+    async def async_floors(self):
         run = self.hass.async_add_executor_job
         try:
             self.kinds = self.kinds or await run(load_kinds)
@@ -93,7 +93,7 @@ class ObjectServices:
         return f"{call.data['by']} ({user})" if "by" in call.data else user
 
     async def async_list(self, call: ServiceCall):
-        floors, _ = await self._floors()
+        floors, _ = await self.async_floors()
         asked = {k: v for k, v in call.data.items() if k != "id"}
         try:
             found = search(floors, oid=call.data.get("id"), **asked)
@@ -104,25 +104,32 @@ class ObjectServices:
         return {"objects": found, "floors": [{"floor": f.number, "name": f.name, "size": [round(f.width, 1), round(f.height, 1)],
                                               "rooms": [r.get("name") for r in f.rooms]} for f in floors]}
 
+    def exists(self, eid):
+        """A disabled entity has no state and is there all the same."""
+        return self.hass.states.get(eid) is not None or er.async_get(self.hass).async_get(eid) is not None
+
     async def async_change(self, call: ServiceCall):
-        by, how = await self._who(call), call.data["how"]
+        try:
+            return await self.async_apply(call.data["changes"], await self._who(call), call.data["how"], call.data.get("own_only", False))
+        except (ObjectError, HouseError) as err:
+            raise ServiceValidationError(str(err)) from err
+
+    async def async_apply(self, changes, by, how="agent", own_only=False):
+        """Run the operations and save them together; ObjectError or HouseError when nothing was changed."""
         for last in (False, True):   # once more on the fresh files when somebody saved in between
-            floors, base = await self._floors()
+            floors, base = await self.async_floors()
             was = {f.number: json.dumps(f.items) for f in floors}
-            change = Change(floors, how, lambda eid: self.hass.states.get(eid) is not None, call.data.get("own_only", False))
-            files = {}
+            change = Change(floors, how, self.exists, own_only)
+            for op in changes:
+                change.run(op)
+            files = {f"shortcuts_floor{f.number}.json": f.items for f in floors if json.dumps(f.items) != was[f.number]}
             try:
-                for op in call.data["changes"]:
-                    change.run(op)
-                files = {f"shortcuts_floor{f.number}.json": f.items for f in floors if json.dumps(f.items) != was[f.number]}
                 if files:
                     await self.house.async_save(files, by=by, base={n: base[n] for n in files}, how=how)
                 break
-            except HouseConflict as err:
+            except HouseConflict:
                 if last:
-                    raise ServiceValidationError(str(err)) from err
-            except (ObjectError, HouseError) as err:
-                raise ServiceValidationError(str(err)) from err
+                    raise
         _LOGGER.info("%s changed %s", by, ", ".join(change.touched) if files else "nothing")
         left = {d["id"]: d for d in with_neighbours(floors, search(floors), change.touched)}
         return {"objects": [left[i] for i in change.touched if i in left], "removed": [i for i in change.touched if i not in left],

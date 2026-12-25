@@ -40,6 +40,7 @@ Every look, the 3D file, the chores and the services read it. One record per thi
 | `part_of` | the object this is a part of; a part moves and turns with it |
 | `position`, `scaleX`, `scaleY`, `rotation` | in the units of the drawing, like walls and rooms, so correcting the floor's scale moves everything together |
 | `above`, `tall`, `size` | metres: height over the floor, own height, and the real size of a thing shown as a badge |
+| `matched` | `{entity_id, why, unconfirmed?}`: the new-device rule linked that entity, and why; `unconfirmed` until a person agrees |
 | `source`, `unconfirmed` | `agent` or `scan` when no person put it there; `unconfirmed` until a person says it is right |
 
 **Drawn objects with a device.** A sofa, fridge or door with an `entity_id` is drawn from its size, and its device's badge stands on it
@@ -68,6 +69,16 @@ unless a person asked you to change what is theirs: it refuses to touch anything
 map: a dashed outline, and for whoever may edit a "?" that asks Keep or Remove (`card/Unconfirmed.js`). Niffty does all this with her tool `house_objects`
 (ha_agent, `niffty_core/crates/tools`): anyone but a guest may have her pencil something in or take that back; changing a person's things follows the
 same rule as the editor, so an admin is asked unless one is signed in.
+
+**A new device.** Three minutes after a device is added to Home Assistant (named and given a room by then) a rule looks for the thing it is
+(`device_match.py`): kind, room, shared name, and without a room where its Bluetooth is heard. One free thing well ahead of the others is linked
+at once, marked with a "?" on the map (Right or Undo) and told to the phones in `dynamic_map: ask:`, with the reason. Otherwise the phones get
+one question with a lettered picture: a free thing, a new one, a part of a thing that has a device, or not on the map. At most three questions
+are open at a time (`new_devices.py`). Things a scan found are candidates like all others; a thing whose entity is gone from Home Assistant is free again.
+`dynamic_map.new_devices` lists what waits and the things that look like a device and have none; `dynamic_map.answer_device` answers for a person.
+Without `ask:` nothing of this runs. Android shows only the first three buttons: use an iPhone. The first start takes every device as known.
+`ha_tests/` tries it in a real Home Assistant, in a venv of its own: `uv venv --python 3.14 V && uv pip install --python V/bin/python
+pytest-homeassistant-custom-component pillow && V/bin/python -m pytest --asyncio-mode=auto ha_tests`.
 
 **Who did what.** The app compares every save with the one before and logs each object that changed in
 `/opt/data/house/objects.jsonl` (`house_app/object_log.py`): when, who, and how (`hand`, `agent`, `scan`, `system`, `undo`).

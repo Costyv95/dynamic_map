@@ -10,6 +10,7 @@ Each has a lasting `id`, a `kind` (frontend/object_kinds.json) and a name, and o
     size         [width, depth] in metres of what is drawn as a badge, once known
     source       "agent" or "scan" when no person put it there
     unconfirmed  true until a person agreed that it is there
+    matched      {entity_id, why, unconfirmed?}: device_match.py linked that entity, for this reason; unconfirmed until a person agreed
 
 Places and drawn sizes are kept in the drawing's units, like the walls and rooms: a better scale
 then moves all of them together. This module speaks metres, from the drawing's top left corner:
@@ -124,7 +125,7 @@ class Floor:
             "floor": self.number, "room": room.get("name") if room else None, "room_id": room.get("id") if room else None,
             "at": [round(x, 2), round(y, 2)], "turn": round(self.turn_of(obj), 1), "size": self.size(obj),
             "entities": self.entities(obj), "parts": [o["id"] for o in self.items if o.get("part_of") == obj["id"]],
-            **{k: obj[k] for k in ("part_of", "above", "tall", "source", "description") if obj.get(k) not in (None, "")},
+            **{k: obj[k] for k in ("part_of", "above", "tall", "source", "description", "matched") if obj.get(k) not in (None, "")},
         }
         return {**out, "unconfirmed": True} if obj.get("unconfirmed") else out
 
@@ -182,14 +183,14 @@ def room_named(floors, wanted):
 
 def search(floors, floor=None, room=None, kind=None, name=None, entity_id=None, oid=None):
     """Descriptions of the objects that fit every condition given; `name` fits any part of the name or the kind's."""
-    in_room = room_named(floors, room)[1]["id"] if room else None
+    where, in_room = room_named(floors, room) if room else (None, None)   # a room's id is only its own on its floor
     out = []
     for f in floors:
-        if floor is not None and f.number != floor:
+        if (floor is not None and f.number != floor) or (where and f is not where):
             continue
         for obj in f.items:
             d = f.describe(obj)
-            if ((oid and d["id"] != oid) or (in_room and d["room_id"] != in_room) or (kind and d["kind"] != kind)
+            if ((oid and d["id"] != oid) or (in_room and d["room_id"] != in_room["id"]) or (kind and d["kind"] != kind)
                     or (entity_id and entity_id not in d["entities"])
                     or (name and name.casefold() not in f"{d['name']} {d['is']}".casefold())):
                 continue

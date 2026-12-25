@@ -60,6 +60,20 @@ describe('a thing nobody agreed to yet', () => {
         expect(dialog().querySelector('.dm-ask-yes').disabled).toBe(false);
     });
 
+    it('asks about a device the rule linked: right keeps it, undo takes only that device off', async () => {
+        const linked = { ...LAMP, unconfirmed: undefined, entity_id: 'light.new', entities: ['light.old'], matched: { entity_id: 'light.new', why: 'both are in Office', unconfirmed: true } };
+        for (const [button, left] of [['.dm-ask-yes', { entity_id: 'light.new', entities: ['light.old'], matched: { entity_id: 'light.new', why: 'both are in Office' } }],
+            ['.dm-ask-no', { entity_id: 'light.old' }]]) {
+            const { house, host, chip, dialog } = setup({ things: [SOFA, linked, BULB] });
+            tap(chip);
+            expect(dialog().textContent).toContain('both are in Office');
+            press(host, button);
+            await vi.waitFor(() => expect(host.loadData).toHaveBeenCalled());
+            const { unconfirmed, matched, entity_id, entities, ...rest } = linked;
+            expect(house.read(FILE)).toEqual([SOFA, { ...rest, ...left }, BULB]);
+        }
+    });
+
     it('loses its mark, and an open question, once somebody else settled it', () => {
         const { host, chip, dialog } = setup();
         tap(chip);

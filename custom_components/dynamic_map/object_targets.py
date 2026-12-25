@@ -38,8 +38,8 @@ class Targets:
 
     def one(self, wanted, room=None):
         """(floor, object) for an id, or for a name or kind only one object has; `room` says where to look."""
-        inside = room_named(self.floors, room)[1]["id"] if room else None
-        here = [(f, o) for f in self.floors for o in f.items if inside is None or (f.room_of(o) or {}).get("id") == inside]
+        where, inside = room_named(self.floors, room) if room else (None, None)
+        here = [(f, o) for f in self.floors for o in f.items if inside is None or (f is where and f.room_of(o) is inside)]
         said = str(wanted).strip().casefold()
         named = lambda f, o: str(o.get("name") or "").strip().casefold()
         kind = lambda f, o: (f.kind(o), f.kinds.get(f.kind(o), {}).get("label", "").casefold())
