@@ -11,7 +11,7 @@ import { loadIconList } from './editor/ui/FloorDialogs.js';
 import { newObject, newDecor } from './editor/ui/Presets.js';
 import { setUiRoot, confirmDialog } from './editor/ui/Dialog.js';
 import { DirtyTracker, writeDraft, readDraft, clearDraft, draftDiffers } from './editor/Drafts.js';
-import { askDraft, followHouse, saveFailed } from './editor/HouseSync.js';
+import { askDraft, followHouse, saveWithFeedback } from './editor/HouseSync.js';
 import { isTyping } from './editor/Keys.js';
 import { dataUrl, dataImageUrl, setDataFetch } from './shared/DataUrl.js';
 import { watchData, unwatchData } from './shared/DataWatch.js';
@@ -91,18 +91,7 @@ export class EditorApp {
         if (!this.dirty.dirty) clearDraft(floor);
     }
 
-    async saveWithFeedback() {
-        if (this._saving) return;   // a held Ctrl+S or a double click: one save at a time (#1739)
-        this._saving = true;
-        try {
-            await this.save();
-            this.ui.toast('Saved.', 'ok');
-        } catch (err) {
-            await saveFailed(this, err);
-        } finally {
-            this._saving = false;
-        }
-    }
+    saveWithFeedback() { return saveWithFeedback(this); }
 
     setFloors(floors, names) {
         this.floors = floors;

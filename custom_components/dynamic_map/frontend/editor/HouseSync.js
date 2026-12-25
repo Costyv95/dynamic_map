@@ -1,11 +1,33 @@
 import { ApiManager } from '../shared/ApiManager.js';
+import { hostHass } from '../shared/HassApi.js';
 import { confirmDialog, toast } from './ui/Dialog.js';
 import { formatAge } from './Drafts.js';
 
 /** What the editor does when someone else edits the same floor: never overwrite, never lose this person's edits. */
 
+const SLOW_MS = 2500, UNTIL_DONE_MS = 10 * 60_000;
+
+/** Save, and say how it went. A save can take minutes where the host asks someone to approve it first: `hass.saveHint` says so. */
+export async function saveWithFeedback(app) {
+    if (app.saving) return;   // a held Ctrl+S or a double click: one save at a time (#1739)
+    app.saving = true;
+    app.ui.toolbar.sync();
+    const slow = setTimeout(() => toast(hostHass().saveHint ?? 'Still saving…', 'info', UNTIL_DONE_MS), SLOW_MS);
+    try {
+        await app.save();
+        toast('Saved.', 'ok');
+    } catch (err) {
+        clearTimeout(slow);
+        await saveFailed(app, err);
+    } finally {
+        clearTimeout(slow);
+        app.saving = false;
+        app.ui.toolbar.sync();
+    }
+}
+
 /** A save was refused or did not arrive. */
-export async function saveFailed(app, err) {
+async function saveFailed(app, err) {
     const floor = app.state.activeFloor;
     if (!(await ApiManager.floorMoved(floor).catch(() => false))) { toast(`Save failed: ${err.message}`, 'error', 6000); return; }
     const load = await confirmDialog('This floor was changed elsewhere',

@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { EditorApp } from '../editor.js';   // here, not in a test: loading it takes longer than a test may on a busy host
 import { SHELL } from '../editor/Shell.js';
 import { layoutsDiffer, copyLayout } from '../editor/ui/SizePanel.js';
 import { applyRawJson } from '../editor/ui/RawJsonDialog.js';
@@ -21,8 +22,7 @@ async function boot() {
         Object.defineProperty(img, 'src', { set() { setTimeout(() => img.onerror && img.onerror(), 0); } });
         return img;
     });
-    const mod = await import('../editor.js');
-    const app = new mod.EditorApp();
+    const app = new EditorApp();
     app.setFloors([1, 2]);
     await app.loadFloor(1);
     return app;

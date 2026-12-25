@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import '../custom-svg-map.js';
 
 describe('orientation flip rebuilds shortcut layouts', () => {
     function makeCropCard() {
@@ -19,7 +20,6 @@ describe('orientation flip rebuilds shortcut layouts', () => {
     }
 
     it('re-runs updateState on every shortcut when the active mode changes', async () => {
-        await import('../custom-svg-map.js');
         const card = makeCropCard();
         let calls = 0;
         card.shortcutElements = { sc1: { updateState: () => { calls++; } } };

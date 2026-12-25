@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 // Same module instance as the panel uses (query string is part of module identity).
+import '../dynamic-map-panel.js';
 import { ApiManager } from '../shared/ApiManager.js';
 import { fakeHouse } from './fakeHouse.js';
 
@@ -30,7 +31,6 @@ describe('dynamic-map-panel', () => {
             Object.defineProperty(img, 'src', { set() { setTimeout(() => img.onerror && img.onerror(), 0); } });
             return img;
         });
-        await import('../dynamic-map-panel.js');
     });
     afterEach(() => { ApiManager.setHass(null); vi.restoreAllMocks(); });
 

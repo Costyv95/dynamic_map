@@ -45,6 +45,7 @@ takes it away again (`card/EditButton.js`). A host gives them:
 | `hass` (states, services, `fetchWithAuth`, `callApi`) | its own | `page/hass.js` | its map program's adapter |
 | Colours | Home Assistant's theme | `page/index.html` | its theme, mapped to `--dm-*` (`THEME.md`) |
 | `card.editorUrl`, the editor's file, for a person who may edit | not set: the sidebar has the editor | `/app/dynamic-map-panel.js` | not set yet (#7665) |
+| `hass.saveHint`, shown while a save waits | not set | not set | that an admin must approve it on their phone (#7671) |
 | `hass.entityList`, `[{id, name}]` to pick from, when `states` has only some | not set | not set | from its core, after its check (#7671) |
 
 Anything else a host would need to know about the map belongs in the card or the editor, once.

@@ -50,7 +50,6 @@ export class Toolbar {
         this.sync();
     }
 
-    /** In the HA panel: a button that opens Home Assistant's own sidebar. */
     /** The first button: Home Assistant's menu, or back to the map the editor was opened from. */
     addMenuButton(onClick, { back = false } = {}) {
         if (this.menuBtn) return;
@@ -96,8 +95,9 @@ export class Toolbar {
         this.redoBtn.disabled = !state.historyManager.canRedo();
         const dirty = !!(this.app.dirty && this.app.dirty.dirty);
         this.saveBtn.classList.toggle('dm-dirty', dirty);
-        this.saveBtn.textContent = dirty ? '💾 Save •' : '💾 Save';
-        this.saveBtn.title = dirty ? 'Unsaved changes (Ctrl+S). A local draft is kept until you save.' : 'Save this floor to Home Assistant';
+        this.saveBtn.disabled = !!this.app.saving;
+        this.saveBtn.textContent = this.app.saving ? 'Saving…' : dirty ? '💾 Save •' : '💾 Save';
+        this.saveBtn.title = dirty ? 'Unsaved changes (Ctrl+S). A local draft is kept until you save.' : 'Save this floor';
         const addLabel = { rooms: '＋ Room', objects: '＋ Object', decor: '＋ Decor', walls: '＋ Wall', proxies: '＋ Proxy' };
         this.addBtn.textContent = addLabel[state.activeLayer] || '＋ Add';
     }

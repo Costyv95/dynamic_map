@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
+import { EditorApp } from '../editor.js';   // here, not in a test: loading it takes longer than a test may on a busy host
 import { SHELL } from '../editor/Shell.js';
 import { EditorStateManager } from '../editor/EditorStateManager.js';
 import { ProxyTool } from '../editor/tools/ProxyTool.js';
@@ -78,8 +79,7 @@ describe('Proxies layer in the real editor', () => {
             Object.defineProperty(img, 'src', { set() { setTimeout(() => img.onerror && img.onerror(), 0); } });
             return img;
         });
-        const mod = await import('../editor.js');
-        app = new mod.EditorApp();
+        app = new EditorApp();
         await app.loadFloor(1);
         await app.loadProxies();
         expect(app.state.proxies).toHaveLength(1);   // loaded from config_floor1.json

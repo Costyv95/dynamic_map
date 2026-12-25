@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { EditorApp } from '../editor.js';   // here, not in a test: loading it takes longer than a test may on a busy host
 import { SHELL } from '../editor/Shell.js';
 import { setHass } from '../shared/HassApi.js';
 import { fakeHouse } from './fakeHouse.js';
@@ -34,8 +35,7 @@ async function boot() {
     house = fakeHouse({ [ROOMS1]: ROOMS, [SHORTCUTS1]: SHORTCUTS, [CONFIG1]: CONFIG });
     setHass(house.hass);
     noImages();
-    const mod = await import('../editor.js');
-    const app = new mod.EditorApp();
+    const app = new EditorApp();
     await app.loadFloor(1);
     return app;
 }
@@ -212,6 +212,24 @@ describe('editor boot through the real entry point', () => {
         expect(document.querySelector('.dm-toast').textContent).toContain('Someone else');
     });
 
+    it('a save that waits for an approval says so, and one that is refused keeps the edits (#7665)', async () => {
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+        try {
+            rename('Mine');
+            let refuse;
+            house.hass.callService.mockImplementation(() => new Promise((_, reject) => { refuse = () => reject(new Error('Not approved')); }));
+            setHass({ ...house.hass, saveHint: 'Approve this on your phone' });
+            const saving = app.saveWithFeedback(), button = app.ui.toolbar.saveBtn;
+            expect([button.disabled, button.textContent]).toEqual([true, 'Saving…']);
+            await vi.advanceTimersByTimeAsync(60_000);
+            expect(document.querySelector('.dm-toast.dm-visible').textContent).toBe('Approve this on your phone');
+            refuse();
+            await saving;
+            expect(document.querySelector('.dm-toast').textContent).toBe('Save failed: Not approved');
+            expect([button.disabled, app.dirty.dirty, app.state.shortcuts[0].name]).toEqual([false, true, 'Mine']);
+        } finally { vi.useRealTimers(); }
+    });
+
     it('its own save is no news, also while it is on its way (#7665)', async () => {
         const load = vi.spyOn(app, 'loadFloor');
         rename('Mine');
@@ -229,8 +247,7 @@ describe('editor boot through the real entry point', () => {
     it('switchFloor loads the floor on the first call even when it equals the state default', async () => {
         document.body.innerHTML = SHELL;
         localStorage.clear();
-        const mod = await import('../editor.js');
-        const fresh = new mod.EditorApp();
+        const fresh = new EditorApp();
         expect(fresh.state.activeFloor).toBe('2');
         fresh.setFloors([1, 2]);
         house.put('rooms_floor2.json', ROOMS); house.put('shortcuts_floor2.json', SHORTCUTS);

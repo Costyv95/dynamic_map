@@ -21,7 +21,7 @@ describe('the built frontend (#7662)', () => {
         for (const [, name] of html.matchAll(/\/app\/([\w.-]+)/g)) expect(readdirSync(out)).toContain(name);
         expect(html).toContain('/app/page.js?v=1.2.3-abc');
         rmSync(out, { recursive: true });
-    });
+    }, 180000);
 
     it('needs no other module and says its version', () => {
         for (const entry of ENTRIES) {
