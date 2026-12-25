@@ -1,7 +1,7 @@
 import { DEFAULT_FLIPS } from '../core/Viewport.js';
 import { dataUrl, resolveDataUrl, dataFetch, dataImageUrl } from '../shared/DataUrl.js';
 import { tonedImageUrl, tonedDecor } from './FloorTone.js';
-import { readFloorTone } from '../shared/Theme.js';
+import { currentLook, lookTone } from '../core/Looks.js';
 import { floorCanvas, floorBackgroundMode } from '../shared/FloorPlan.js';
 
 /**
@@ -109,7 +109,7 @@ function warmFloors(host) {
     if (!others.length) return;
     const idle = typeof requestIdleCallback === 'function' ? requestIdleCallback : (fn) => setTimeout(fn, 1500);
     idle(async () => {
-        const tone = readFloorTone(host);
+        const tone = lookTone(host);
         for (const floor of others) {
             const key = dataUrl(`floor${floor}`);
             if (kept.has(key)) continue;
@@ -127,10 +127,12 @@ function warmFloors(host) {
 /** Build one kept floor; a later show (a newer load, or fresher files) wins. */
 async function showFloor(host, requestId, entry) {
     const showId = host._showSeq = (host._showSeq || 0) + 1;
-    const tone = readFloorTone(host);
+    const tone = lookTone(host);
     const { raw, bgUrl, decorTones } = await prepare(entry, host.activeFloor, tone);
     if (requestId !== host._loadSeq || showId !== host._showSeq) return; // superseded
+    host.look = currentLook(host);
     applyFiles(host, entry.files);
+    if (host.look.floor) host.floorBgColor = host.look.floor;
     host.floorTone = tone;
     host.decorTones = decorTones;
     host.imgW = entry.w; host.imgH = entry.h;

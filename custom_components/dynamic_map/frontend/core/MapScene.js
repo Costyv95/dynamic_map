@@ -59,7 +59,7 @@ export function buildRoomPlate(host) {
     const plate = document.createElementNS(host.svgNS, 'g');
     plate.classList.add('dm-room-plate');
     const color = toneColor(host.floorTone, host.floorBgColor || '#1e293b');
-    const pad = platePad(host.walls, host.imgW, host.imgH);
+    const pad = platePad(host.walls, host.imgW, host.imgH) * ((host.look && host.look.wall) ? host.look.wall.scale : 1);
     host.rooms.forEach(room => {
         const poly = document.createElementNS(host.svgNS, 'polygon');
         poly.setAttribute('points', polygonPoints(host, room.polygon));
@@ -86,6 +86,18 @@ export function roomLabelCenter(host, room) {
     return { cx: minX + (maxX - minX) / 2, cy: minY + (maxY - minY) / 2 };
 }
 
+/** A drawn map's room name: core/DrawnMap.js gives it its words, size and place once the view is known. */
+function drawnLabel(host, room) {
+    const at = document.createElementNS(host.svgNS, 'g'), text = document.createElementNS(host.svgNS, 'text');
+    text.setAttribute('text-anchor', 'middle');
+    text.setAttribute('dominant-baseline', 'central');
+    text.classList.add('room-label');
+    text.dataset.roomId = room.id;
+    text.rawCx = text.rawCy = 0;
+    at.appendChild(text);
+    return at;
+}
+
 /** Room polygons (with data-room-id) and their upright labels. */
 export function buildRooms(host, onRoomTap) {
     const svgNS = host.svgNS;
@@ -109,7 +121,8 @@ export function buildRooms(host, onRoomTap) {
             });
         }
         host.mapRoot.appendChild(polygon);
-        if (room.name) {
+        if (room.name && host.look && host.look.marks) host.labelsLayer.appendChild(drawnLabel(host, room));
+        else if (room.name) {
             const { cx, cy, w, h } = roomBox(room, host.imgW, host.imgH);
             const text = document.createElementNS(svgNS, 'text');
             text.setAttribute('x', cx);
@@ -136,6 +149,7 @@ export function buildWalls(host) {
     const layer = document.createElementNS(host.svgNS, 'g');
     layer.classList.add('dm-walls');
     layer.style.pointerEvents = 'none';
+    const rule = (host.look && host.look.wall) || {};
     host.walls.forEach((wall, idx) => {
         const pts = wall.points || [];
         if (pts.length < 2) return;
@@ -145,8 +159,8 @@ export function buildWalls(host) {
         ).join(' ');
         path.setAttribute('d', d);
         path.setAttribute('fill', 'none');
-        path.setAttribute('stroke', toneColor(host.floorTone, wall.color || WALL_DEFAULT_COLOR));
-        path.setAttribute('stroke-width', Number(wall.thickness) > 0 ? wall.thickness : WALL_DEFAULT_THICKNESS);
+        path.setAttribute('stroke', toneColor(host.floorTone, rule.color || wall.color || WALL_DEFAULT_COLOR));
+        path.setAttribute('stroke-width', (Number(wall.thickness) > 0 ? wall.thickness : WALL_DEFAULT_THICKNESS) * (rule.scale || 1));
         path.setAttribute('stroke-linecap', 'square');
         path.setAttribute('stroke-linejoin', 'miter');
         path.dataset.wallIdx = String(idx);

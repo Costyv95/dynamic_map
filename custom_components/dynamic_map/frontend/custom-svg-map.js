@@ -24,7 +24,9 @@ import { unwatchData, watchData } from './shared/DataWatch.js';
 import { setDataBase, setDataFetch } from './shared/DataUrl.js';
 import { buildChoresMode } from './card/ChoresMode.js';
 import { choresSignature } from './card/Chores.js';
-import { followFloorTone } from './shared/Theme.js';
+import { followFloorTone } from './core/Looks.js';
+import { litSignature, sizeMarks, styleLook } from './core/DrawnMap.js';
+import { buildLookSwitch } from './card/LookSwitch.js';
 
 /**
  * The Lovelace card. It is the scene host for core/MapScene and the
@@ -135,6 +137,7 @@ class CustomSvgMap extends HTMLElement {
         this.mapRoot.id = 'map-root';
 
         this.applyFloorBackground();
+        styleLook(this);
         buildScene(this, { bgUrl, onRoomTap: (room) => this.onRoomTap(room) });
         this.updateRoomStyles();
         buildAmbientTint(this);
@@ -159,6 +162,7 @@ class CustomSvgMap extends HTMLElement {
         const floorSwitcher = MapBuilder.buildFloorSwitcher(this);
         if (floorSwitcher) this.topLeftUI.appendChild(floorSwitcher);
         this.topLeftUI.appendChild(MapBuilder.buildRotationSwitcher(this));
+        buildLookSwitch(this);
         buildSearch(this);
         buildCalibrate(this);
         buildEditButton(this);
@@ -205,6 +209,7 @@ class CustomSvgMap extends HTMLElement {
     updateViewBox() {
         if (!this.svg) return;
         this.svg.setAttribute('viewBox', `${this.vb.x} ${this.vb.y} ${this.vb.w} ${this.vb.h}`);
+        sizeMarks(this);
     }
 
     set hass(hass) {
@@ -223,7 +228,7 @@ class CustomSvgMap extends HTMLElement {
             this.applyShortcutTransforms(this.mapScaleX ?? 1, this.mapScaleY ?? 1);
         }
         // Room fills track their light entity and temperature: restyle when either changed.
-        const tints = tintSignature(this, hass) + choresSignature(this, hass);
+        const tints = tintSignature(this, hass) + choresSignature(this, hass) + litSignature(this, hass);
         const roomsChanged = tints !== this._tintSig || this.rooms.some(r => r.entity_id && roomIsOn(r, prev) !== roomIsOn(r, hass));
         this._tintSig = tints;
         if (roomsChanged || !this._initialStylesRendered) {

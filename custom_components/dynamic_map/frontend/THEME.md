@@ -83,8 +83,13 @@ declared, or if a declared token is missing from this list.
 | `--dm-glow-opacity` | `1`. How strongly a lamp that is on glows; `0` for a look without light. |
 | `--dm-reading-filter` | `none`. A CSS filter on a sensor's reading and its strike-through line. |
 | `--dm-picture-filter` | `none`. A CSS filter on device pictures and the weather's emoji, e.g. `grayscale(1)`. |
+| `--dm-lamp` | `#f2b33d`. The Drawing look: the mark of a lamp that is on. |
+| `--dm-on-lamp` | `#2a1c00`. The icon on that mark. |
+| `--dm-room-lit` | unset. The Drawing look: a room with a lamp on. Unset, `--dm-lamp` washed into the paper. A look without colour sets the lamp to its ink, the icon to its paper and this to its paper. |
 
 Furniture, doors and windows are vector drawings (`shared/Furniture.js`) in greys, so the floor tone maps them like the walls; no picture is toned for them.
+
+The Drawing look (`core/Looks.js`) always draws in two colours: the paper and ink above when the host sets both, else `--dm-surface` and `--dm-text`.
 
 ## HUD (long-press menus, sensor gauges, room selection)
 

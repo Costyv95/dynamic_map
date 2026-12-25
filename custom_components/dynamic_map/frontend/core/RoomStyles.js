@@ -1,4 +1,5 @@
 import { MapGeometry } from '../shared/MapGeometry.js';
+import { roomIsLit } from './DrawnMap.js';
 
 /**
  * Room polygon styling: base colour (or golden-angle auto hue), "on"
@@ -44,6 +45,8 @@ export function updateRoomStyles(host) {
         const tint = typeof host.roomTint === 'function' ? host.roomTint(room) : null;
         const { solid, fillAt, neutral } = tint ? tintPalette(tint) : roomPalette(room, idx);
         const chores = host.mapMode === 'chores';
+        const lit = !chores && roomIsLit(host, room, host._hass);
+        poly.classList.toggle('dm-lit', lit);
         const isOn = !chores && roomIsOn(room, host._hass);
 
         poly.classList.remove('dm-selected', 'dm-on');
@@ -79,7 +82,7 @@ export function updateRoomStyles(host) {
             poly.setAttribute('stroke', 'none');
         } else {
             // At rest a soft wash of the room's colour; the walls draw the edges.
-            poly.setAttribute('fill', neutral ? 'rgba(0, 0, 0, 0)' : fillAt(0.12));
+            poly.setAttribute('fill', neutral || (host.look && host.look.marks) ? 'rgba(0, 0, 0, 0)' : fillAt(0.12));
             poly.setAttribute('stroke', 'none');
         }
     });
