@@ -12,7 +12,7 @@ FRONTEND=../custom_components/dynamic_map/frontend
 [ -e $FRONTEND/node_modules/home-assistant-js-websocket ] || (cd $FRONTEND && npm ci --silent --no-audit --no-fund)
 node $FRONTEND/build.mjs "$BUILD/web" "$(git log -1 --format=%h)" --page
 cp ./*.py Dockerfile docker-compose.yml ../custom_components/dynamic_map/storage.py "$BUILD/"
-"${SSH[@]}" "$HOST" "mkdir -p $DEST /opt/data/house && chown 1000:1000 /opt/data/house"
+"${SSH[@]}" "$HOST" "mkdir -p $DEST /opt/data/house /opt/data/house-scans && chown 1000:1000 /opt/data/house /opt/data/house-scans && chmod 700 /opt/data/house-scans"
 rsync -rlp --delete --chmod=D755,F644 -e "${SSH[*]}" "$BUILD/" "$HOST:$DEST/"
 "${SSH[@]}" "$HOST" "cd $DEST && flock -w 600 . docker compose up -d --build --quiet-pull 2>&1 | tail -5"
 for _ in $(seq 15); do

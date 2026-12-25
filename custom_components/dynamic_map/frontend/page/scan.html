@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Send a scan</title>
+<link rel="icon" href="/app/icon.svg" type="image/svg+xml">
+<style>
+  :root { --bg: #f4f5f7; --panel: #ffffff; --text: #1f2937; --muted: #5b6472; --line: #d9dde3; --accent: #0369a1; --on-accent: #ffffff; --bad: #b42318; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #10151f; --panel: #1a2130; --text: #e6eaf1; --muted: #9aa5b6; --line: #2d3748; --accent: #38bdf8; --on-accent: #04130f; --bad: #ff9b8f; }
+  }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.5 system-ui, sans-serif; }
+  main { max-width: 34rem; margin: 0 auto; padding: calc(24px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom)); }
+  h1 { font-size: 1.6rem; line-height: 1.2; margin: 0 0 8px; }
+  ol { padding-left: 1.3em; margin: 0 0 24px; } li { margin: 6px 0; }
+  .pick { display: grid; place-content: center; min-height: 56px; border-radius: 14px; background: var(--accent); color: var(--on-accent); font-weight: 600; cursor: pointer; }
+  .pick:focus-within { outline: 3px solid var(--text); outline-offset: 2px; }
+  .pick input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .pick.off { opacity: .5; pointer-events: none; }
+  progress { width: 100%; height: 12px; margin-top: 20px; accent-color: var(--accent); }
+  #say { min-height: 3em; margin: 12px 0 0; font-variant-numeric: tabular-nums; } #say.bad { color: var(--bad); }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Send a scan</h1>
+  <ol>
+    <li>In the Files app, find the recording's folder under Stray Scanner.</li>
+    <li>Hold it and choose Compress.</li>
+    <li>Choose the zip file here. Keep this page open until it is done.</li>
+  </ol>
+  <label class="pick" id="pick">Choose the zip file<input type="file" id="file" accept=".zip,application/zip"></label>
+  <progress id="bar" max="1" value="0" aria-label="Sent" hidden></progress>
+  <p id="say" role="status"></p>
+  <p><a href="/">House map</a></p>
+</main>
+<script type="module" src="/app/scan.js?v=VERSION"></script>
+</body>
+</html>

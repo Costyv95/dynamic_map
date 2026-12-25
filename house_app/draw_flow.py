@@ -4,17 +4,15 @@ A person edits in bursts, so the signal waits until the house has been left alon
 for QUIET_S. A signal that is lost costs little: the flow also runs every night.
 """
 import asyncio
-import logging
 
-import aiohttp
+from flow_signal import signal
 
 QUIET_S = 20
-log = logging.getLogger("house.draw")
 
 
 class DrawFlow:
     def __init__(self, url, token, quiet_s=QUIET_S):
-        self.url, self.headers, self.quiet_s = url, {"Authorization": f"Bearer {token}"}, quiet_s
+        self.url, self.token, self.quiet_s = url, token, quiet_s
         self.waiting = None
 
     def __call__(self, revision):
@@ -26,13 +24,7 @@ class DrawFlow:
     async def _signal(self, revision):
         await asyncio.sleep(self.quiet_s)
         self.waiting = None    # on its way: a newer save sends its own
-        try:
-            async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=15)) as http:
-                async with http.post(self.url, headers=self.headers, json={"data": {"revision": revision}}) as resp:
-                    if resp.status >= 300:
-                        log.error("the drawing flow was not started: Flows answered %s", resp.status)
-        except (aiohttp.ClientError, TimeoutError) as err:
-            log.error("the drawing flow was not started: %s", err or type(err).__name__)
+        await signal(self.url, self.token, {"revision": revision})
 
     async def _stop(self, app):
         if self.waiting:
