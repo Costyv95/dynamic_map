@@ -41,13 +41,13 @@ export function updateAbove(host, hass) {
     const from = host._aboveShown;
     host._aboveGoal = goal;
     if (host._aboveFrame) cancelAnimationFrame(host._aboveFrame);
-    const start = performance.now(), step = (now) => {
-        const t = from ? Math.min(1, Math.max(0, now - start) / FADE_MS) : 1;
+    const start = performance.now(), step = () => {
+        const t = from ? Math.min(1, (performance.now() - start) / FADE_MS) : 1;
         host._aboveShown = t < 1 ? goal.map((c, i) => c.map((v, j) => from[i][j] + (v - from[i][j]) * t)) : goal;
         host._above.draw(host._aboveShown);
         host._aboveFrame = t < 1 ? requestAnimationFrame(step) : null;
     };
-    step(start);
+    step();
 }
 
 /** This screen cannot show the picture: its stand-in look from now on. */
