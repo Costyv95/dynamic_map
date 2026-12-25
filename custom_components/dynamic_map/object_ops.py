@@ -13,6 +13,7 @@ what it is done to: `id`, `ids`, `room` or `floor`, big or small. Parts always c
     link     entity_id; why: the reason, when a rule and not a person decided it        unlink   entity_id, or all
     attach   part_of (null: stands on its own)
     copy     by: [dx, dy]         confirm           remove
+    seen     scan: which scan saw it, a text that sorts by time (rescan.py); add takes `scan` too
 
 An id may also be a name or a kind that only one object has; `room` beside it says where to look.
 """
@@ -40,7 +41,7 @@ class Change(Links):
 
     def run(self, op):
         what = {"add": self.add, "move": self.move, "turn": self.turn, "resize": self.resize, "rename": self.rename, "replace": self.replace,
-                "link": self.link, "unlink": self.unlink, "attach": self.attach, "copy": self.copy, "confirm": self.confirm, "remove": self.remove}
+                "link": self.link, "unlink": self.unlink, "attach": self.attach, "copy": self.copy, "confirm": self.confirm, "remove": self.remove, "seen": self.seen}
         if not isinstance(op, dict) or op.get("do") not in what:
             raise ObjectError(f"do must be one of {', '.join(what)}")
         what[op["do"]](op)
@@ -90,6 +91,8 @@ class Change(Links):
                 obj[key] = number(op[key], key, 0)
         if self.how != "hand":
             obj["source"], obj["unconfirmed"] = self.how, True
+        if op.get("scan"):
+            obj["scanned"] = str(op["scan"])
         floor.items.append(obj)
         self.touch([obj])
         if op.get("entity_id"):
@@ -251,6 +254,14 @@ class Change(Links):
         for obj in objs:
             obj.pop("unconfirmed", None)
             (obj.get("matched") or {}).pop("unconfirmed", None)
+        self.touch(objs)
+
+    def seen(self, op):
+        _, objs = self.chosen(op)
+        if not op.get("scan"):
+            raise ObjectError("seen needs the scan that saw it")
+        for obj in objs:
+            obj["scanned"] = str(op["scan"])
         self.touch(objs)
 
     def remove(self, op):

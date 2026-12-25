@@ -40,6 +40,7 @@ Every look, the 3D file, the chores and the services read it. One record per thi
 | `part_of` | the object this is a part of; a part moves and turns with it |
 | `position`, `scaleX`, `scaleY`, `rotation` | in the units of the drawing, like walls and rooms, so correcting the floor's scale moves everything together |
 | `above`, `tall`, `size` | metres: height over the floor, own height, and the real size of a thing shown as a badge |
+| `scanned` | the time of the last scan that saw it. Without it no scan ever did, and it takes more than a scan to remove it |
 | `matched` | `{entity_id, why, unconfirmed?}`: the new-device rule linked that entity, and why; `unconfirmed` until a person agrees |
 | `source`, `unconfirmed` | `agent` or `scan` when no person put it there; `unconfirmed` until a person says it is right |
 
@@ -79,6 +80,15 @@ are open at a time (`new_devices.py`). Things a scan found are candidates like a
 Without `ask:` nothing of this runs. Android shows only the first three buttons: use an iPhone. The first start takes every device as known.
 `ha_tests/` tries it in a real Home Assistant, in a venv of its own: `uv venv --python 3.14 V && uv pip install --python V/bin/python
 pytest-homeassistant-custom-component pillow && V/bin/python -m pytest --asyncio-mode=auto ha_tests`.
+
+**Scanned again.** A scan is compared with the house, never written over it (`rescan.py`, #7749). `compare(floors, found, clear, scan, scope)` takes what
+a scan found (kind, place and size in metres, already lined up with the house) and which places it saw well, and answers with a plan: clear changes,
+questions, and what stays unseen with the reason. A recognized thing keeps its id, name, devices, parts and settings (`scan_match.py`). What a person
+placed or kept moves or goes only with a yes, and all sure moves of such things are one question. Not seen is not gone: a sensor, a plug or a strip of
+light is never missed, nor is anything whose place was out of view. What has a device is always asked about before it goes, and its parts stay.
+The scope is the house, `{floor}`, `{room}`, or `{id}` for one object or one part; `checked()` applies a plan and refuses any change outside of it.
+`worth_filming()` lists what the next scan should look at. `like` in `object_kinds.json` says which kinds a scan easily takes for each other.
+Not connected yet: the program that finds the things in a recording (#7666) calls it.
 
 **Who did what.** The app compares every save with the one before and logs each object that changed in
 `/opt/data/house/objects.jsonl` (`house_app/object_log.py`): when, who, and how (`hand`, `agent`, `scan`, `system`, `undo`).
