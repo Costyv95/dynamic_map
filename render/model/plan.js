@@ -33,7 +33,7 @@ export function readPlan({ config, rooms, shortcuts }) {
         return { sc, kind: sc.config?.furniture, opts: sc.config?.furniture_opts || {}, x: f.x, y: f.y, w: f.w, d: f.h, turn: f.rotation || 0 };
     };
     const frames = shortcuts.map(frame), scale = metresPerUnit(config, frames), pad = platePad(config.walls, W, H);
-    const walls = (config.walls || []).map(w => ({ points: w.points.map(pt), thickness: Number(w.thickness) || WALL_DEFAULT_THICKNESS }));
+    const walls = (config.walls || []).map(w => ({ id: w.id, points: w.points.map(pt), thickness: Number(w.thickness) || WALL_DEFAULT_THICKNESS }));
     const xs = polygons.flatMap(p => p.points.map(q => q[0])), ys = polygons.flatMap(p => p.points.map(q => q[1])), out = pad * 2 + EDGE;
     const x0 = Math.floor(Math.min(...xs) - out), y0 = Math.floor(Math.min(...ys) - out);
     const box = { x: x0, y: y0, w: Math.ceil(Math.max(...xs) + out) - x0, h: Math.ceil(Math.max(...ys) + out) - y0 };

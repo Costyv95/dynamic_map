@@ -2,12 +2,13 @@
 const BRIGHTEST = 0.997;      // a strip on the wall may burn out: the rest of the room needs the range
 const QUALITY = 0.9;
 
-const toFile = async (canvas) => {
-    const bytes = new Uint8Array(await (await canvas.convertToBlob({ type: 'image/webp', quality: QUALITY })).arrayBuffer());
+export function base64(bytes) {
     let text = '';
     for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
     return btoa(text);
-};
+}
+
+const toFile = async (canvas) => base64(new Uint8Array(await (await canvas.convertToBlob({ type: 'image/webp', quality: QUALITY })).arrayBuffer()));
 
 const srgb = (v) => (v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055);
 

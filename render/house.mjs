@@ -15,6 +15,10 @@ export function houseApp(url, token) {
         publish: async (floor, files) => {
             const body = JSON.stringify({ files: Object.fromEntries(Object.entries(files).map(([name, bytes]) => [name, bytes.toString('base64')])) });
             if (!await call(`/pictures/${floor}`, { method: 'POST', body, headers: { 'Content-Type': 'application/json' } })) throw new Error('the house app does not take pictures yet');
+        },
+        modelAbout: async (floor) => (await (await call('/models'))?.json())?.[floor] ?? null,
+        publishModel: async (floor, bytes) => {
+            if (!await call(`/models/floor${floor}.glb`, { method: 'POST', body: bytes })) throw new Error('the house app does not take 3D files yet');
         }
     };
 }
@@ -25,6 +29,8 @@ export function folderHouse(from, to) {
     return {
         floors: async () => readdirSync(from).map(n => /^rooms_floor(\d+)\.json$/.exec(n)?.[1]).filter(Boolean).map(Number).sort(),
         readJson: async (name) => (at(name) ? JSON.parse(readFileSync(at(name), 'utf8')) : null),
-        publish: async (floor, files) => { for (const [name, bytes] of Object.entries(files)) writeFileSync(join(to, name), bytes); }
+        publish: async (floor, files) => { for (const [name, bytes] of Object.entries(files)) writeFileSync(join(to, name), bytes); },
+        modelAbout: async () => null,
+        publishModel: async (floor, bytes) => writeFileSync(join(to, `floor${floor}.glb`), bytes)
     };
 }

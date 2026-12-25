@@ -76,3 +76,13 @@ The map can be drawn in more than one way: Pictures (each device's own artwork),
 - Pictures are not kept in the history: they can be drawn again.
 - To look at a change in the drawing code: `node render/render.mjs --dir IN OUT --floor N`, where IN holds a floor's three json files.
 - How high a lamp hangs is not in the map: `render/model/lamps.js` decides by the name of its picture.
+
+### The house in 3D
+
+The same flow also makes one 3D file per floor, for whoever wants to walk or fly through the house (first user: Portal's drone screensaver, #7722). `render/model/real.js` builds it: true sizes and heights, real colours, doors standing open, stairs with a hole above them. Binary glTF 2.0, metres, y up.
+
+- `GET /api/house/models` lists the files with their sha256; `GET /api/house/models/floorN.glb` is the file (`house_app/models.py`). They stay in the house app: not in git, not in Home Assistant, no history.
+- Every room, ceiling, wall, door, window, lamp and piece of furniture is a node with its own origin: `room_ID`, `ceiling_ID`, `wall_ID`, `door_ID`, `window_ID`, `lamp_ID`, `furniture_ID`, under `floor_N`. The ids are the map's, so a name stays the same when the floor is drawn again. The node's `extras` say what it is (`kind`, `id`, `name`, a lamp's `points` and `power`).
+- The files of one house share one zero point, so loading them all gives the whole house. `model` in `config_floorN.json` places a floor (its keys: `render/model/real.js`), and `metres_per_unit` gives its scale. The map's editor keeps both and does not show them.
+- The map knows no heights. `asset.extras` says which numbers are estimates; the scan (#7666) replaces them.
+- To look at one: `node render/render.mjs --dir IN OUT --floor N` also writes `OUT/floorN.glb`.
