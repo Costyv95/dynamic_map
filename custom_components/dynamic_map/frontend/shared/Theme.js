@@ -53,8 +53,8 @@ export const THEME_TOKENS = `
     --dm-glow-opacity: 1;
     --dm-reading-filter: none;
     --dm-picture-filter: none;
-    /* The Drawing look (core/Looks.js): a lamp that is on, the icon on it, and a room lit by it
-       (--dm-room-lit, undeclared: the lamp's colour washed into the paper). */
+    /* The Drawing look (core/Looks.js): a lamp that is on, and the icon on it. Its room is lit as
+       much as --dm-glow-opacity says. */
     --dm-lamp: #f2b33d;
     --dm-on-lamp: #2a1c00;
     /* Long-press menus and the room-selection bar: a dark HUD by default. */

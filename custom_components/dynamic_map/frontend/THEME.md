@@ -80,12 +80,11 @@ declared, or if a declared token is missing from this list.
 | `--dm-pin-scale` | `1`. Size of a person's dot. |
 | `--dm-pin-filter` | `none`. A CSS filter on a person's dot, e.g. `brightness(0)` for a printed look. |
 | `--dm-pin-ink-filter` | `none`. The same for the initial in the dot. |
-| `--dm-glow-opacity` | `1`. How strongly a lamp that is on glows; `0` for a look without light. |
+| `--dm-glow-opacity` | `1`. How strongly a lamp that is on glows, and in the Drawing look how strongly its room is lit; `0` for a look without light. |
 | `--dm-reading-filter` | `none`. A CSS filter on a sensor's reading and its strike-through line. |
 | `--dm-picture-filter` | `none`. A CSS filter on device pictures and the weather's emoji, e.g. `grayscale(1)`. |
-| `--dm-lamp` | `#f2b33d`. The Drawing look: the mark of a lamp that is on. |
-| `--dm-on-lamp` | `#2a1c00`. The icon on that mark. |
-| `--dm-room-lit` | unset. The Drawing look: a room with a lamp on. Unset, `--dm-lamp` washed into the paper. A look without colour sets the lamp to its ink, the icon to its paper and this to its paper. |
+| `--dm-lamp` | `#f2b33d`. The Drawing look: the mark of a lamp that is on. A look without colour sets its ink here. |
+| `--dm-on-lamp` | `#2a1c00`. The icon on that mark. A look without colour sets its paper here. |
 
 Furniture, doors and windows are vector drawings (`shared/Furniture.js`) in greys, so the floor tone maps them like the walls; no picture is toned for them.
 

@@ -2,6 +2,8 @@ import { toneColor } from '../card/FloorTone.js';
 import { roomOfBadge } from '../card/BadgeRoom.js';
 import { MARK_R, isLamp, markEntity } from '../shortcuts/ShortcutMark.js';
 import { estimateTextWidth } from '../shared/SensorPill.js';
+import { contrast, contrastText, parseColor } from '../shared/Color.js';
+import { readColorToken } from '../shared/Theme.js';
 import { shortcutFrame } from '../shared/ShortcutGeometry.js';
 import { WALL_DEFAULT_THICKNESS } from '../shared/WallGeometry.js';
 import { applyRoomLabel } from './RoomLabels.js';
@@ -19,12 +21,20 @@ const ZOOM_GROWTH = 0.6;   // zoomed in 4x, a mark is 2.3x as big, not 4x
 
 const drawn = (host) => !!(host.look && host.look.marks);
 
+/** The theme's text colour where it reads on the floor (a theme may put a dark floor on a light page), else one that does. */
+function inkOn(host, paper) {
+    const text = readColorToken(host, '--dm-text'), floor = parseColor(paper);
+    return text && floor && contrast(text, floor) < 4.5 ? contrastText(paper) : 'var(--dm-text)';
+}
+
 /** Name the look on the root and hand its colours to CSS (card/LookStyles.js). */
 export function styleLook(host) {
     const root = host.renderRoot, on = drawn(host);
     root.classList.toggle('dm-drawn', on);
     if (!on) return;
-    root.style.setProperty('--dm-paper', toneColor(host.floorTone, '#ffffff'));
+    const paper = toneColor(host.floorTone, '#ffffff');
+    root.style.setProperty('--dm-paper', paper);
+    root.style.setProperty('--dm-ink', inkOn(host, paper));
     const dark = host.floorTone && host.floorTone.paper.reduce((a, b) => a + b) < 384;
     root.style.setProperty('--dm-lit-share', dark ? '20%' : '36%');
     // Rooms end at the wall as saved; a thinner wall leaves a gap the light must fill.
