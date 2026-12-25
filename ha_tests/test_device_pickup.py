@@ -37,6 +37,7 @@ async def home(hass, tmp_path, hass_admin_user):
     hass.phone, hass.data_dir, hass.office, hass.admin = async_mock_service(hass, "notify", "phone"), data, office, hass_admin_user
     objects = ObjectServices(hass, [])
     objects.async_start()
+    await bulb(hass, name="Old one")   # there before the first start: known, never asked about
     DevicePickup(hass, objects, ["notify.phone"], []).async_start()
     await later(hass, 130)
     return hass
@@ -80,6 +81,12 @@ async def test_a_new_bulb_is_linked_told_with_a_picture_and_undone_from_the_phon
     await press(home, f"{DOMAIN}|{device.id}|lamp")
     assert things(home)[0]["entity_id"] == "light.bulb" and "matched" not in things(home)[0]
     assert home.phone[-1].data["message"] == "clear_notification"
+
+
+async def test_what_was_there_before_the_first_start_is_known(home, hass_storage):
+    await later(home, 1000)
+    old, = dr.async_get(home).devices
+    assert not home.phone and hass_storage[f"{DOMAIN}.new_devices"]["data"] == {"known": [old.id], "waiting": {}}
 
 
 async def test_only_somebody_who_may_write_answers(home, hass_read_only_user):
