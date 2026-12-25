@@ -76,8 +76,9 @@ export function toast(message, kind = 'info', ms = 2600) {
         toastEl = el('div.dm-toast');
         getUiRoot().appendChild(toastEl);
     }
-    toastEl.textContent = message;
-    toastEl.className = `dm-toast dm-toast-${kind} dm-visible`;
+    const shown = toastEl;   // the editor may be gone, and its element with it, before the time is up
+    shown.textContent = message;
+    shown.className = `dm-toast dm-toast-${kind} dm-visible`;
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toastEl.classList.remove('dm-visible'), ms);
+    toastTimer = setTimeout(() => shown.classList.remove('dm-visible'), ms);
 }
