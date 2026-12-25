@@ -10,7 +10,7 @@ import pytest
 from aiohttp import web
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ORIGIN, HA_TOKEN, SESSION = "https://house.home.lan", "ha-secret", {"Cookie": "gate_session=good"}
+ORIGIN, HA_TOKEN, SESSION = "https://house.tailad1bae.ts.net", "ha-secret", {"Cookie": "gate_session=good"}
 PAGE = {**SESSION, "Origin": ORIGIN}
 
 
@@ -39,7 +39,7 @@ class World:
         return f"http://127.0.0.1:{site._server.sockets[0].getsockname()[1]}"
 
     async def gate(self, request):
-        assert request.headers["X-Forwarded-Host"] == "house.home.lan"
+        assert request.headers["X-Forwarded-Host"] == "house.tailad1bae.ts.net"
         if self.signed_in and request.headers.get("Cookie") == SESSION["Cookie"]:
             return web.Response(status=204, headers={"X-Yale-User": "costi@example.com"})
         return web.Response(status=401)

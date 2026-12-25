@@ -92,7 +92,7 @@ class World:
                            "icons/lamp.svg": "<svg></svg>"})
 
     async def start_app(self, port=0):
-        passes = importlib.import_module("scan_pass").ScanPasses(TOKEN, "https://house.home.lan")
+        passes = importlib.import_module("scan_pass").ScanPasses(TOKEN, "https://house.tailad1bae.ts.net")
         scans = importlib.import_module("scans").Scans(self.house, None, None, passes)
         self.runner = web.AppRunner(self.mods.app.make_app(self.house, TOKEN, models_token=MODELS_TOKEN, scans=scans), shutdown_timeout=0.1)
         await self.runner.setup()
