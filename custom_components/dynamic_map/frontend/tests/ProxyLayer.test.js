@@ -1,6 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import fs from 'node:fs';
-import path from 'node:path';
+import { SHELL } from '../editor/Shell.js';
 import { EditorStateManager } from '../editor/EditorStateManager.js';
 import { ProxyTool } from '../editor/tools/ProxyTool.js';
 
@@ -60,8 +59,6 @@ describe('proxy placement state', () => {
     });
 });
 
-const html = fs.readFileSync(path.join(__dirname, '..', 'editor.html'), 'utf8');
-const body = html.slice(html.indexOf('<body>') + 6, html.lastIndexOf('</body>')).replace(/<script[\s\S]*?<\/script>/g, '');
 const CONFIG = { rotation_mode: 'auto', ble_proxies: [{ id: 'aa:bb:cc:dd:ee:ff', name: 'Old Proxy', position: [5, 5] }] };
 
 function mockFetch(url) {
@@ -76,12 +73,11 @@ function mockFetch(url) {
 
 describe('Proxies layer in the real editor', () => {
     let app;
-    afterEach(() => { clearTimeout(app._draftTimer); app.hassBridge.stop(); vi.restoreAllMocks(); });
+    afterEach(() => { clearTimeout(app._draftTimer); vi.restoreAllMocks(); });
 
     it('lists Bermuda proxies, places one and saves it in the floor config', async () => {
-        document.body.innerHTML = body;
+        document.body.innerHTML = SHELL;
         localStorage.clear();
-        window.__DM_EDITOR_NO_AUTOSTART = true;
         const saves = [];
         global.fetch = vi.fn((url, opts) => {
             if (String(url).includes('/api/dynamic_map/save')) saves.push(JSON.parse(opts.body));

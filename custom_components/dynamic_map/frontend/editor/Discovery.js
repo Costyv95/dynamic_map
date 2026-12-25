@@ -24,8 +24,9 @@ export async function discoverFloors(app) {
     }
     if (!floors.length) floors = [1];
     app.setFloors(floors);
-    const remembered = parseInt(localStorage.getItem('dm_editor_last_floor'));
-    return app.switchFloor(floors.includes(remembered) ? remembered : floors[floors.length - 1]);
+    // The floor the host was showing, else the one edited last, else the top one.
+    const wanted = [app.openOn, localStorage.getItem('dm_editor_last_floor')].map(n => parseInt(n));
+    return app.switchFloor(wanted.find(n => floors.includes(n)) ?? floors[floors.length - 1]);
 }
 
 export async function loadRegistry(app) {

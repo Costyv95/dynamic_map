@@ -195,6 +195,8 @@ def test_only_house_files_and_only_with_the_token(mods, tmp_path):
             assert (await w.post({"files": files, "by": "x"}))[0] == 400, files
         assert (await w.post(["nope"]))[0] == 400
         assert w.runner.app[w.mods.app.STORE].revision == 0
+        async with w.session.get(f"{w.url}/api/house/%2e%2e/history.jsonl") as resp:
+            assert resp.status in (401, 404)
         with pytest.raises(SystemExit):
             w.mods.app.make_app(w.house, "")
     run(mods, tmp_path, scenario)
@@ -210,4 +212,22 @@ def test_without_a_house_app_home_assistant_keeps_the_files_itself(mods, tmp_pat
         assert read(w.copy, f"{ROOMS}.bak") == [{"id": "r1"}]
         await alone.async_save({ROOMS: None}, by="x")
         assert not os.path.exists(os.path.join(w.copy, ROOMS))
+    run(mods, tmp_path, scenario)
+
+
+def test_the_page_is_open_and_the_house_behind_it_is_not(mods, tmp_path, monkeypatch):
+    web_dir = tmp_path / "web"
+    write(str(web_dir), {"index.html": "<html>", "page.js": "1"})
+    write(str(tmp_path), {"secret.txt": "x"})
+    monkeypatch.setattr(mods.app, "WEB", str(web_dir))
+
+    async def scenario(w):
+        async def get(path):
+            async with w.session.get(w.url + path) as resp:
+                return resp.status, resp.headers.get("Cache-Control")
+        assert await get("/") == (200, "no-cache")
+        assert (await get("/app/page.js?v=1"))[1].endswith("immutable")
+        assert (await get("/app/..%2fsecret.txt"))[0] == 404
+        for path in ("/api/house", f"/api/house/files/{ROOMS}", "/api/nothing"):
+            assert (await get(path))[0] == 401
     run(mods, tmp_path, scenario)

@@ -1,14 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import fs from 'node:fs';
-import path from 'node:path';
+import { SHELL } from '../editor/Shell.js';
 
 /**
- * Boots the real editor entry (editor.html + editor.js) in jsdom with a
+ * Boots the real editor entry (its shell + editor.js) in jsdom with a
  * mocked backend, then drives it through its public objects. This is the
  * test ADR 012 asked for: it exercises the wiring, not a hand-built state.
  */
-const html = fs.readFileSync(path.join(__dirname, '..', 'editor.html'), 'utf8');
-const body = html.slice(html.indexOf('<body>') + 6, html.lastIndexOf('</body>')).replace(/<script[\s\S]*?<\/script>/g, '');
 
 const ROOMS = [{ id: 'r1', name: 'Living', polygon: [[10, 10], [60, 10], [60, 50], [10, 50]], color: '#336699', entity_id: 'light.l' }];
 const SHORTCUTS = [
@@ -30,9 +27,8 @@ function mockFetch(url) {
 }
 
 async function boot() {
-    document.body.innerHTML = body;
+    document.body.innerHTML = SHELL;
     localStorage.clear();   // no stale drafts between tests
-    window.__DM_EDITOR_NO_AUTOSTART = true;
     global.fetch = vi.fn((url) => mockFetch(String(url)));
     // Images never load in jsdom: fire onerror so the editor uses fallback sizes.
     vi.spyOn(global, 'Image').mockImplementation(function () {
@@ -52,7 +48,7 @@ describe('editor boot through the real entry point', () => {
     // A test that leaves the floor dirty leaves a 400 ms draft timer behind; on a
     // loaded host it fired after the next test's localStorage.clear() and the next
     // floor load waited forever on "Restore unsaved edits?" (30 s timeouts).
-    afterEach(() => { clearTimeout(app._draftTimer); app.hassBridge.stop(); vi.restoreAllMocks(); });
+    afterEach(() => { clearTimeout(app._draftTimer); vi.restoreAllMocks(); });
 
     it('mounts the card scene: rooms, walls, decor and badges land in the SVG', () => {
         const svg = document.querySelector('svg.dm-editor-svg');
@@ -106,7 +102,7 @@ describe('editor boot through the real entry point', () => {
     });
 
     it('live hass drives the preview once the bridge hands it over', () => {
-        app.hassBridge.setHass({ states: { 'light.l': { state: 'on', attributes: {} } } });
+        app.setHass({ states: { 'light.l': { state: 'on', attributes: {} } } });
         const badge = app.canvas.shortcutElements.s1;
         expect(badge._glowVisible).toBe(true);
     });
@@ -212,7 +208,7 @@ describe('editor boot through the real entry point', () => {
     });
 
     it('switchFloor loads the floor on the first call even when it equals the state default', async () => {
-        document.body.innerHTML = body;
+        document.body.innerHTML = SHELL;
         localStorage.clear();
         const mod = await import('../editor.js');
         const fresh = new mod.EditorApp();
@@ -223,6 +219,5 @@ describe('editor boot through the real entry point', () => {
         expect(fresh.loadedFloor).toBe(2);
         expect(fresh.state.shortcuts.length).toBe(2);
         await fresh.switchFloor(2);   // same floor again: no reload, no prompt
-        fresh.hassBridge.stop();
     });
 });

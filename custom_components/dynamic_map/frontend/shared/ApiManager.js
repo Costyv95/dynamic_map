@@ -1,4 +1,4 @@
-import { apiFetch, apiJson, postJson, setPanelHass, usesPanelHass } from './HassApi.js';
+import { apiFetch, apiJson, postJson, setHass, hasHass } from './HassApi.js';
 import { dataUrl, dataFetch } from './DataUrl.js';
 
 const DEBUG = false;
@@ -22,9 +22,8 @@ export function stripRuntimeKeys(value) {
 }
 
 export class ApiManager {
-    /** Custom panel mode: route API calls through hass.fetchWithAuth (no token juggling). */
-    static setHass(hass) { setPanelHass(hass); }
-    static get usesPanelHass() { return usesPanelHass(); }
+    static setHass(hass) { setHass(hass); }
+    static get connected() { return hasHass(); }
 
     static async fetchState(entityId) {
         try {

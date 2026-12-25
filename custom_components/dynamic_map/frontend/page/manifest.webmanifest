@@ -1,0 +1,2 @@
+{ "name": "House", "short_name": "House", "start_url": "/", "display": "standalone", "background_color": "#10151f", "theme_color": "#10151f",
+  "icons": [{ "src": "/app/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }] }

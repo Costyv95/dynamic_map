@@ -45,7 +45,7 @@ if (what === 'card' || what === 'both') {
 }
 
 if (what === 'editor' || what === 'both') {
-    await page.goto(`${BASE}/dynamic_map_ui/editor.html`, { waitUntil: 'networkidle' });
+    await page.goto(`${BASE}/editor.html`, { waitUntil: 'networkidle' });
     await page.waitForTimeout(2000);
     const info = await page.evaluate(() => {
         const svg = document.querySelector('svg.dm-editor-svg');
