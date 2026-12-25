@@ -65,4 +65,14 @@ Anything else a host would need to know about the map belongs in the card or the
 
 ## Looks
 
-The map can be drawn in more than one way: Pictures (each device's own artwork) and Drawing (ink lines, one round icon per device, a room yellow while a lamp in it is on). The button on the map switches; each screen keeps its own choice, and `look: drawing` in the card's config sets the first one. A look is a set of drawing rules in `frontend/core/Looks.js`; taps, chores, people and alerts are the same in all of them.
+The map can be drawn in more than one way: Pictures (each device's own artwork), Drawing (ink lines, one round icon per device, a room yellow while a lamp in it is on) and From above (the floor in 3D seen from the ceiling, lit by the lamps that are on). The button on the map switches; each screen keeps its own choice, and `look: drawing` in the card's config sets the first one. A look is a set of drawing rules in `frontend/core/Looks.js`; taps, chores, people and alerts are the same in all of them.
+
+### From above
+
+`render/` builds each floor in 3D from its walls, rooms, furniture and lamps, and draws two pictures: the colours without light, and a sheet with one grey picture per light (sky, sun, each lamp) of how much of it arrives where. Light adds up, so the card (`core/AboveCanvas.js`) makes any evening from them on the graphics card, with each lamp's real colour and brightness, and redraws only when a lamp or the sun changes.
+
+- `above_floorN_lights.json` names the state of the floor it was drawn from (`shared/Above.js`, `aboveKey`). After an edit that moves something, the card shows Drawing until the new pictures are there; it does the same on a screen that cannot draw them.
+- The app signals `house.saved` 20 s after the last save, and the Flows flow `dynamic_map/map-pictures` (`flows/`) draws the floors that changed. It also runs every night. By hand: `flows run dynamic_map/map-pictures`.
+- Pictures are not kept in the history: they can be drawn again.
+- To look at a change in the drawing code: `node render/render.mjs --dir IN OUT --floor N`, where IN holds a floor's three json files.
+- How high a lamp hangs is not in the map: `render/model/lamps.js` decides by the name of its picture.
