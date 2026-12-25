@@ -64,7 +64,7 @@ is refused when the object was changed again since.
 
 ## Its own page
 
-`https://house.home.lan` is the map and the editor without Home Assistant's interface or Portal:
+`https://house.tailad1bae.ts.net` (house.home.lan leads there) is the map and the editor without Home Assistant's interface or Portal:
 `frontend/page/`, built into `house_app/web` by `deploy.sh`. You sign in with Yale: home_net's gate stands in
 front, and Yale decides who may use it (Access, People: tick House map). Whoever may open it may edit.
 
@@ -124,7 +124,7 @@ The same flow also makes one 3D file per floor, for whoever wants to walk or fly
 
 ## Recordings of the house (#7666)
 
-https://house.home.lan/scan takes a zipped recording of the iPhone app Stray Scanner (video, depth, camera positions) in pieces, and goes on after a lost connection (`house_app/scans.py`, `frontend/page/scan.js`). It is for the first bench only: later the map gets a Scan button of its own.
+https://house.tailad1bae.ts.net/scan takes a zipped recording of the iPhone app Stray Scanner (video, depth, camera positions) in pieces, and goes on after a lost connection (`house_app/scans.py`, `frontend/page/scan.js`). It is for the first bench only: later the map gets a Scan button of its own.
 
 - Stored on .202 in `/opt/data/house-scans`, outside the house's data and its backup: it is private and must never reach git. The app looks inside the zip and refuses what is no recording.
 - Then it signals `house.scanned`, and the flow `dynamic_map/scan-received` copies the file to the desktop (`~/.local/share/house-scans`) and wakes `ha_dev`.
