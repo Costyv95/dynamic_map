@@ -3,7 +3,9 @@ import json
 import os
 import struct
 
-from test_house_app import TOKEN, mods, run  # noqa: F401  (mods is a fixture)
+import pytest
+
+from test_house_app import MODELS_TOKEN, TOKEN, mods, run  # noqa: F401  (mods is a fixture)
 
 SIGNED_IN = {"Authorization": f"Bearer {TOKEN}"}
 
@@ -42,3 +44,26 @@ def test_only_whole_models_from_a_signed_in_renderer_are_taken(mods, tmp_path): 
             assert (await call(w, "POST", path, glb()))[0] in (404, 405), path
         assert not os.path.exists(os.path.join(w.house, "models"))
     run(mods, tmp_path, scenario)
+
+
+def test_the_models_key_reads_the_3d_files_and_nothing_else(mods, tmp_path):  # noqa: F811
+    async def scenario(w):
+        key = {"Authorization": f"Bearer {MODELS_TOKEN}"}
+        assert (await call(w, "POST", "/floor2.glb", glb(key="a")))[0] == 200
+        assert (await call(w, "GET", headers=key))[0] == 200
+        assert await call(w, "GET", "/floor2.glb", headers=key) == (200, glb(key="a"))
+        for method, path in (("POST", "/floor2.glb"), ("GET", "/../../house"), ("GET", "/%2e%2e/files/rooms_floor2.json"),
+                             ("GET", "/../files/rooms_floor2.json"), ("POST", "/../save"), ("POST", "/../pictures/2")):
+            assert (await call(w, method, path, glb(key="b"), headers=key))[0] == 401, path
+        assert await call(w, "GET", "/floor2.glb") == (200, glb(key="a"))
+    run(mods, tmp_path, scenario)
+
+
+def test_no_models_key_means_no_second_way_in(mods, tmp_path):  # noqa: F811
+    async def scenario(w):
+        w.runner.app[w.mods.app.READ_ONLY] = w.mods.app.make_app(w.house, TOKEN)[w.mods.app.READ_ONLY]
+        for given in ("", "None", MODELS_TOKEN):
+            assert (await call(w, "GET", headers={"Authorization": f"Bearer {given}"}))[0] == 401
+    run(mods, tmp_path, scenario)
+    with pytest.raises(SystemExit):
+        mods.app.make_app(str(tmp_path), TOKEN, models_token="")

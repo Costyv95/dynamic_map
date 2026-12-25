@@ -10,6 +10,8 @@
     GET  /, /app/FILE             the app's own page (frontend/page/, built)
     /me, /ha/...                  who is signed in, and Home Assistant for that page (ha_proxy.py)
     GET  /health
+
+Every /api/ call needs HOUSE_TOKEN. HOUSE_MODELS_TOKEN only reads the 3D files.
 """
 import asyncio
 import hmac
@@ -30,6 +32,7 @@ WEB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web")
 MAX_BODY = 8 * 1024 * 1024
 STORE = web.AppKey("store", Store)
 TOKEN = web.AppKey("token", str)
+READ_ONLY = web.AppKey("read_only", dict)  # {handler: a second token that opens only this one}
 CHANGED = web.AppKey("changed", asyncio.Condition)
 ON_SAVE = web.AppKey("on_save", object)
 log = logging.getLogger("house")
@@ -39,7 +42,9 @@ log = logging.getLogger("house")
 async def signed_in(request, handler):
     if request.path.startswith("/api/"):
         given = request.headers.get("Authorization", "").removeprefix("Bearer ")
-        if not hmac.compare_digest(given.encode(), request.app[TOKEN].encode()):
+        # By handler, not by path: what the router chose is what runs.
+        accepted = {request.app[TOKEN], request.app[READ_ONLY].get(request.match_info.handler)} - {None}
+        if not any(hmac.compare_digest(given.encode(), token.encode()) for token in accepted):
             return web.json_response({"error": "sign in first"}, status=401)
     return await handler(request)
 
@@ -122,16 +127,20 @@ async def health(request):
     return web.json_response({"ok": True, "revision": request.app[STORE].revision})
 
 
-def make_app(root, token, home_assistant=None, on_save=None):
+def make_app(root, token, home_assistant=None, on_save=None, models_token=None):
     if len(token) < 24:
         raise SystemExit("HOUSE_TOKEN is missing or too short")
+    if models_token is not None and len(models_token) < 24:
+        raise SystemExit("HOUSE_MODELS_TOKEN is too short")
     app = web.Application(middlewares=[signed_in], client_max_size=MAX_BODY)
     app[STORE], app[TOKEN], app[CHANGED], app[ON_SAVE] = Store(root), token, asyncio.Condition(), on_save
     app.add_routes([web.get("/health", health), web.get("/", page), web.get("/app/{name}", page),
                     web.get("/api/house", house),
                     web.get("/api/house/files/{name:.+}", file), web.post("/api/house/save", save),
                     web.post(r"/api/house/pictures/{floor:\d+}", pictures)])
-    Models(root).add_to(app)
+    models = Models(root)
+    models.add_to(app)
+    app[READ_ONLY] = {models.index: models_token, models.get: models_token}
     if home_assistant:
         home_assistant.add_to(app)
     if on_save:
@@ -144,5 +153,6 @@ if __name__ == "__main__":
     env = os.environ
     home_assistant = HomeAssistant(env["HA_URL"], env["HA_TOKEN"], env["GATE_URL"], env["PAGE_ORIGIN"])
     draw = DrawFlow(env["FLOWS_SIGNAL_URL"], env["FLOWS_TOKEN"]) if env.get("FLOWS_TOKEN") else None
-    web.run_app(make_app(env.get("HOUSE_DATA", "/data"), env.get("HOUSE_TOKEN", ""), home_assistant, draw),
+    web.run_app(make_app(env.get("HOUSE_DATA", "/data"), env.get("HOUSE_TOKEN", ""), home_assistant, draw,
+                         env.get("HOUSE_MODELS_TOKEN")),
                 port=int(os.environ.get("PORT", "8160")), access_log=None)
