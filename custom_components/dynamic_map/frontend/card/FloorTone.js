@@ -23,15 +23,6 @@ export { parseColor };
 
 const hex = rgb => '#' + rgb.map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
 
-/** The host's tone, or null when it set no (or an unreadable) paper and ink. */
-export function readFloorTone(el) {
-    if (typeof Element === 'undefined' || !(el instanceof Element)) return null;
-    const style = getComputedStyle(el);
-    const paper = parseColor(style.getPropertyValue('--dm-floor-paper'));
-    const ink = parseColor(style.getPropertyValue('--dm-floor-ink'));
-    return paper && ink ? { paper, ink } : null;
-}
-
 const chroma = (r, g, b) => Math.max(r, g, b) - Math.min(r, g, b);
 
 /** One grey level (0 black .. 255 white) on the tone's scale. */

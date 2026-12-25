@@ -39,7 +39,6 @@ export function buildBackground(host, bgUrl) {
         underlay.setAttribute('height', host.imgH.toString());
         underlay.setAttribute('fill', toneColor(host.floorTone, host.floorBgColor));
         underlay.classList.add('dm-bg-underlay');
-        if (host.floorTone) underlay.classList.add('dm-toned');
         host.mapRoot.appendChild(underlay);
     }
     const image = document.createElementNS(svgNS, 'image');
@@ -48,7 +47,6 @@ export function buildBackground(host, bgUrl) {
     image.setAttribute('height', host.imgH.toString());
     image.setAttribute('preserveAspectRatio', 'none');
     image.classList.add('dm-bg-image');
-    if (host.floorToned) image.classList.add('dm-toned');
     host.mapRoot.appendChild(image);
 }
 
@@ -60,7 +58,6 @@ export function buildBackground(host, bgUrl) {
 export function buildRoomPlate(host) {
     const plate = document.createElementNS(host.svgNS, 'g');
     plate.classList.add('dm-room-plate');
-    if (host.floorTone) plate.classList.add('dm-toned');
     const color = toneColor(host.floorTone, host.floorBgColor || '#1e293b');
     const pad = platePad(host.walls, host.imgW, host.imgH);
     host.rooms.forEach(room => {

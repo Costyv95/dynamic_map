@@ -1,6 +1,7 @@
 import { DEFAULT_FLIPS } from '../core/Viewport.js';
 import { dataUrl, resolveDataUrl, dataFetch, dataImageUrl } from '../shared/DataUrl.js';
-import { readFloorTone, tonedImageUrl, tonedDecor } from './FloorTone.js';
+import { tonedImageUrl, tonedDecor } from './FloorTone.js';
+import { readFloorTone } from '../shared/Theme.js';
 import { floorCanvas, floorBackgroundMode } from '../shared/FloorPlan.js';
 
 /**

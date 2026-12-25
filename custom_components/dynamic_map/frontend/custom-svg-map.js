@@ -24,6 +24,7 @@ import { unwatchData, watchData } from './card/DataWatch.js';
 import { setDataBase, setDataFetch } from './shared/DataUrl.js';
 import { buildChoresMode } from './card/ChoresMode.js';
 import { choresSignature } from './card/Chores.js';
+import { followFloorTone } from './shared/Theme.js';
 
 /**
  * The Lovelace card. It is the scene host for core/MapScene and the
@@ -230,6 +231,7 @@ class CustomSvgMap extends HTMLElement {
         this.updateLiveFeatures(hass);
         watchHidden(this, hass);
         watchData(this, hass);
+        followFloorTone(this);
         applyHidden(this);
     }
 

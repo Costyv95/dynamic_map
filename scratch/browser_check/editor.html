@@ -1,13 +1,18 @@
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>editor test</title>
-<link rel="stylesheet" href="/dynamic_map_ui/editor.css"><script src="/dynamic_map_ui/polybool.min.js"></script></head>
+<script src="/dynamic_map_ui/polybool.min.js"></script></head>
 <body>
 <script type="module">
   import { EditorApp } from '/dynamic_map_ui/editor.js';
   import { SHELL } from '/dynamic_map_ui/editor/Shell.js';
+  import { THEME_TOKENS } from '/dynamic_map_ui/shared/Theme.js';
   import { setHass } from '/dynamic_map_ui/shared/HassApi.js';
   setHass({ fetchWithAuth: (url, init) => fetch(url, init) });
+  // The editor's look is made for a shadow root; here the page itself is the host.
+  const css = await (await fetch('/dynamic_map_ui/editor.css')).text();
+  const style = document.head.appendChild(document.createElement('style'));
+  style.textContent = `:root {${THEME_TOKENS}} body { margin: 0 } ${css.replaceAll(':host', ':root')}`;
   document.body.innerHTML = SHELL;
   window.dmEditor = new EditorApp().start();
 </script>

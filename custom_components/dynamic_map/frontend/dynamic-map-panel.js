@@ -1,6 +1,7 @@
 import { EditorApp } from './editor.js';
 import { SHELL } from './editor/Shell.js';
 import { ApiManager } from './shared/ApiManager.js';
+import { THEME_TOKENS } from './shared/Theme.js';
 
 /**
  * The editor as an element. Its host sets `hass` (and `narrow`): Home Assistant
@@ -36,9 +37,11 @@ class DynamicMapPanel extends HTMLElement {
         const link = document.createElement('link');
         link.rel = 'stylesheet';
         link.href = `${BASE}/editor.css${q}`;
+        const tokens = document.createElement('style');
+        tokens.textContent = `:host {${THEME_TOKENS}}`;
         const wrap = document.createElement('div');
         wrap.innerHTML = SHELL;
-        this.shadowRoot.append(link, ...wrap.childNodes);
+        this.shadowRoot.append(tokens, link, ...wrap.childNodes);
         this.app = new EditorApp(this.shadowRoot);
         this.app.ui.toolbar.addMenuButton(() => this.dispatchEvent(new CustomEvent('hass-toggle-menu', { bubbles: true, composed: true })));
         this.app.openOn = this.floor;
