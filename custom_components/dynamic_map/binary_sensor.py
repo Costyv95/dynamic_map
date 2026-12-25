@@ -69,7 +69,7 @@ class ProxyOfflineSensor(BinarySensorEntity):
     async def async_added_to_hass(self):
         # Without a config entry HA ignores device_info, so tie the entity to the
         # proxy's device by hand: it then takes the device's area, i.e. its room.
-        device = _proxy_device(dr.async_get(self.hass), self.mac)
+        device = proxy_device(dr.async_get(self.hass), self.mac)
         self.device_id = device.id if device else None
         entry = self.registry_entry
         if device and entry and entry.device_id != device.id:

@@ -105,20 +105,23 @@ describe('kept floors', () => {
     function card() {
         return { activeFloor: 1, _loadSeq: 0, buildSVG: vi.fn(), renderRoot: document.createElement('div') };
     }
-    const settle = () => new Promise(r => setTimeout(r, 5));
+    // loadData ends before the drawing does: wait for the `times`-th one however busy the machine is, then a moment for one too many.
+    const built = async (host, times) => {
+        await vi.waitFor(() => expect(host.buildSVG.mock.calls.length).toBeGreaterThanOrEqual(times), { timeout: 4000 });
+        await new Promise(r => setTimeout(r, 5));
+        expect(host.buildSVG).toHaveBeenCalledTimes(times);
+    };
 
     it('a second visit shows the kept floor before the files are re-read', async () => {
         const first = card();
-        await loadData(first); await settle();
-        expect(first.buildSVG).toHaveBeenCalledTimes(1);
+        await loadData(first); await built(first, 1);
         const url = first.buildSVG.mock.calls[0][0];
 
         const again = card();
         const waiting = [];
         global.fetch = vi.fn(() => new Promise(r => waiting.push(r)));
         const pending = loadData(again);
-        await settle();
-        expect(again.buildSVG).toHaveBeenCalledTimes(1);           // built from the kept copy
+        await built(again, 1);                                     // from the kept copy
         expect(again.buildSVG.mock.calls[0][0]).toBe(url);         // same picture URL, so it is cached
         expect(again.rooms).toEqual([{ id: 'a' }]);
         waiting.forEach(r => r({ ok: false }));
@@ -127,14 +130,12 @@ describe('kept floors', () => {
 
     it('rebuilds only when the re-read files changed', async () => {
         const c = card();
-        await loadData(c); await settle();
-        await loadData(c); await settle();
-        expect(c.buildSVG).toHaveBeenCalledTimes(2);               // kept show only, no rebuild
+        await loadData(c); await built(c, 1);
+        await loadData(c); await built(c, 2);                      // kept show only, no rebuild
         const before = c.buildSVG.mock.calls[1][0];
 
         files.rooms = [{ id: 'b' }];
-        await loadData(c); await settle();
-        expect(c.buildSVG).toHaveBeenCalledTimes(4);               // kept show, then the new files
+        await loadData(c); await built(c, 4);                      // kept show, then the new files
         expect(c.rooms).toEqual([{ id: 'b' }]);
         expect(c.buildSVG.mock.calls[3][0]).not.toBe(before);      // a changed floor gets a fresh picture URL
     });
