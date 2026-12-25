@@ -19,6 +19,26 @@ services:
       - /opt/data/house-scans:/scans   # recordings: private and large, never in the backup that goes to git
     mem_limit: 256m
 
+  # https://house.tailad1bae.ts.net, with a certificate every phone trusts. Goes through Caddy (home_net), which asks
+  # for the Yale sign-in. A new node prints a login link once: docker logs house-ts.
+  tailscale:
+    image: tailscale/tailscale:latest
+    container_name: house-ts
+    hostname: house-ts            # not "house": that name is the app's on this network; TS_HOSTNAME names the node
+    restart: unless-stopped
+    networks: [caddy_default]
+    environment:
+      TS_USERSPACE: "true"
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_SERVE_CONFIG: /config/serve.json
+      TS_HOSTNAME: house
+    volumes:
+      - house_ts_state:/var/lib/tailscale   # the node's identity; survives deploys
+      - ./tailscale/config:/config:ro
+
 networks:
   caddy_default:
     external: true
+
+volumes:
+  house_ts_state:
