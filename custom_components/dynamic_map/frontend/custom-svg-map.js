@@ -73,6 +73,15 @@ class CustomSvgMap extends HTMLElement {
             });
             this.resizeObserver.observe(this);
         }
+        // Out of sight (scrolled off, or a host keeping it mounted behind another app with
+        // content-visibility: hidden, as Portal does) the effects loop rests: it cost 43 % of a tablet's main thread.
+        if (!this._sightObserver && typeof IntersectionObserver === 'function') {
+            this._sightObserver = new IntersectionObserver((entries) => {
+                this._outOfSight = !entries[entries.length - 1].isIntersecting;
+                this.resumeAnimation();
+            });
+            this._sightObserver.observe(this);
+        }
         // Re-attached (HA view switch): the loop was parked on detach (#1736).
         this.resumeAnimation();
     }
@@ -80,6 +89,7 @@ class CustomSvgMap extends HTMLElement {
     disconnectedCallback() {
         if (this._onVisible) { document.removeEventListener('visibilitychange', this._onVisible); this._onVisible = null; }
         if (this.resizeObserver) { this.resizeObserver.disconnect(); this.resizeObserver = null; }
+        if (this._sightObserver) { this._sightObserver.disconnect(); this._sightObserver = null; this._outOfSight = false; }
         // The camera stays: its listeners sit on this card's own svg, which HA
         // may re-attach later (#1736). The loop parks and resumes on connect.
         if (this.animationFrame) { cancelAnimationFrame(this.animationFrame); this.animationFrame = null; this._parked = true; }
@@ -221,10 +231,10 @@ class CustomSvgMap extends HTMLElement {
 
 
 
-    /** Effects loop (glow breathing, equaliser, dust, presence dots) at ~30 fps; parked while the tab is hidden. */
+    /** Effects loop (glow breathing, equaliser, dust, presence dots) at ~30 fps; parked while nobody can see the card. */
     animate(currentTime) {
         this.animationFrame = null;
-        if (typeof document !== 'undefined' && document.hidden) { this._parked = true; return; }
+        if (this._outOfSight || (typeof document !== 'undefined' && document.hidden)) { this._parked = true; return; }
         const deltaTime = (currentTime - this.lastTime) / 1000;
         if (deltaTime >= FX_FRAME_S) {
             this.lastTime = currentTime;
@@ -237,9 +247,9 @@ class CustomSvgMap extends HTMLElement {
         this.animationFrame = requestAnimationFrame((t) => this.animate(t));
     }
 
-    /** Resume the effects loop after the tab becomes visible again. */
+    /** Resume a parked effects loop (tab visible again, card back in sight or re-attached). */
     resumeAnimation() {
-        if (!this._parked || this.animationFrame || !this.svg) return;
+        if (!this._parked || this._outOfSight || this.animationFrame || !this.svg) return;
         this._parked = false;
         this.lastTime = performance.now();
         this.animate(this.lastTime);

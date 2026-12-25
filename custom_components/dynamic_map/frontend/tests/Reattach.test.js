@@ -43,4 +43,21 @@ describe('card detached and re-attached', () => {
         expect(card.vb.w).toBeLessThan(before);
         card.remove();
     });
+
+    it('rests the effects loop while out of sight, and runs it again once seen', async () => {
+        let seen;
+        vi.stubGlobal('IntersectionObserver', class { constructor(fn) { seen = (isIntersecting) => fn([{ isIntersecting }]); } observe() {} disconnect() {} });
+        try {
+            const card = await builtCard();
+            const frame = () => new Promise(resolve => requestAnimationFrame(() => resolve()));
+            seen(false);
+            await frame(); await frame();
+            expect(card.animationFrame).toBe(null);
+            card.resumeAnimation();   // the tab coming back does not wake a card behind another app
+            expect(card.animationFrame).toBe(null);
+            seen(true);
+            expect(card.animationFrame).not.toBe(null);
+            card.remove();
+        } finally { vi.unstubAllGlobals(); }
+    });
 });
