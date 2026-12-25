@@ -53,6 +53,10 @@ export const THEME_TOKENS = `
     --dm-glow-opacity: 1;
     --dm-reading-filter: none;
     --dm-picture-filter: none;
+    /* The Drawing look (core/Looks.js): a lamp that is on, the icon on it, and a room lit by it
+       (--dm-room-lit, undeclared: the lamp's colour washed into the paper). */
+    --dm-lamp: #f2b33d;
+    --dm-on-lamp: #2a1c00;
     /* Long-press menus and the room-selection bar: a dark HUD by default. */
     --dm-hud-bg: rgba(15, 23, 42, 0.92);
     --dm-hud-text: #ffffff;
@@ -99,17 +103,4 @@ export function readFloorTone(el) {
     if (typeof Element === 'undefined' || !(el instanceof Element)) return null;
     const paper = readColorToken(el, '--dm-floor-paper'), ink = readColorToken(el, '--dm-floor-ink');
     return paper && ink ? { paper, ink } : null;
-}
-
-const CHECK_MS = 5000;
-
-/**
- * Redraw when the host's theme gave the floor other colours (night falls, a
- * look is picked): the tone is baked into the drawing, everything else is CSS.
- * Called on every state change; it looks at most every few seconds.
- */
-export function followFloorTone(host, now = Date.now()) {
-    if (!host.isConnected || !host.svg || now - (host._toneCheckedAt || 0) < CHECK_MS) return;
-    host._toneCheckedAt = now;
-    if (JSON.stringify(readFloorTone(host)) !== JSON.stringify(host.floorTone || null)) host.loadData();
 }

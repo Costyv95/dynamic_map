@@ -1,11 +1,13 @@
 import { evaluateCondition } from './ConditionEvaluator.js';
-import { resolveOriented, resolveOrientedStrict } from '../shared/OrientationProps.js';
+import { resolveOriented } from '../shared/OrientationProps.js';
 import { resolveEntityColor, contrastText } from '../shared/Color.js';
 import { shortcutFrame } from '../shared/ShortcutGeometry.js';
 import { estimateTextWidth } from '../shared/SensorPill.js';
 import { buildLayout } from './ShortcutLayout.js';
 import { renderComponents } from './ShortcutRender.js';
 import { updateGlow, animateGlow } from './ShortcutGlow.js';
+import { updateAvailability } from './ShortcutAvailability.js';
+import { renderMark } from './ShortcutMark.js';
 import { updateActivityFx, animateFx } from './ShortcutFx.js';
 import { setupInteractions, onClick, onLongPress, cycleSensorDisplay } from './ShortcutInteractions.js';
 import { collectEntities, snapshotStates, statesChanged } from './ShortcutDeps.js';
@@ -75,6 +77,9 @@ export class MapShortcut {
         }
     }
 
+    /** Drawn as one round icon (core/Looks.js) instead of its picture; it always stands upright. */
+    get isMark() { return !!(this.mapContext.look && this.mapContext.look.marks) && !this.config.decor; }
+
     get activeMode() { return this.mapContext.activeMode || 'horizontal'; }
 
     /**
@@ -122,7 +127,7 @@ export class MapShortcut {
      * glow lives in mapRoot so it must use this exact transform.
      */
     _badgeTransformStr() {
-        const customRot = resolveOriented(this.sc.rotation, this.activeMode, 0);
+        const customRot = this.isMark ? 0 : resolveOriented(this.sc.rotation, this.activeMode, 0);
         const rotStr = customRot ? `rotate(${customRot})` : '';
         return `translate(${this.px}, ${this.py}) ${rotStr} ${this.extraTransformStr || ''}`.trim();
     }
@@ -146,6 +151,7 @@ export class MapShortcut {
     }
 
     getIsAutoRotateActive() {
+        if (this.isMark) return false;
         const hass = this.mapContext._hass;
         const st = hass ? this._matchState(hass) : null;
         if (st && st.autoRotate !== undefined) return st.autoRotate;
@@ -175,6 +181,7 @@ export class MapShortcut {
 
         this.updateCoordinates();
         this.activeState = this._matchState(hass);
+        if (this.isMark) { renderMark(this, hass); return true; }
         // Rebuild from the instance size, never the last state's: a per-state size must not stick.
         this._instScale = this._instScale || { x: this.scaleX, y: this.scaleY };
         this.scaleX = this._instScale.x;
@@ -185,7 +192,7 @@ export class MapShortcut {
         this._pillHalfW = built.pillHalfW;
         renderComponents(this, built.layout, hass);
 
-        const isUnavailable = this._updateAvailability(hass, built.isSensor);
+        const isUnavailable = updateAvailability(this, hass, built.isSensor);
         updateGlow(this, isUnavailable ? null : hass);
         updateActivityFx(this, isUnavailable ? null : hass);
 
@@ -199,38 +206,6 @@ export class MapShortcut {
             this.contentGroup.style.filter = '';
         }
         return true;
-    }
-
-    /** Grey out + strike through when any source entity is unavailable. */
-    _updateAvailability(hass, isSensor) {
-        const cfg = this.config;
-        let entities;
-        if (cfg.availability_entity) entities = [cfg.availability_entity];
-        else if (this.sc.entity_id) entities = [this.sc.entity_id];
-        else entities = [cfg.entity, cfg.state_entity, cfg.display_entity, cfg.temperature_entity, cfg.humidity_entity].filter(Boolean);
-        const isUnavailable = !!(hass && hass.states) && entities.some((e) => {
-            const s = hass.states[e];
-            return !!s && (s.state === 'unavailable' || s.state === 'unknown');
-        });
-        const filter = isUnavailable ? 'grayscale(100%) opacity(45%)' : '';
-        this.bgGroup.style.filter = filter;
-        if (this.iconText) this.iconText.style.filter = filter;
-        this.unavailableLine.style.display = isUnavailable ? 'block' : 'none';
-        if (isUnavailable) {
-            const num = (v) => {
-                const r = resolveOrientedStrict(v, this.activeMode);
-                return Number.isFinite(r) ? r : undefined;
-            };
-            const scale = num(this.sc.scale) ?? 1.0;
-            const sX = num(this.scaleX) ?? num(this.sc.scaleX) ?? scale;
-            const sY = num(this.scaleY) ?? num(this.sc.scaleY) ?? scale;
-            const lineRx = isSensor ? (this._pillHalfW ?? 26 * sX) : 12 * sX;
-            this.unavailableLine.setAttribute('x1', -lineRx * 0.7);
-            this.unavailableLine.setAttribute('y1', -12 * sY * 0.7);
-            this.unavailableLine.setAttribute('x2', lineRx * 0.7);
-            this.unavailableLine.setAttribute('y2', 12 * sY * 0.7);
-        }
-        return isUnavailable;
     }
 
     _contrastText(color) { return contrastText(color); }
@@ -256,6 +231,7 @@ export class MapShortcut {
         const customRot = resolveOriented(this.sc.rotation, this.activeMode, 0);
         this.group.setAttribute('transform', this._badgeTransformStr());
         this._applyGlowTransform();
+        if (this.isMark) return;
 
         const cfg = this.config;
         const tc = this.activeState || cfg || {};

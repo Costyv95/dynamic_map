@@ -3,6 +3,7 @@ import { applyViewport } from '../core/MapScene.js';
 import { hideRoomPanel } from './RoomPanel.js';
 import { updateRoomAlerts } from './RoomAlerts.js';
 import { orientPresence } from './PresenceLayer.js';
+import { placeRoomNames } from '../core/DrawnMap.js';
 
 /**
  * Phones, and tablets held upright (the wall Redmi is ~800x1280), get
@@ -38,7 +39,9 @@ export function applyAutoCrop(host) {
     orientPresence(host);
     host.vb = { ...vp.vb };
     host.defaultVb = { ...vp.vb };
+    host._pxWidth = rect.width;
     host.updateViewBox();
+    placeRoomNames(host);
     // Shortcut layouts resolve per-orientation props at render time:
     // when the mode flips, rebuild them now instead of waiting for the
     // next hass tick.

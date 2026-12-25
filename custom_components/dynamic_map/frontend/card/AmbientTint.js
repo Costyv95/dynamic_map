@@ -28,7 +28,7 @@ export function tintFor(elev) {
 
 export function buildAmbientTint(host) {
     host.ambientTint = null;
-    if (host.config && host.config.ambient_tint === false) return;
+    if ((host.config && host.config.ambient_tint === false) || (host.look && host.look.marks)) return;   // a drawing has no light of its own
     const svgNS = host.svgNS;
     let el;
     if (host.rooms && host.rooms.length) {

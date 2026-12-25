@@ -50,11 +50,13 @@ function furnitureLayout(host, scaleX, scaleY) {
     const config = host.config;
     const ctx = host.mapContext || {};
     const tone = ctx.floorTone || null;
-    const base = { ...FURNITURE_COLORS, ...(ctx.floorBgColor ? { floor: ctx.floorBgColor } : {}), ...(config.furniture_colors || {}) };
+    const look = ctx.look || {};
+    const base = { ...FURNITURE_COLORS, ...(ctx.floorBgColor ? { floor: ctx.floorBgColor } : {}), ...(look.furniture || config.furniture_colors || {}) };
     const colors = Object.fromEntries(Object.entries(base).map(([k, v]) => [k, toneColor(tone, v)]));
     return [{
         id: 'furniture', type: 'furniture', kind: config.furniture,
-        width: 24 * scaleX, height: 24 * scaleY, colors, opts: config.furniture_opts || {}
+        // A window is as thick as the wall it sits in.
+        width: 24 * scaleX, height: 24 * scaleY * (config.furniture === 'window' && look.wall ? look.wall.scale : 1), colors, opts: config.furniture_opts || {}
     }];
 }
 

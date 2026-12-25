@@ -2,7 +2,8 @@ import { describe, it, expect, vi } from 'vitest';
 import { readdirSync, readFileSync } from 'fs';
 import { join } from 'path';
 import { CARD_STYLES } from '../card/CardStyles.js';
-import { followFloorTone, readFloorTone, THEME_TOKENS } from '../shared/Theme.js';
+import { readFloorTone, THEME_TOKENS } from '../shared/Theme.js';
+import { followFloorTone } from '../core/Looks.js';
 import { OverlayManager } from '../card/OverlayManager.js';
 
 const ROOT = join(__dirname, '..');
@@ -22,6 +23,8 @@ describe('theme tokens', () => {
         used.delete('--dm-room-glow');
         // --dm-dock-w is set by RoomPanel when the chores panel docks left.
         used.delete('--dm-dock-w');
+        // A drawn map's own values, from core/DrawnMap.js; --dm-room-lit is an optional override.
+        ['--dm-paper', '--dm-lit-share', '--dm-lit-edge', '--dm-u', '--dm-dot', '--dm-room-lit'].forEach(t => used.delete(t));
         // Room labels: the renderer sets the -auto tone colours; the plain
         // names are optional overrides, undeclared so the fallback applies.
         ['--dm-room-label', '--dm-room-label-auto', '--dm-room-label-halo', '--dm-room-label-halo-auto'].forEach(t => used.delete(t));

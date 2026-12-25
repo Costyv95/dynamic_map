@@ -61,3 +61,7 @@ Anything else a host would need to know about the map belongs in the card or the
 - Go back to files in Home Assistant: remove those two lines and restart. The copy is complete.
 - Bring back an old version: copy it from `history/<revision>/` to `files/` and restart the container.
 - Backup: the flow `ha_agent/map-snapshot` commits the files to git every night.
+
+## Looks
+
+The map can be drawn in more than one way: Pictures (each device's own artwork) and Drawing (ink lines, one round icon per device, a room yellow while a lamp in it is on). The button on the map switches; each screen keeps its own choice, and `look: drawing` in the card's config sets the first one. A look is a set of drawing rules in `frontend/core/Looks.js`; taps, chores, people and alerts are the same in all of them.

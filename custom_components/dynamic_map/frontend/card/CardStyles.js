@@ -4,6 +4,7 @@ import { OVERLAY_STYLES } from './OverlayStyles.js';
 import { TOUCH_STYLES } from './TouchStyles.js';
 import { SEARCH_STYLES } from './SearchStyles.js';
 import { CALIBRATE_STYLES } from './CalibrateStyles.js';
+import { LOOK_STYLES } from './LookStyles.js';
 import { THEME_TOKENS } from '../shared/Theme.js';
 
 export const CARD_STYLES = `
@@ -250,9 +251,9 @@ export const CARD_STYLES = `
         .dm-icon-btn:hover { background: var(--dm-hover); }
         .dm-outside-item:hover { background: var(--dm-hover); }
         .dm-focus-pill:hover .dm-pill-x { background: var(--dm-fill-strong); }
-        .room-polygon:hover:not(.dm-selected):not(.dm-on) { filter: brightness(1.2); }
+        .room-polygon:hover:not(.dm-selected, .dm-on, .dm-lit) { filter: brightness(1.2); }
         .dm-quick-chip:hover { background: var(--dm-hover); }
         .dm-search-row:hover { background: var(--dm-hover); }
         .dm-room-alert:hover circle { stroke-width: 3; }
     }
-` + ROOM_PANEL_STYLES + SEARCH_STYLES + CALIBRATE_STYLES + OVERLAY_STYLES + TOUCH_STYLES;
+` + ROOM_PANEL_STYLES + SEARCH_STYLES + CALIBRATE_STYLES + OVERLAY_STYLES + LOOK_STYLES + TOUCH_STYLES;
