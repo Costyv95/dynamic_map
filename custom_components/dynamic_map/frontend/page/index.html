@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>House</title>
+<link rel="manifest" href="/app/manifest.webmanifest">
+<link rel="icon" href="/app/icon.svg" type="image/svg+xml">
+<link rel="modulepreload" href="/app/custom-svg-map.js?v=VERSION">
+<style>
+  :root { --bg: #f4f5f7; --panel: #ffffff; --text: #1f2937; --muted: #5b6472; --line: #d9dde3; --primary-color: #0369a1; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #10151f; --panel: #1a2130; --text: #e6eaf1; --muted: #9aa5b6; --line: #2d3748; --primary-color: #38bdf8;
+      --dm-floor-paper: #121826; --dm-floor-ink: #8590a6; --dm-on-accent: #04130f; }
+  }
+  :root { --card-background-color: var(--panel); --primary-background-color: var(--bg); --primary-text-color: var(--text);
+    --secondary-text-color: var(--muted); --secondary-background-color: var(--bg); --divider-color: var(--line); --text-primary-color: #ffffff; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; margin: 0; background: var(--bg); color: var(--text); font: 16px/1.4 system-ui, sans-serif; }
+  #map, #editor { position: fixed; inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  #map custom-svg-map, #editor dynamic-map-panel { display: block; height: 100%; }
+  button { font: inherit; font-weight: 600; min-height: 44px; padding: 0 20px; border-radius: 999px; border: 1px solid var(--line);
+    background: var(--panel); color: var(--text); cursor: pointer; }
+  button:focus-visible { outline: 3px solid var(--primary-color); outline-offset: 2px; }
+  #message { position: fixed; inset: 0; z-index: 6; display: grid; place-content: center; justify-items: center; gap: 16px; padding: 24px;
+    text-align: center; background: var(--bg); }
+  #message p { margin: 0; max-width: 32ch; }
+</style>
+</head>
+<body>
+<main id="map" aria-label="House map"></main>
+<section id="editor" aria-label="House editor" hidden></section>
+<div id="message" role="status"><p id="message-text">Opening the house…</p><button id="retry" type="button" hidden>Try again</button></div>
+<noscript>The house map needs JavaScript.</noscript>
+<script type="module" src="/app/custom-svg-map.js?v=VERSION"></script>
+<script type="module" src="/app/page.js?v=VERSION"></script>
+</body>
+</html>

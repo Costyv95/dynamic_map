@@ -5,6 +5,8 @@
     GET  /api/house/files/NAME    one file
     POST /api/house/save          {files: {name: content | null}, base?: {name: sha256}, by}
                                   -> {revision, changed}; 409 {conflicts} when `base` moved on
+    GET  /, /app/FILE             the app's own page (frontend/page/, built); its data comes from
+                                  Home Assistant with the person's sign-in, never from /api/house
     GET  /health
 """
 import asyncio
@@ -19,6 +21,7 @@ import storage
 from store import Conflict, Invalid, Store
 
 WAIT_S = 25
+WEB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web")
 MAX_BODY = 8 * 1024 * 1024
 STORE = web.AppKey("store", Store)
 TOKEN = web.AppKey("token", str)
@@ -28,7 +31,7 @@ log = logging.getLogger("house")
 
 @web.middleware
 async def signed_in(request, handler):
-    if request.path != "/health":
+    if request.path.startswith("/api/"):
         given = request.headers.get("Authorization", "").removeprefix("Bearer ")
         if not hmac.compare_digest(given.encode(), request.app[TOKEN].encode()):
             return web.json_response({"error": "sign in first"}, status=401)
@@ -82,6 +85,16 @@ async def save(request):
     return web.json_response({"revision": app[STORE].revision, "changed": changed})
 
 
+async def page(request):
+    name = request.match_info.get("name", "index.html")
+    path = storage.resolve_data_file(WEB, name)
+    if path is None:
+        return web.json_response({"error": "no such file"}, status=404)
+    # A versioned URL never changes; the page that names the versions is asked for every time.
+    cache = "public, max-age=31536000, immutable" if "v" in request.query else "no-cache"
+    return web.FileResponse(path, headers={"Cache-Control": cache, "X-Content-Type-Options": "nosniff"})
+
+
 async def health(request):
     return web.json_response({"ok": True, "revision": request.app[STORE].revision})
 
@@ -91,7 +104,8 @@ def make_app(root, token):
         raise SystemExit("HOUSE_TOKEN is missing or too short")
     app = web.Application(middlewares=[signed_in], client_max_size=MAX_BODY)
     app[STORE], app[TOKEN], app[CHANGED] = Store(root), token, asyncio.Condition()
-    app.add_routes([web.get("/health", health), web.get("/api/house", house),
+    app.add_routes([web.get("/health", health), web.get("/", page), web.get("/app/{name}", page),
+                    web.get("/api/house", house),
                     web.get("/api/house/files/{name:.+}", file), web.post("/api/house/save", save)])
     return app
 

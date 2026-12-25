@@ -1,12 +1,9 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import fs from 'node:fs';
-import path from 'node:path';
+import { SHELL } from '../editor/Shell.js';
 import { layoutsDiffer, copyLayout } from '../editor/ui/SizePanel.js';
 import { applyRawJson } from '../editor/ui/RawJsonDialog.js';
 import { stripRuntimeKeys } from '../shared/ApiManager.js';
 
-const html = fs.readFileSync(path.join(__dirname, '..', 'editor.html'), 'utf8');
-const body = html.slice(html.indexOf('<body>') + 6, html.lastIndexOf('</body>')).replace(/<script[\s\S]*?<\/script>/g, '');
 const ROOMS = [{ id: 'r1', name: 'Living', polygon: [[10, 10], [60, 10], [60, 50], [10, 50]], color: '#336699' }];
 const SHORTCUTS = [
     { id: 's1', name: 'Lamp', type: 'light', entity_id: 'light.l', position: [30, 30], scaleX: 2, scaleY: 2, config: { shape: 'rect', proportional: false, color: '#f59e0b', states: [{ id: 'on', name: 'On', state_entity: 'light.l', operator: '==', value: 'on', color: '#00ff00' }] } },
@@ -23,9 +20,8 @@ function mockFetch(url) {
 }
 
 async function boot() {
-    document.body.innerHTML = body;
+    document.body.innerHTML = SHELL;
     localStorage.clear();   // no stale drafts between tests
-    window.__DM_EDITOR_NO_AUTOSTART = true;
     global.fetch = vi.fn((url) => mockFetch(String(url)));
     vi.spyOn(global, 'Image').mockImplementation(function () {
         const img = { naturalWidth: 0, naturalHeight: 0 };
@@ -45,7 +41,7 @@ const labels = () => [...inspector().querySelectorAll('.dm-field-label')].map(l 
 describe('editor UI', () => {
     let app;
     beforeEach(async () => { app = await boot(); });
-    afterEach(() => { app.hassBridge.stop(); vi.restoreAllMocks(); });
+    afterEach(() => { vi.restoreAllMocks(); });
 
     it('shows floor chips, layer and layout controls in the toolbar', () => {
         const tb = document.getElementById('toolbar');

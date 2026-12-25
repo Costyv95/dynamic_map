@@ -8,6 +8,9 @@ if [ -n "$(git status --porcelain -- . ..)" ] || ! git merge-base --is-ancestor 
     echo "house_app: deploy only what is committed and landed on origin/main" >&2; exit 1
 fi
 BUILD=$(mktemp -d); trap 'rm -rf "$BUILD"' EXIT
+FRONTEND=../custom_components/dynamic_map/frontend
+[ -e $FRONTEND/node_modules/home-assistant-js-websocket ] || (cd $FRONTEND && npm ci --silent --no-audit --no-fund)
+node $FRONTEND/build.mjs "$BUILD/web" "$(git log -1 --format=%h)" --page
 cp ./*.py Dockerfile docker-compose.yml ../custom_components/dynamic_map/storage.py "$BUILD/"
 "${SSH[@]}" "$HOST" "mkdir -p $DEST /opt/data/house && chown 1000:1000 /opt/data/house"
 rsync -rlp --delete --chmod=D755,F644 -e "${SSH[*]}" "$BUILD/" "$HOST:$DEST/"

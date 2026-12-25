@@ -12,7 +12,7 @@ async function run(name, viewport, steps) {
     const errors = [];
     page.on('pageerror', e => errors.push('pageerror: ' + e.message));
     page.on('console', m => { if (m.type() === 'error' && !m.text().includes('Failed to load resource')) errors.push('console: ' + m.text()); });
-    await page.goto(`${BASE}/dynamic_map_ui/editor.html`, { waitUntil: 'networkidle' });
+    await page.goto(`${BASE}/editor.html`, { waitUntil: 'networkidle' });
     await page.waitForTimeout(1500);
     await steps(page, async (tag) => { await page.screenshot({ path: `${OUT}${name}-${tag}.png` }); console.log('shot', `${name}-${tag}`); });
     console.log(name, 'errors', JSON.stringify(errors));

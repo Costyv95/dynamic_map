@@ -18,6 +18,7 @@ import { applyAutoCrop } from './card/CardViewport.js';
 import { buildTempLegend } from './card/TempLegend.js';
 import { buildSearch } from './card/Search.js';
 import { buildCalibrate } from './card/Calibrate.js';
+import { buildEditButton } from './card/EditButton.js';
 import { applyHidden, unwatchHidden, watchHidden } from './card/HiddenEntities.js';
 import { unwatchData, watchData } from './card/DataWatch.js';
 import { setDataBase, setDataFetch } from './shared/DataUrl.js';
@@ -113,6 +114,8 @@ class CustomSvgMap extends HTMLElement {
         }
     }
 
+    /** The host's way into the editor, called with the open floor; null takes the button away. */
+    set onEdit(open) { this._onEdit = open; buildEditButton(this); }
     discoverFloors(hass) { return discoverFloors(this, hass); }
     floorLabel(floorNum) { return floorLabel(this, floorNum); }
     loadData() { return loadData(this); }
@@ -156,6 +159,7 @@ class CustomSvgMap extends HTMLElement {
         this.topLeftUI.appendChild(MapBuilder.buildRotationSwitcher(this));
         buildSearch(this);
         buildCalibrate(this);
+        buildEditButton(this);
         buildFocusPill(this);
         buildOutsideBar(this);
         buildRoomPanelEl(this);

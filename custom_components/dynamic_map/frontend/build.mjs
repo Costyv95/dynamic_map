@@ -1,33 +1,39 @@
 // Builds what a host loads: the card in one file and the editor panel in another, each complete on
 // its own (98 separate modules cost a tablet 2-3 s, one file ~0.1 s, #7662).
 //
-//   node build.mjs OUT_DIR [VERSION]
+//   node build.mjs OUT_DIR [VERSION] [--page]
 //
 // scratch/deploy.sh runs it for Home Assistant, Portal's sync_dynamic_map.sh for its copy of the
-// card. The sources also run unbuilt (tests, scratch/browser_check).
-import { copyFileSync, mkdirSync } from 'node:fs';
+// card, and house_app/deploy.sh with --page, which adds the house app's own page (page/). The sources also run unbuilt (tests, scratch/browser_check).
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'rolldown';
 
 export const ENTRIES = ['custom-svg-map.js', 'dynamic-map-panel.js'];
 const STATIC = ['editor.css', 'polybool.min.js'];   // the panel loads these by URL
+const PAGE_STATIC = ['manifest.webmanifest', 'icon.svg'];
 const here = fileURLToPath(new URL('.', import.meta.url));
 
-export async function buildFrontend(outDir, version = 'dev') {
+export async function buildFrontend(outDir, version = 'dev', { page = false } = {}) {
     mkdirSync(outDir, { recursive: true });
-    for (const entry of ENTRIES) {
+    for (const entry of page ? [...ENTRIES, 'page.js'] : ENTRIES) {
         await build({
-            input: join(here, entry),
+            input: join(here, entry === 'page.js' ? 'page' : '', entry),
             logLevel: 'warn',
             output: { file: join(outDir, entry), format: 'esm', codeSplitting: false, minify: true, postBanner: `/* dynamic_map ${version} */` },
         });
     }
     for (const name of STATIC) copyFileSync(join(here, name), join(outDir, name));
+    if (!page) return;
+    for (const name of PAGE_STATIC) copyFileSync(join(here, 'page', name), join(outDir, name));
+    const html = readFileSync(join(here, 'page', 'index.html'), 'utf8');
+    writeFileSync(join(outDir, 'index.html'), html.replaceAll('?v=VERSION', `?v=${version}`));
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-    const [outDir, version] = process.argv.slice(2);
+    const page = process.argv.includes('--page');
+    const [outDir, version] = process.argv.slice(2).filter(a => a !== '--page');
     if (!outDir) { console.error('usage: node build.mjs OUT_DIR [VERSION]'); process.exit(2); }
-    await buildFrontend(outDir, version);
+    await buildFrontend(outDir, version, { page });
 }

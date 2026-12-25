@@ -41,8 +41,6 @@ class Handler(SimpleHTTPRequestHandler):
             return os.path.join(UI, path[len("/dynamic_map_ui/"):])
         if path.startswith("/dynamic_map_data/"):
             return os.path.join(DATA, path[len("/dynamic_map_data/"):])
-        if path == "/editor.html":
-            return os.path.join(UI, "editor.html")
         return os.path.join(ROOT, path.lstrip("/"))
 
     def do_GET(self):

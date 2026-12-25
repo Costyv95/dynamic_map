@@ -24,6 +24,26 @@ the same house.
 restart. Phone positioning, the card and Portal read that copy, so the map works while the app is
 down; only saving fails, and says so. An app that has no floors (a lost disk) is never copied.
 
+## Its own page
+
+`https://house.home.lan` is the map and the editor without Home Assistant's interface or Portal:
+`frontend/page/`, built into `house_app/web` by `deploy.sh`. You sign in with your Home Assistant
+account; the page never sees `HOUSE_TOKEN`. Caddy passes Home Assistant's paths (sign-in, websocket,
+`/api/dynamic_map`, the map's files) to Home Assistant under the same address, so an edit takes the
+way above and only administrators get the pencil that opens the editor.
+
+## One map, three hosts
+
+The card and the editor never know where they run. A host gives them:
+
+| | Home Assistant | The app's page | Portal |
+|---|---|---|---|
+| `hass` (states, services, `fetchWithAuth`, `callApi`) | its own | `page/hass.js` | its map program's adapter |
+| Colours | Home Assistant's theme | `page/index.html` | its theme, mapped to `--dm-*` (`THEME.md`) |
+| `card.onEdit`, called with the open floor | not set: the sidebar has the editor | opens the editor | not set yet (#7665) |
+
+Anything else a host would need to know about the map belongs in the card or the editor, once.
+
 ## Operate
 
 - Deploy the app: `house_app/deploy.sh`, from a clean checkout of `origin/main`. Home Assistant: `scratch/deploy.sh`.

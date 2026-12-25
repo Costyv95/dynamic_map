@@ -123,7 +123,7 @@ Without further configuration, in `/config/dynamic_map_data`. With `house_url` a
 
 ## Security model
 
-All `/api/dynamic_map/*` endpoints require Home Assistant authentication; write endpoints (save/delete) additionally require an **admin** user. The save endpoint only accepts the known per-floor filenames — it cannot write arbitrary files. `save_shortcut` and `delete_shortcut` are open to admins and to the user ids listed in `dynamic_map: shortcut_writers:` (for a non-admin agent such as Niffty Core); a call without a user is refused. The editor (an iframe panel) authenticates with your existing HA session; if you get an authentication error there, log in to HA with *"Keep me logged in"* checked and reload.
+All `/api/dynamic_map/*` endpoints require Home Assistant authentication; write endpoints (save/delete) additionally require an **admin** user. The save endpoint only accepts the known per-floor filenames — it cannot write arbitrary files. `save_shortcut` and `delete_shortcut` are open to admins and to the user ids listed in `dynamic_map: shortcut_writers:` (for a non-admin agent such as Niffty Core); a call without a user is refused.
 
 ## Development
 

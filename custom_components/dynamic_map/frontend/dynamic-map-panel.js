@@ -1,32 +1,17 @@
 import { EditorApp } from './editor.js';
+import { SHELL } from './editor/Shell.js';
 import { ApiManager } from './shared/ApiManager.js';
 
 /**
- * Home Assistant custom panel (`component_name: custom`). HA hands us
- * `hass`, `narrow`, `route` and `panel`; we mount the editor shell in a
- * shadow root and feed the live hass into the preview and the API.
+ * The editor as an element. Its host sets `hass` (and `narrow`): Home Assistant
+ * as a custom panel, the house app's page directly; `floor`, set before it is
+ * attached, is the floor to open on. It mounts the editor shell
+ * in a shadow root and feeds the live hass into the preview and the API.
  */
 const BASE = new URL('.', import.meta.url).pathname.replace(/\/$/, '');
 // Tests import without a query (vitest strips it) and set the version on the global instead.
 const VERSION = (new URL(import.meta.url).searchParams.get('v')) || globalThis.__DM_PANEL_VERSION || '';
 const q = VERSION ? `?v=${VERSION}` : '';
-
-const SHELL = `
-<div id="dm-app" class="dm-app dm-in-panel">
-    <header id="toolbar" class="dm-toolbar"></header>
-    <main id="canvas-container" class="dm-map"></main>
-    <aside id="inspector" class="dm-inspector"></aside>
-</div>
-<datalist id="entityList"></datalist>
-<datalist id="iconList"></datalist>
-<datalist id="serviceList">
-    <option value="light.turn_on"></option><option value="light.turn_off"></option><option value="light.toggle"></option>
-    <option value="switch.turn_on"></option><option value="switch.turn_off"></option><option value="switch.toggle"></option>
-    <option value="script.turn_on"></option><option value="scene.turn_on"></option>
-    <option value="fan.turn_on"></option><option value="fan.turn_off"></option>
-    <option value="cover.open_cover"></option><option value="cover.close_cover"></option><option value="cover.stop_cover"></option>
-    <option value="climate.set_temperature"></option><option value="media_player.media_play_pause"></option>
-</datalist>`;
 
 /** PolyBool ships as a classic UMD script; load it once into the page. */
 function ensurePolyBool() {
@@ -56,8 +41,9 @@ class DynamicMapPanel extends HTMLElement {
         this.shadowRoot.append(link, ...wrap.childNodes);
         this.app = new EditorApp(this.shadowRoot);
         this.app.ui.toolbar.addMenuButton(() => this.dispatchEvent(new CustomEvent('hass-toggle-menu', { bubbles: true, composed: true })));
-        this.app.start({ pollHass: false });
-        if (this._hass) this.app.hassBridge.setHass(this._hass);
+        this.app.openOn = this.floor;
+        this.app.start();
+        if (this._hass) this.app.setHass(this._hass);
     }
 
     disconnectedCallback() {
@@ -68,7 +54,7 @@ class DynamicMapPanel extends HTMLElement {
     set hass(hass) {
         this._hass = hass;
         ApiManager.setHass(hass);
-        if (this.app) this.app.hassBridge.setHass(hass);
+        if (this.app) this.app.setHass(hass);
     }
 
     get hass() { return this._hass; }

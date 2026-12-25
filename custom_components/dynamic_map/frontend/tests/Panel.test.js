@@ -33,7 +33,6 @@ describe('dynamic-map-panel', () => {
     beforeEach(async () => {
         document.body.innerHTML = '';
         localStorage.clear();
-        window.__DM_EDITOR_NO_AUTOSTART = true;
         global.fetch = vi.fn((url) => respond(String(url)));
         fetchWithAuth = vi.fn((url) => respond(String(url)));
         hass = { states: { 'light.l': { state: 'on', attributes: {} } }, fetchWithAuth, callService: vi.fn() };
@@ -55,8 +54,7 @@ describe('dynamic-map-panel', () => {
         expect(el.shadowRoot.querySelector('svg.dm-editor-svg')).toBeTruthy();
         expect(el.shadowRoot.querySelector('link[rel="stylesheet"]').getAttribute('href')).toContain('editor.css');
         expect(fetchWithAuth).toHaveBeenCalledWith(expect.stringContaining('/api/dynamic_map/floors'), expect.anything());
-        expect(ApiManager.usesPanelHass).toBe(true);
-        expect(el.app.hassBridge.timer).toBeNull();   // no parent-window polling in the panel
+        expect(ApiManager.connected).toBe(true);
     });
 
     it('feeds hass into the preview so badges show live state', async () => {
@@ -69,7 +67,7 @@ describe('dynamic-map-panel', () => {
         expect(badge._glowVisible).toBe(true);
         expect(el.app.ui.toolbar.menuBtn).toBeTruthy();
         el.remove();
-        expect(ApiManager.usesPanelHass).toBe(false);
+        expect(ApiManager.connected).toBe(false);
     });
 
     it('a removed panel stops listening to keys, and a newer install marks the running class stale', async () => {

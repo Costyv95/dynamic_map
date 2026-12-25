@@ -3,7 +3,6 @@ import { EditorCanvas } from './editor/EditorCanvas.js';
 import { EditorStateManager } from './editor/EditorStateManager.js';
 import { ToolRouter } from './editor/ToolRouter.js';
 import { EditorUI } from './editor/EditorUI.js';
-import { HassBridge } from './editor/HassBridge.js';
 import { setupAutocomplete } from './editor/ui/EntityAutocomplete.js';
 import { discoverFloors, loadRegistry, loadEntities } from './editor/Discovery.js';
 import { openAddFloorDialog } from './editor/ui/FloorDialogs.js';
@@ -35,7 +34,6 @@ export class EditorApp {
         if (typeof window !== 'undefined' && window.innerWidth > 0 && window.innerWidth < window.innerHeight) this.canvas.activeMode = 'vertical';
         this.router = new ToolRouter(this.canvas, this.state);
         this.ui = new EditorUI(this);
-        this.hassBridge = new HassBridge((hass) => this.canvas.setHass(hass));
         this.floors = [];
         this.dirty = new DirtyTracker();
         this.dirty.onChange(() => this.ui.toolbar.sync());
@@ -249,7 +247,6 @@ export class EditorApp {
 
     /** Unmount: stop polling and remove every document/window listener. */
     destroy() {
-        this.hassBridge.stop();
         this.router.destroy();
         this.canvas.destroy();
         document.removeEventListener('keydown', this._onKey);
@@ -267,20 +264,19 @@ export class EditorApp {
         this.ui.refresh();
     }
 
-    /** pollHass: read the parent app's hass (iframe mode); the panel hands hass in itself. */
-    start({ pollHass = true } = {}) {
+    /** The host's live hass, for the preview: drawn again only when a state changed. */
+    setHass(hass) {
+        if (!hass || hass.states === this._states) return;
+        this._states = hass.states;
+        this.canvas.setHass(hass);
+    }
+
+    start() {
         this.loadRegistry();
         loadIconList(this.root);
         this.discoverFloors();
         this.loadEntities();
         this.loadProxies();
-        if (pollHass) this.hassBridge.startPolling();
         return this;
     }
-}
-
-// Standalone page (editor.html) boots itself; the HA custom panel imports
-// this module and mounts the app into its own shadow root instead.
-if (typeof document !== 'undefined' && document.getElementById('dm-app') && !window.__DM_EDITOR_NO_AUTOSTART) {
-    window.dmEditor = new EditorApp().start();
 }

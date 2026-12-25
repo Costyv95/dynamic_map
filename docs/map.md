@@ -20,12 +20,13 @@ scene code; the editor is a native HA custom panel.
   - `build.mjs` - builds the card and the editor panel into one file each; what is deployed.
   - `custom-svg-map.js` - the Lovelace card element (composition only).
   - `dynamic-map-panel.js` - the HA custom panel element (shadow root, `hass` in).
-  - `editor.html` / `editor.js` - standalone editor page and `EditorApp`.
+  - `editor.js` - `EditorApp`, mounted by the panel in `editor/Shell.js`'s markup.
+  - **`page/`** - the house app's own page: `hass.js` is its connection to Home Assistant.
   - **`core/`** - shared scene: `Viewport.js` (pure math), `MapScene.js` (SVG builder), `RoomStyles.js`, `Camera.js` (pointer-event viewBox camera).
   - **`shortcuts/`** - badge compositor: `MapShortcut.js`, `ShortcutLayout.js`, `ShortcutRender.js`, `ShortcutGlow.js`, `ShortcutFx.js`, `ShortcutDefs.js`, `ShortcutInteractions.js`, `ShortcutDeps.js`, `ConditionEvaluator.js`, `TemplateEvaluator.js`, `components/` renderers.
   - **`card/`** - card-only: `AmbientTint.js`, `PresenceLayer.js`, `OutsideBar.js`, `RoomFocus.js`, `CameraManager.js`, `MapBuilder.js`, `CardStyles.js`, `OverlayManager.js` + `overlay/` (per action type).
-  - **`editor/`** - `EditorCanvas.js`, `EditOverlay.js`, `ToolRouter.js`, `tools/` (Shortcut / Room / Wall), `HitTest.js`, `EditorStateManager.js`, `HistoryManager.js`, `HassBridge.js`, `EditorUI.js`, `ui/` (toolbar, inspector, panels, dialogs, dom helpers).
-  - **`shared/`** - `FloorPlan.js` (a floor's canvas and plate), `Furniture.js` (parametric furniture, doors, windows), `ShortcutGeometry.js` (badge frame per orientation), `OrientationProps.js`, `SensorPill.js`, `WallGeometry.js`, `ProgressBar.js`, `Color.js`, `MapGeometry.js`, `ActionRunner.js`, `ApiManager.js` (token path for the iframe, `setHass` for the panel).
+  - **`editor/`** - `EditorCanvas.js`, `EditOverlay.js`, `ToolRouter.js`, `tools/` (Shortcut / Room / Wall), `HitTest.js`, `EditorStateManager.js`, `HistoryManager.js`, `EditorUI.js`, `ui/` (toolbar, inspector, panels, dialogs, dom helpers).
+  - **`shared/`** - `FloorPlan.js` (a floor's canvas and plate), `Furniture.js` (parametric furniture, doors, windows), `ShortcutGeometry.js` (badge frame per orientation), `OrientationProps.js`, `SensorPill.js`, `WallGeometry.js`, `ProgressBar.js`, `Color.js`, `MapGeometry.js`, `ActionRunner.js`, `HassApi.js` + `ApiManager.js` (the editor's one door to its host).
   - **`tests/`** - vitest + jsdom; `EditorBoot.test.js` and `Panel.test.js` boot the real entries.
 - **`scratch/`** - `deploy.sh`, `check_lines.sh` (300-line rule), `browser_check/` (headless Chrome harness, see its README).
 - **`docs/`** - `project.md` (architecture), `history.md` (ADRs), `plan_unification.md`, `todo.md`.

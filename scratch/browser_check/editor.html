@@ -1,0 +1,15 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>editor test</title>
+<link rel="stylesheet" href="/dynamic_map_ui/editor.css"><script src="/dynamic_map_ui/polybool.min.js"></script></head>
+<body>
+<script type="module">
+  import { EditorApp } from '/dynamic_map_ui/editor.js';
+  import { SHELL } from '/dynamic_map_ui/editor/Shell.js';
+  import { setHass } from '/dynamic_map_ui/shared/HassApi.js';
+  setHass({ fetchWithAuth: (url, init) => fetch(url, init) });
+  document.body.innerHTML = SHELL;
+  window.dmEditor = new EditorApp().start();
+</script>
+</body>
+</html>
