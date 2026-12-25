@@ -1,5 +1,6 @@
 import { el, clear, segmented, iconButton } from './dom.js';
 import { openOverflowMenu } from './OverflowMenu.js';
+import { openScanDialog } from './ScanDialog.js';
 
 /**
  * Top toolbar: floors, layer, simulated layout + link, add menu, undo/redo,
@@ -55,6 +56,13 @@ export class Toolbar {
         if (this.menuBtn) return;
         this.menuBtn = iconButton(back ? '←' : '☰', back ? 'Back to the map' : 'Home Assistant menu', onClick, 'dm-ha-menu');
         this.root.insertBefore(this.menuBtn, this.root.firstChild);
+    }
+
+    /** Filming this floor, where the device can. */
+    addScanButton() {
+        if (this.scanBtn) return;
+        this.scanBtn = el('button', { type: 'button', title: 'Film the house in 3D with this phone', onClick: () => openScanDialog(this.app) }, '🎥 Scan');
+        this.root.insertBefore(this.scanBtn, this.addBtn);
     }
 
     onAdd() {

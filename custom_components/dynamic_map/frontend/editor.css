@@ -136,6 +136,9 @@ button.primary.dm-dirty { background: var(--dm-warning); border-color: var(--dm-
 .dm-menu-corner { position: absolute; right: -8px; bottom: -8px; width: 18px; height: 18px; border-radius: 50%; background: var(--dm-accent); border: 2px solid var(--dm-hud-text); cursor: nwse-resize; touch-action: none; z-index: 2; }
 
 /* Narrow screens: toolbar scrolls, inspector becomes a bottom sheet */
+.dm-scan { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--dm-border); }
+.dm-scan > div:first-child { flex: 1 1 200px; }
+.dm-scan progress { flex: 1 1 100%; accent-color: var(--dm-accent); }
 @media (max-width: 768px) {
     .dm-app { grid-template-columns: 1fr; grid-template-rows: auto 1fr auto; grid-template-areas: "toolbar" "map" "inspector"; }
     .dm-inspector { border-left: none; border-top: 1px solid var(--dm-border); border-radius: 16px 16px 0 0; box-shadow: 0 -6px 24px rgba(0,0,0,0.12); height: 46vh; transition: height 0.2s; }

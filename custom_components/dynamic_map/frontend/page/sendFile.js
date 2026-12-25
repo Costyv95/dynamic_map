@@ -14,7 +14,7 @@ export async function sendFile(file, { onProgress = () => {}, onWait = () => {},
             const resp = have === null ? await fetch(url)
                 : await fetch(`${url}&offset=${have}`, { method: 'POST', body: file.slice(have, have + PIECE) });
             const answer = await resp.json().catch(() => ({}));
-            if (!resp.ok && resp.status !== 409) {
+            if (!resp.ok) {
                 const error = new Error(answer.error || (resp.status === 401 ? 'Your sign-in ended. Reload the page.' : `The server answered ${resp.status}.`));
                 error.final = GIVE_UP.has(resp.status);
                 throw error;

@@ -10,9 +10,10 @@ function server(size, trouble = () => null) {
         s.asked.push(url);
         const broken = trouble(s.calls++);
         if (init) {
-            if (Number(new URLSearchParams(url.split('?')[1]).get('offset')) !== s.got) return reply(409, { have: s.got });
             if (broken?.status) return reply(broken.status, { error: broken.error });
-            s.got += init.body.size;
+            const at = Number(new URLSearchParams(url.split('?')[1]).get('offset'));
+            expect(at).toBe(s.got);
+            s.got = at + init.body.size;
         }
         if (broken) throw new TypeError('Load failed');
         return reply(200, s.got === size ? { have: s.got, scan: { seconds: 9 } } : { have: s.got });
