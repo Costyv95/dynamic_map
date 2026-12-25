@@ -30,8 +30,14 @@ generation.
   `ShortcutDefs.js`, `ShortcutInteractions.js` and `ShortcutDeps.js` carry
   the effects, defs, tap handling and the entity-dependency skip.
 - `card/` - card-only features: `AmbientTint.js`, `PresenceLayer.js`,
-  `OutsideBar.js`, `RoomFocus.js` (tap actions and zoom camera),
-  `CameraManager.js`, `OverlayManager.js` + `overlay/*` (long-press menus).
+  `RoomFocus.js` (tap actions and zoom camera), `CameraManager.js`,
+  `OverlayManager.js` + `overlay/*` (long-press menus).
+  - `chrome/` - the frame round the map and its controls. A new control gets
+    its own file, fills a slot of `host.frame` (`Frame.js`) and is listed in
+    `Controls.js`; something seldom needed is an entry in `MenuItems.js`.
+  - `modes/` - what the map shows. A new mode is one entry in
+    `MapModes.js` (tint, badge, count); tabs, room colours and badges follow.
+  - `chores/` - all of Chores.
 
 ### 3. The editor
 Entry points: `dynamic-map-panel.js` (the HA panel; receives `hass`, mounts

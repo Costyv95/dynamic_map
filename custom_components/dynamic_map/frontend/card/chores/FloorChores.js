@@ -8,7 +8,7 @@ import { choresPanelBody } from './ChoresPanel.js';
  * matches it and either it is an HA area on that floor (floor_id
  * `floor_<n>` or level n) or its key or Crumbs name names the floor
  * ("second floor", "2nd floor", "floor 2", the floor's label). The legend
- * gets a "🏠 Whole floor" chip; a tap lists those chores in the room panel
+ * gets a "Whole floor" chip; a tap lists those chores in the room panel
  * (docked on wide cards, a sheet on phones) until a room is tapped or the
  * panel is closed.
  */
@@ -49,7 +49,7 @@ export function floorChoreAreas(host, hass) {
 
 const todo = (e) => (Number(e.overdue) || 0) + (Number(e.due) || 0);
 
-/** The legend chip ("🏠 Whole floor · 2"), or null when the floor has no floor-wide area. */
+/** The legend chip ("Whole floor · 2"), or null when the floor has no floor-wide area. */
 export function floorChoresChip(host, hass) {
     const list = floorChoreAreas(host, hass);
     if (!list.length) return null;
@@ -60,7 +60,7 @@ export function floorChoresChip(host, hass) {
     b.title = 'Chores for the whole floor';
     b.innerHTML = '<span class="dm-cl-dot"></span><span></span>';
     b.firstChild.style.background = levelColor(worst);
-    b.lastChild.textContent = `🏠 Whole floor${n ? ` · ${n}` : ''}`;
+    b.lastChild.innerHTML = `<span class="dm-whole">Whole </span>floor${n ? ` · ${n}` : ''}`;   // a phone says "floor"
     b.addEventListener('click', (e) => { e.stopPropagation(); openFloorChores(host); });
     return b;
 }

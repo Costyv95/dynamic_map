@@ -1,3 +1,4 @@
+import { MapGeometry } from '../shared/MapGeometry.js';
 import { estimateTextWidth } from '../shared/SensorPill.js';
 
 /**
@@ -73,4 +74,15 @@ export function roomBox(room, imgW, imgH) {
         if (py < minY) minY = py; if (py > maxY) maxY = py;
     });
     return { cx: minX + (maxX - minX) / 2, cy: minY + (maxY - minY) / 2, w: maxX - minX, h: maxY - minY };
+}
+
+/** Where a room's badge sits (map px), `inset` from its walls: the box's top right, or, when that is outside the room (an L), the room's own corner nearest to it. */
+export function roomCorner(room, imgW, imgH, inset) {
+    const box = roomBox(room, imgW, imgH), polygon = room.polygon.map(([x, y]) => [x / 100 * imgW, y / 100 * imgH]);
+    const want = { x: box.cx + box.w / 2 - inset, y: box.cy - box.h / 2 + inset };
+    const inside = (p) => MapGeometry.isPointInPolygon([p.x, p.y], polygon);
+    if (inside(want)) return want;
+    const spots = polygon.flatMap(([x, y]) => [[-1, -1], [-1, 1], [1, -1], [1, 1]].map(([a, b]) => ({ x: x + a * inset, y: y + b * inset }))).filter(inside);
+    const far = (p) => Math.hypot(p.x - want.x, p.y - want.y);
+    return spots.sort((a, b) => far(a) - far(b))[0] || want;
 }

@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { indexFloor, matchIndex } from '../card/SearchIndex.js';
 import { buildSearch, openSearch, goTo, focusBadge } from '../card/Search.js';
 import { buildRoomPanelEl } from '../card/RoomPanel.js';
+import { buildFrame } from '../card/chrome/Frame.js';
 
 const hass = {
     entities: { 'light.desk': { area_id: 'office' }, 'switch.fan': { area_id: 'office' }, 'sensor.diag': { area_id: 'office', entity_category: 'diagnostic' } },
@@ -27,25 +28,24 @@ describe('search index', () => {
 
 function makeHost() {
     const renderRoot = document.createElement('div');
-    const topLeftUI = document.createElement('div');
-    renderRoot.appendChild(topLeftUI);
     document.body.appendChild(renderRoot);
     const group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
     const host = {
-        renderRoot, topLeftUI, rooms, shortcuts, _hass: hass, config: { floors: [1, 2] }, activeFloor: 2, imgW: 1000, imgH: 1000, activeMode: 'horizontal',
+        renderRoot, rooms, shortcuts, _hass: hass, config: { floors: [1, 2] }, activeFloor: 2, imgW: 1000, imgH: 1000, activeMode: 'horizontal',
         floorLabel: f => `Floor ${f}`, mapPointToView: (x, y) => ({ x, y }), getBoundingClientRect: () => ({ width: 400, height: 200 }),
         animateViewBox: vi.fn(), zoomToRoom: vi.fn(), updateRoomStyles: vi.fn(), zoomOutToDefault: vi.fn(), dispatchEvent: vi.fn(),
         shortcutElements: { s1: { group } }, loadData: vi.fn(), whenBuilt: vi.fn(() => Promise.resolve())
     };
+    buildFrame(host);
     buildRoomPanelEl(host);
     return host;
 }
 
 describe('search UI', () => {
-    it('opens from the 🔍 button, filters as you type, and jumps to a badge with a pulse', async () => {
+    it('opens from its button, filters as you type, and jumps to a badge with a pulse', async () => {
         const host = makeHost();
         buildSearch(host);
-        host.topLeftUI.querySelector('.dm-search-btn').click();
+        host.frame.tools.querySelector('.dm-search-btn').click();
         const box = host.renderRoot.querySelector('.dm-search');
         const input = box.querySelector('input');
         input.value = 'proj';

@@ -1,6 +1,6 @@
 import { areaEntities, DANGER_CLASSES } from './RoomEntities.js';
-import { roomBox } from '../core/RoomLabels.js';
-import { buildAlertLegend, updateAlertLegend } from './AlertLegend.js';
+import { roomCorner } from '../core/RoomLabels.js';
+import { buildAlertLegend, updateAlertLegend } from './chrome/AlertLegend.js';
 import { roomVacuumAlerts } from './VacuumAlerts.js';
 
 /**
@@ -134,8 +134,7 @@ export function updateRoomAlerts(host, hass) {
         firstRoom = firstRoom || room;
         if (!g) g = host._alertEls[room.id] = makeBadge(host, room);
         sizeBadge(g, r);
-        const box = roomBox(room, host.imgW, host.imgH);
-        const x = box.cx + box.w / 2 - r * 1.6, y = box.cy - box.h / 2 + r * 1.6;
+        const { x, y } = roomCorner(room, host.imgW, host.imgH, r * 1.6);
         const worst = ['danger', 'open', 'vacuum', 'unavailable'].find(k => alerts.some(a => a.kind === k)) || 'unavailable';
         g.querySelector('circle').setAttribute('fill', KIND_FILL[worst]);
         g.querySelector('text').textContent = alerts.length > 9 ? '9+' : String(alerts.length);

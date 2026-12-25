@@ -34,6 +34,7 @@ export class MapShortcut {
         this.group.classList.add('shortcut-group');
         this.group.setAttribute('id', scData.id);
         this.group.dataset.shortcutId = scData.id;
+        this.group.dataset.domain = String(scData.entity_id || '').split('.')[0];   // Climate mode keeps the climate devices
         this.bgGroup = document.createElementNS(svgNS, 'g');
         this.group.appendChild(this.bgGroup);
         this.contentGroup = document.createElementNS(svgNS, 'g');

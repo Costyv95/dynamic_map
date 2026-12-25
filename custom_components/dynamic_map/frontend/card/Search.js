@@ -2,20 +2,23 @@ import { indexFloor, matchIndex } from './SearchIndex.js';
 import { shortcutFrame } from '../shared/ShortcutGeometry.js';
 import { showRoomPanel } from './RoomPanel.js';
 import { dataUrl, dataFetch } from '../shared/DataUrl.js';
+import { icon } from '../shared/Icons.js';
+import { stageRect } from './chrome/Frame.js';
 
 /**
- * Find a device or room across floors: 🔍 next to the floor chips opens a
- * glass search box; picking a result switches floor if needed, zooms to
+ * Find a device or room across floors: the magnifier in the top row opens a
+ * search box; picking a result switches floor if needed, zooms to
  * the badge (pulsing it) or the room, and opens the room panel.
  */
 export function buildSearch(host) {
-    if (!host.topLeftUI) return;
+    host._searchEl = null;   // a floor switch took an open box with it
     const btn = document.createElement('button');
-    btn.className = 'dm-icon-btn dm-search-btn';
+    btn.className = 'dm-tool dm-search-btn';
     btn.title = 'Find a device or room';
-    btn.textContent = '🔍';
-    btn.addEventListener('click', (e) => { e.stopPropagation(); openSearch(host); });
-    host.topLeftUI.appendChild(btn);
+    btn.setAttribute('aria-label', btn.title);
+    btn.innerHTML = icon('search');
+    btn.addEventListener('click', () => openSearch(host));
+    host.frame.tools.appendChild(btn);
 }
 
 async function floorData(host, floor) {
@@ -100,7 +103,7 @@ export function focusBadge(host, id) {
     if (!sc) return false;
     const f = shortcutFrame(sc, { mode: host.activeMode, imgW: host.imgW, imgH: host.imgH, hass: host._hass });
     const c = host.mapPointToView(f.x, f.y);
-    const rect = host.getBoundingClientRect ? host.getBoundingClientRect() : { width: 1, height: 1 };
+    const rect = stageRect(host);
     const ratio = (rect.width > 0 ? rect.width : 1) / (rect.height > 0 ? rect.height : 1);
     const w = Math.max(host.imgW * 0.22, f.w * 4), h = w / ratio;
     host.focusedRoomId = null;

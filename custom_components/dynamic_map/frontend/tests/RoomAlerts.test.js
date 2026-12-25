@@ -1,8 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
 import { roomAlerts, alertKinds, alertsSignature, buildRoomAlerts, updateRoomAlerts, badgeRadius } from '../card/RoomAlerts.js';
-import { buildTempLegend } from '../card/TempLegend.js';
-import { buildQuickActions } from '../card/QuickActions.js';
+import { buildQuickActions } from '../card/chrome/QuickActions.js';
 import { collectQuickActions } from '../editor/ui/QuickActionsDialog.js';
+import { cardHost } from './cardHost.js';
 
 const svgNS = 'http://www.w3.org/2000/svg';
 
@@ -50,7 +50,7 @@ describe('room alerts', () => {
 
     it('shows a legend chip while any badge is visible; tapping it opens the first alerting room', () => {
         const hass = makeHass();
-        const host = { svgNS, mapRoot: document.createElementNS(svgNS, 'g'), renderRoot: document.createElement('div'), rooms: [room], imgW: 1000, imgH: 1000, config: {}, onAlertTap: vi.fn() };
+        const host = cardHost({ rooms: [room], onAlertTap: vi.fn() });
         buildRoomAlerts(host);
         updateRoomAlerts(host, hass);
         const legend = host.renderRoot.querySelector('.dm-alert-legend');
@@ -107,19 +107,9 @@ describe('room alerts', () => {
     });
 });
 
-describe('temperature legend and merged quick actions', () => {
-    it('shows the legend only with room_temperature and labels the range', () => {
-        const off = { renderRoot: document.createElement('div'), config: {} };
-        buildTempLegend(off);
-        expect(off.tempLegend).toBeNull();
-        const on = { renderRoot: document.createElement('div'), config: { room_temperature: true, temperature_range: [18, 26] } };
-        buildTempLegend(on);
-        expect(on.tempLegend.textContent).toContain('18°');
-        expect(on.tempLegend.textContent).toContain('26°');
-    });
-
+describe('merged quick actions', () => {
     it('merges YAML quick actions with the quick_actions.json items', () => {
-        const host = { renderRoot: document.createElement('div'), config: { lights_off_button: false, quick_actions: [{ entity: 'switch.a' }] }, quickActionItems: [{ name: 'Movie', service: 'scene.turn_on', data: { entity_id: 'scene.movie' } }], _hass: null };
+        const host = cardHost({ config: { lights_off_button: false, quick_actions: [{ entity: 'switch.a' }] }, quickActionItems: [{ name: 'Movie', service: 'scene.turn_on', data: { entity_id: 'scene.movie' } }], _hass: null });
         buildQuickActions(host);
         expect(host.renderRoot.querySelectorAll('.dm-quick-chip').length).toBe(2);
     });

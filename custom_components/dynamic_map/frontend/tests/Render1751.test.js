@@ -3,7 +3,8 @@ import { describe, it, expect, vi } from 'vitest';
 import '../custom-svg-map.js';
 import { MapShortcut } from '../shortcuts/MapShortcut.js';
 import { buildRoomAlerts, updateRoomAlerts } from '../card/RoomAlerts.js';
-import { roomTemperatureEntity } from '../card/RoomTemperature.js';
+import { roomTemperatureEntity } from '../card/modes/RoomTemperature.js';
+import { cardHost } from './cardHost.js';
 
 const svgNS = 'http://www.w3.org/2000/svg';
 
@@ -26,7 +27,7 @@ describe('#1751 render defects', () => {
         };
         const a = { id: 'a', area_id: 'hall', polygon: [[10, 10], [30, 10], [30, 30], [10, 30]] };
         const b = { id: 'b', area_id: 'hall', polygon: [[40, 10], [60, 10], [60, 30], [40, 30]] };
-        const host = { svgNS, mapRoot: document.createElementNS(svgNS, 'g'), renderRoot: document.createElement('div'), rooms: [a, b], imgW: 1000, imgH: 1000, config: {} };
+        const host = cardHost({ rooms: [a, b] });
         buildRoomAlerts(host);
         updateRoomAlerts(host, hass);
         expect(host.renderRoot.querySelector('.dm-alert-legend').textContent).toBe('1 open door/window');

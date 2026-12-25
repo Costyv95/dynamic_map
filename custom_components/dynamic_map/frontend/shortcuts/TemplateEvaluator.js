@@ -24,8 +24,8 @@ export function evaluateTemplate(templateStr, hass) {
     
     return templateStr.replace(/\{([^}]+)\}/g, (match, expression) => {
         try {
-            // Decoupled states resolver helper
-            const states = (entityId, defaultVal = '21') => {
+            // An entity's state; a dash, never an invented reading, while it has none.
+            const states = (entityId, defaultVal = '—') => {
                 if (hass && hass.states && hass.states[entityId]) {
                     const st = hass.states[entityId].state;
                     if (st !== 'unavailable' && st !== 'unknown') return st;

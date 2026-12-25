@@ -23,14 +23,17 @@ declared, or if a declared token is missing from this list.
 
 | Token | Default | Used for |
 |---|---|---|
-| `--dm-accent` | HA `--primary-color` | active chips, selected room, switches, trend line |
+| `--dm-accent` | HA `--primary-color` | quick actions that are on, focus ring, selected room, switches, trend line |
 | `--dm-on-accent` | `#ffffff` | text and thumbs on an accent fill |
-| `--dm-surface` | HA card background | behind the map |
+| `--dm-surface` | HA card background | behind the map and the two rows of controls; text on the main button |
 | `--dm-text` | HA primary text | chrome text |
 | `--dm-muted` | HA secondary text | captions, counts, sheet handle |
 | `--dm-border` | HA divider | hairlines |
 
-## Glass chrome (chips, buttons, outside bar, room panel, search)
+The two rows of controls are flat: `--dm-surface`, `--dm-text` and `--dm-muted`, the chosen one on `--dm-fill`,
+the main button in `--dm-text`.
+
+## Glass (what floats over the map: room panel, menu, search)
 
 | Token | Default |
 |---|---|
@@ -117,7 +120,7 @@ point them at its own surface.
 
 ## Touch
 
-Under `(pointer: coarse)` every control grows to `--dm-tap`
+The rows' controls are 44 px everywhere. Under `(pointer: coarse)` every other control grows to `--dm-tap`
 (`card/TouchStyles.js`). Hover tints apply only under `(hover: hover)`. On a
 narrow card (under 600px wide, or an upright card under 900px such as the wall tablet) the room panel and the long-press menu dock to the
 bottom edge as sheets. One-finger drags still scroll a dashboard; pinch

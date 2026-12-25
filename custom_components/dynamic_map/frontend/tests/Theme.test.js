@@ -25,6 +25,8 @@ describe('theme tokens', () => {
         used.delete('--dm-dock-w');
         // A drawn map's own values, from core/DrawnMap.js, and --dm-lit from card/LookStyles.js.
         ['--dm-paper', '--dm-ink', '--dm-lit-share', '--dm-lit-edge', '--dm-u', '--dm-dot', '--dm-lit'].forEach(t => used.delete(t));
+        // The frame's own sizes (card/chrome/ChromeStyles.js) and the ground the map stands on.
+        ['--dm-top-h', '--dm-foot-h', '--dm-control', '--dm-stage'].forEach(t => used.delete(t));
         // Room labels: the renderer sets the -auto tone colours; the plain
         // names are optional overrides, undeclared so the fallback applies.
         ['--dm-room-label', '--dm-room-label-auto', '--dm-room-label-halo', '--dm-room-label-halo-auto'].forEach(t => used.delete(t));

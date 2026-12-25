@@ -1,10 +1,12 @@
 import { describe, it, expect, vi } from 'vitest';
-import { choreTint } from '../card/Chores.js';
-import { buildChoresMode, setMapMode } from '../card/ChoresMode.js';
+import { choreTint } from '../card/chores/Chores.js';
+import { setMapMode, modeTint, initMapMode } from '../card/modes/MapModes.js';
+import { buildModeLayers } from '../card/modes/ModeLayers.js';
+import { buildFrame } from '../card/chrome/Frame.js';
 import { updateRoomStyles } from '../core/RoomStyles.js';
 import { buildRoomPanelEl, updateRoomPanel } from '../card/RoomPanel.js';
 import { onRoomTap } from '../card/RoomFocus.js';
-import { lateChoreAreas } from '../card/LateChores.js';
+import { lateChoreAreas } from '../card/chores/LateChores.js';
 
 const svgNS = 'http://www.w3.org/2000/svg';
 const people = [{ id: 7, name: 'Costin' }];
@@ -35,17 +37,19 @@ function makeHost(hass, width = 1000) {
     const mapRoot = document.createElementNS(svgNS, 'g');
     rooms.forEach(() => { const p = document.createElementNS(svgNS, 'polygon'); p.classList.add('room-polygon'); mapRoot.appendChild(p); });
     const host = Object.assign(new EventTarget(), {
-        svgNS, renderRoot, topLeftUI: document.createElement('div'), mapRoot, rooms, imgW: 1000, imgH: 1000,
+        svgNS, renderRoot, mapRoot, rooms, imgW: 1000, imgH: 1000,
         config: {}, _hass: hass, activeFloor: '2', floorLabel: (n) => `Floor ${n}`,
         zoomOutToDefault: vi.fn(), zoomToRoom: vi.fn(), syncFocusPill: vi.fn(),
         getBoundingClientRect: () => ({ width, height: 600 })
     });
-    host.roomTint = (room) => (host.mapMode === 'chores' ? choreTint(host, host._hass, room) : null);
+    buildFrame(host);
+    initMapMode(host);
+    host.roomTint = (room) => modeTint(host, host._hass, room);
     host.updateRoomStyles = () => updateRoomStyles(host);
     host.refreshRoomPanel = () => updateRoomPanel(host, host._hass);
     host.onRoomTap = (room) => onRoomTap(host, room);
     buildRoomPanelEl(host);
-    buildChoresMode(host);
+    buildModeLayers(host);
     setMapMode(host, 'chores');
     return host;
 }

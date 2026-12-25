@@ -9,6 +9,7 @@ export const DEFAULT_FLIPS = () => ({
     vertical: { h: false, v: false }
 });
 
+/** Air around the rooms on each side, as a share of the floor: the editor's. A host may ask for its own. */
 const ROOM_PADDING = 0.15;
 
 /** Bounding box of all room polygons in map pixels (null without rooms). */
@@ -45,7 +46,7 @@ export function fitToAspect(w, h, screenRatio) {
  * where `transform` is the SVG transform for the map root ('' when none)
  * and scaleX/scaleY are the flip mirrors (1 or -1).
  */
-export function computeViewport({ rooms, imgW, imgH, screenW, screenH, rotationMode = 'auto', flips }) {
+export function computeViewport({ rooms, imgW, imgH, screenW, screenH, rotationMode = 'auto', flips, padding = ROOM_PADDING }) {
     const sw = screenW > 0 ? screenW : 1;
     const sh = screenH > 0 ? screenH : 1;
     const screenRatio = sw / sh;
@@ -54,8 +55,8 @@ export function computeViewport({ rooms, imgW, imgH, screenW, screenH, rotationM
         const vb = { x: 0, y: 0, w: imgW, h: imgH };
         return { isRotated: false, activeMode: imgW >= imgH ? 'horizontal' : 'vertical', scaleX: 1, scaleY: 1, cx: imgW / 2, cy: imgH / 2, vb, transform: '' };
     }
-    let targetW = bounds.w * (1 + ROOM_PADDING * 2);
-    let targetH = bounds.h * (1 + ROOM_PADDING * 2);
+    let targetW = bounds.w * (1 + padding * 2);
+    let targetH = bounds.h * (1 + padding * 2);
     const cx = bounds.minX + bounds.w / 2;
     const cy = bounds.minY + bounds.h / 2;
 

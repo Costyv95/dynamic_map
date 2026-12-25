@@ -1,8 +1,8 @@
 import { roomChores, sortedChores, choreState, CHORE_MARKS } from './Chores.js';
-import { roomBox } from '../core/RoomLabels.js';
+import { roomBox } from '../../core/RoomLabels.js';
 import { chorePeople, selectedPerson } from './ChoreWho.js';
 import { choreBusy, completeChore } from './ChoresPanel.js';
-import { uprightTransform } from './RoomAlerts.js';
+import { uprightTransform } from '../RoomAlerts.js';
 
 /**
  * Chore marks: in Chores mode every chore gets a round mark coloured by
