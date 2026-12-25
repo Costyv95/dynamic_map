@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import '../custom-svg-map.js';
-import { LOOKS, currentLook } from '../core/Looks.js';
+import { LOOKS, currentLook, followFloorTone } from '../core/Looks.js';
 import { placeLabel } from '../core/LabelPlacement.js';
 import { glyphFor } from '../shared/Glyphs.js';
 import { forgetFloors } from '../card/FloorData.js';
@@ -100,6 +100,21 @@ describe('the Drawing look', () => {
         expect(card.shadowRoot.querySelector('.dm-light-glow')).toBeNull();
         show();
         expect(room('a').classList.contains('dm-lit')).toBe(false);
+    });
+
+    it("writes in the theme's text colour, or one that reads when the floor is as dark as the text", async () => {
+        const ink = () => $('.dm-drawn').style.getPropertyValue('--dm-ink');
+        const theme = async (css) => {
+            card.style.cssText = css;
+            followFloorTone(card, Date.now() + 60000 * ++looked);
+            await vi.waitFor(() => expect(card.floorTone.paper).toEqual([18, 24, 38]));
+        };
+        let looked = 0;
+        const night = '--dm-floor-paper: #121826; --dm-floor-ink: #8590a6; ';
+        await theme(night + '--dm-text: #e8ebf2');
+        await vi.waitFor(() => expect(ink()).toBe('var(--dm-text)'));
+        await theme(night + '--dm-text: #1a1a1a');
+        await vi.waitFor(() => expect(ink()).toBe('#ffffff'));
     });
 
     it('marks say working, faulty and unavailable', () => {

@@ -11,6 +11,7 @@
  *   marks       devices are line icons of one size on screen (ShortcutMark.js),
  *               rooms are flat and lit by the lamps in them
  */
+import { styleLook } from './DrawnMap.js';
 import { readColorToken, readFloorTone } from '../shared/Theme.js';
 
 export const LOOKS = [
@@ -60,4 +61,5 @@ export function followFloorTone(host, now = Date.now()) {
     if (!host.isConnected || !host.svg || now - (host._toneCheckedAt || 0) < CHECK_MS) return;
     host._toneCheckedAt = now;
     if (JSON.stringify(lookTone(host)) !== JSON.stringify(host.floorTone || null)) host.loadData();
+    else if (host.look && host.look.marks) styleLook(host);   // the same floor under another text colour
 }

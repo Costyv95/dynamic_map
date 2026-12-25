@@ -55,6 +55,15 @@ export function contrastText(color) {
     return lum > 186 ? '#1e293b' : '#ffffff';
 }
 
+/** How far apart two [r, g, b] colours are to the eye, 1 to 21 (WCAG); text needs 4.5. */
+export function contrast(a, b) {
+    const light = (rgb) => rgb.map(v => v / 255)
+        .map(v => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+        .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+    const [hi, lo] = [light(a), light(b)].sort((x, y) => y - x);
+    return (hi + 0.05) / (lo + 0.05);
+}
+
 /**
  * Resolve a configured colour. The sentinel 'entity' becomes the bound
  * entity's live rgb_color (amber when the entity reports none).
