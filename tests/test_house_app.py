@@ -25,18 +25,21 @@ def mods():
     """house_app's modules and the integration's house_link, imported with Home Assistant stubbed."""
     before = dict(sys.modules)
     path = list(sys.path)
-    for name in ("core", "components", "helpers", "helpers.aiohttp_client", "helpers.dispatcher"):
+    for name in ("core", "components", "exceptions", "helpers", "helpers.aiohttp_client", "helpers.dispatcher"):
         sys.modules[f"homeassistant.{name}"] = MagicMock()
     sys.modules["homeassistant"] = MagicMock()
     sys.modules["voluptuous"] = MagicMock()
     sys.modules["homeassistant.core"].callback = lambda fn: fn
+    for name in ("ServiceValidationError", "Unauthorized"):
+        setattr(sys.modules["homeassistant.exceptions"], name, type(name, (Exception,), {"__init__": lambda self, *a, **k: Exception.__init__(self, *a)}))
     sys.modules["homeassistant.helpers.aiohttp_client"].async_get_clientsession = lambda hass: hass.session
     package = types.ModuleType("dm_component")
     package.__path__ = [COMPONENT]
     sys.modules["dm_component"] = package
     sys.path[:0] = [os.path.join(ROOT, "house_app"), COMPONENT]
     out = types.SimpleNamespace(app=importlib.import_module("app"), store=importlib.import_module("store"),
-                                link=importlib.import_module("dm_component.house_link"))
+                                link=importlib.import_module("dm_component.house_link"),
+                                service=importlib.import_module("dm_component.house_service"))
     yield out
     sys.path[:] = path
     for name in set(sys.modules) - set(before):
@@ -212,6 +215,49 @@ def test_without_a_house_app_home_assistant_keeps_the_files_itself(mods, tmp_pat
         assert read(w.copy, f"{ROOMS}.bak") == [{"id": "r1"}]
         await alone.async_save({ROOMS: None}, by="x")
         assert not os.path.exists(os.path.join(w.copy, ROOMS))
+    run(mods, tmp_path, scenario)
+
+
+def test_the_save_service_takes_an_admin_or_portal_and_never_an_old_version(mods, tmp_path):
+    users = {uid: types.SimpleNamespace(name=name, is_admin=admin) for uid, name, admin in
+             (("c", "Costin", True), ("p", "Portal", False), ("g", "Guest", False))}
+
+    async def scenario(w):
+        async def user(uid):
+            return users[uid]
+        registered = {}
+        w.hass.auth = types.SimpleNamespace(async_get_user=user)
+        w.hass.services = types.SimpleNamespace(async_register=lambda domain, name, fn, *_, **__: registered.update({name: fn}))
+        w.hass.data["dynamic_map"]["house"] = w.link
+        mods.service.async_setup(w.hass, ["p"])
+
+        async def save(uid, **data):
+            return await registered["save"](types.SimpleNamespace(service="save", data=data, context=types.SimpleNamespace(user_id=uid)))
+        shas = w.runner.app[mods.app.STORE].shas
+        seen, new = shas[ROOMS], [{"id": "r1", "name": "Küche", "x": 0.5}]
+        for uid in ("g", None):
+            with pytest.raises(mods.service.Unauthorized):
+                await save(uid, files={ROOMS: new}, base={ROOMS: seen})
+        for files, base in (({ROOMS: new}, {}), ({ROOMS: {"not": "a list"}}, {ROOMS: seen}), ({"../x.json": None}, {"../x.json": None})):
+            with pytest.raises(mods.service.ServiceValidationError):
+                await save("c", files=files, base=base)
+        # The version it returns is the one the next save is based on, also for a file that was not there.
+        first = await save("p", files={ROOMS: new, "rooms_floor3.json": []}, base={ROOMS: seen, "rooms_floor3.json": None}, by="Diana")
+        assert first["files"] == {n: shas[n] for n in (ROOMS, "rooms_floor3.json")} and read(w.copy, ROOMS) == new
+        with open(os.path.join(w.house, "history.jsonl"), encoding="utf-8") as fh:
+            assert json.loads(fh.readline())["by"] == "Diana (Portal)"
+        with pytest.raises(mods.service.ServiceValidationError, match="Someone else saved this"):
+            await save("c", files={ROOMS: []}, base={ROOMS: seen})
+        gone = await save("c", files={ROOMS: None, "bg_floor2.png": None}, base={ROOMS: first["files"][ROOMS], "bg_floor2.png": None})
+        assert gone["files"] == {ROOMS: None, "bg_floor2.png": None} and not os.path.exists(os.path.join(w.copy, ROOMS))
+        # Without the house app Home Assistant checks the version itself.
+        w.hass.data["dynamic_map"]["house"] = mods.link.HouseLink(w.hass, None, None)
+        sha = first["files"]["rooms_floor3.json"]
+        done = await save("c", files={"rooms_floor3.json": new}, base={"rooms_floor3.json": sha})
+        with pytest.raises(mods.service.ServiceValidationError, match="Someone else saved this"):
+            await save("c", files={"rooms_floor3.json": []}, base={"rooms_floor3.json": sha})
+        assert read(w.copy, "rooms_floor3.json") == new
+        await save("c", files={"rooms_floor3.json": []}, base=done["files"])
     run(mods, tmp_path, scenario)
 
 

@@ -11,7 +11,7 @@ scene code; the editor is a native HA custom panel.
 
 - **`custom_components/dynamic_map/`** - the integration package
   - `__init__.py` - views, static paths, custom panel registration.
-  - `views.py` - authenticated REST API (`/api/dynamic_map/*`, writes need admin).
+  - `views.py` - authenticated REST API (`/api/dynamic_map/*`, reads); `house_service.py` - `dynamic_map.save`, how every editor saves.
   - `storage.py` - filename rules, floor discovery, payload validation (tested in `tests/`; the house app uses it too).
   - `house_link.py` - where a save goes, and how Home Assistant follows the house app.
   - `texture_gen.py` - Claude-drawn object artwork.

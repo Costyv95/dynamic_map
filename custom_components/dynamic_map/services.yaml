@@ -149,6 +149,31 @@ get_shortcut:
       required: true
       selector:
         text:
+save:
+  name: Save house files
+  description: >-
+    What the map editor saves with. Writes all the files given, or none when someone else saved one
+    of them since the version in base. Replies with each file's new version. Admins and the users in
+    house_writers only. To change one object, use save_shortcut.
+  fields:
+    files:
+      name: Files
+      description: File name to its whole content; null deletes the file.
+      required: true
+      example: '{"outside.json": [{"entity_id": "sensor.outdoor_temperature"}]}'
+      selector:
+        object:
+    base:
+      name: Based on
+      description: File name to the sha256 of the file as it was read; null when there was none.
+      required: true
+      selector:
+        object:
+    by:
+      name: By
+      description: The person the caller saves for, kept in the history.
+      selector:
+        text:
 save_shortcut:
   name: Save a map shortcut
   description: >-

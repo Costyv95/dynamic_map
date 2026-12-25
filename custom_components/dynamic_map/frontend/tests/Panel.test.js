@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 // Same module instance as the panel uses (query string is part of module identity).
+import '../dynamic-map-panel.js';
 import { ApiManager } from '../shared/ApiManager.js';
+import { fakeHouse } from './fakeHouse.js';
 
 /**
  * The HA custom panel element: mounts the editor shell in its shadow root,
@@ -17,31 +19,18 @@ const loaded = (el) => vi.waitFor(() => {
     expect(el.shadowRoot.querySelector('#toolbar button')).toBeTruthy();
 }, WAIT);
 
-function respond(url) {
-    const json = (data) => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(data) });
-    if (url.includes('rooms_floor1')) return json(ROOMS);
-    if (url.includes('shortcuts_floor1')) return json(SHORTCUTS);
-    if (url.includes('/api/dynamic_map/floors')) return json({ success: true, floors: [1], version: 't' });
-    if (url.includes('/api/dynamic_map/registry')) return json({ success: true, areas: [], floors: [] });
-    if (url.includes('/api/dynamic_map/entities')) return json({ success: true, entities: [] });
-    if (url.includes('/api/dynamic_map/files')) return json({ success: true, files: [], icons: [] });
-    return Promise.resolve({ ok: false, status: 404, json: () => Promise.resolve(null) });
-}
-
 describe('dynamic-map-panel', () => {
     let hass, fetchWithAuth;
     beforeEach(async () => {
         document.body.innerHTML = '';
         localStorage.clear();
-        global.fetch = vi.fn((url) => respond(String(url)));
-        fetchWithAuth = vi.fn((url) => respond(String(url)));
-        hass = { states: { 'light.l': { state: 'on', attributes: {} } }, fetchWithAuth, callService: vi.fn() };
+        ({ hass } = fakeHouse({ 'rooms_floor1.json': ROOMS, 'shortcuts_floor1.json': SHORTCUTS }, { states: { 'light.l': { entity_id: 'light.l', state: 'on', attributes: {} } } }));
+        fetchWithAuth = hass.fetchWithAuth;
         vi.spyOn(global, 'Image').mockImplementation(function () {
             const img = { naturalWidth: 0, naturalHeight: 0 };
             Object.defineProperty(img, 'src', { set() { setTimeout(() => img.onerror && img.onerror(), 0); } });
             return img;
         });
-        await import('../dynamic-map-panel.js');
     });
     afterEach(() => { ApiManager.setHass(null); vi.restoreAllMocks(); });
 
@@ -68,6 +57,25 @@ describe('dynamic-map-panel', () => {
         expect(el.app.ui.toolbar.menuBtn).toBeTruthy();
         el.remove();
         expect(ApiManager.connected).toBe(false);
+    });
+
+    it('opened from the map it leads back there, after asking about unsaved edits', async () => {
+        const el = document.createElement('dynamic-map-panel');
+        Object.assign(el, { hosted: true, floor: 1, hass });
+        const closed = vi.fn();
+        el.addEventListener('dm-close', closed);
+        document.body.appendChild(el);
+        await loaded(el);
+        const back = el.app.ui.toolbar.menuBtn;
+        expect(back.getAttribute('title')).toBe('Back to the map');
+        el.app.state.shortcuts[0].name = 'Mine'; el.app.state.saveState();
+        back.click();
+        const leave = await vi.waitFor(() => { const b = [...el.shadowRoot.querySelectorAll('.dm-dialog-host button')].find(x => x.textContent === 'Leave'); expect(b).toBeTruthy(); return b; });
+        expect(closed).not.toHaveBeenCalled();
+        leave.click();
+        await vi.waitFor(() => expect(closed).toHaveBeenCalledTimes(1));
+        el.remove();   // the edits stay, even those of the last moment
+        expect(JSON.parse(localStorage.getItem('dm_draft_floor_1')).shortcuts[0].name).toBe('Mine');
     });
 
     it('a removed panel stops listening to keys, and a newer install marks the running class stale', async () => {

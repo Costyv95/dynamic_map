@@ -1,8 +1,9 @@
 import { ApiManager } from '../shared/ApiManager.js';
 import { fillEntityDatalist } from './ui/EntityAutocomplete.js';
+import { areaList, entityList } from '../shared/HassApi.js';
 import { dataUrl, dataFetch } from '../shared/DataUrl.js';
 
-/** Start-up discovery for the editor: floors, the HA registry and the entity list. `app` is the EditorApp. */
+/** Start-up discovery for the editor: floors, areas and entities. `app` is the EditorApp. */
 export async function discoverFloors(app) {
     let floors = [];
     try {
@@ -29,24 +30,12 @@ export async function discoverFloors(app) {
     return app.switchFloor(wanted.find(n => floors.includes(n)) ?? floors[floors.length - 1]);
 }
 
-export async function loadRegistry(app) {
-    try {
-        const data = await ApiManager.fetchRegistry();
-        if (!data.success) return;
-        app.state.haAreas = data.areas;
-        app.state.haFloors = data.floors;
-    } catch (err) {
-        console.warn('[editor] Failed to load HA registry:', err.message);
-    }
-}
-
-export async function loadEntities(app) {
-    try {
-        const data = await ApiManager.fetchEntities();
-        if (!(data.success && data.entities)) return;
-        app.state.allEntities = data.entities;
-        fillEntityDatalist(data.entities, app.root);
-    } catch (err) {
-        console.warn('[editor] Failed to load entities for autocomplete:', err.message);
-    }
+/** Areas and entities to pick from, read again when one came or went. */
+export function loadLists(app, hass) {
+    const size = [hass.areas, hass.entityList ?? hass.states].map(x => Object.keys(x ?? {}).length).join();
+    if (app._listSize === size) return;
+    app._listSize = size;
+    app.state.haAreas = areaList(hass);
+    app.state.allEntities = entityList(hass);
+    fillEntityDatalist(app.state.allEntities, app.root);
 }

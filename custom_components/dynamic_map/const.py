@@ -32,3 +32,5 @@ CONF_VACUUM_MAP_ASPECT = "vacuum_map_aspect"
 # User ids (besides admins) that may call save_shortcut/delete_shortcut (#4873),
 # e.g. the non-admin Niffty Core user.
 CONF_SHORTCUT_WRITERS = "shortcut_writers"
+# User ids (besides admins) that may call dynamic_map.save: Portal's, whose core checks the person (#7665).
+CONF_HOUSE_WRITERS = "house_writers"

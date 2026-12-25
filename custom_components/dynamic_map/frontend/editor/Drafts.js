@@ -9,10 +9,10 @@ const KEY = (floor) => `dm_draft_floor_${floor}`;
 
 export function draftKey(floor) { return KEY(floor); }
 
-/** Persist the floor's working copy (debounced by the caller). */
-export function writeDraft(floor, { rooms, shortcuts, walls, config }, storage = localStorage) {
+/** Persist the floor's working copy (debounced by the caller); `base`: the file versions it started from. */
+export function writeDraft(floor, { rooms, shortcuts, walls, config, base }, storage = localStorage) {
     try {
-        storage.setItem(KEY(floor), JSON.stringify({ ts: Date.now(), rooms: stripRuntimeKeys(rooms || []), shortcuts: stripRuntimeKeys(shortcuts || []), walls: walls || [], config: config || {} }));
+        storage.setItem(KEY(floor), JSON.stringify({ ts: Date.now(), rooms: stripRuntimeKeys(rooms || []), shortcuts: stripRuntimeKeys(shortcuts || []), walls: walls || [], config: config || {}, base }));
     } catch (e) { /* quota or private mode: drafts are best effort */ }
 }
 

@@ -20,8 +20,8 @@
   custom-svg-map, dynamic-map-panel { --dm-floor-paper: var(--page-paper,); --dm-floor-ink: var(--page-ink,); --dm-on-accent: var(--page-on-accent, #ffffff); }
   [hidden] { display: none !important; }
   html, body { height: 100%; margin: 0; background: var(--bg); color: var(--text); font: 16px/1.4 system-ui, sans-serif; }
-  #map, #editor { position: fixed; inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
-  #map custom-svg-map, #editor dynamic-map-panel { display: block; height: 100%; }
+  #map { position: fixed; inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  #map > * { display: block; height: 100%; }
   button { font: inherit; font-weight: 600; min-height: 44px; padding: 0 20px; border-radius: 999px; border: 1px solid var(--line);
     background: var(--panel); color: var(--text); cursor: pointer; }
   button:focus-visible { outline: 3px solid var(--primary-color); outline-offset: 2px; }
@@ -32,7 +32,6 @@
 </head>
 <body>
 <main id="map" aria-label="House map"></main>
-<section id="editor" aria-label="House editor" hidden></section>
 <div id="message" role="status"><p id="message-text">Opening the house…</p><button id="retry" type="button" hidden>Try again</button></div>
 <noscript>The house map needs JavaScript.</noscript>
 <script type="module" src="/app/custom-svg-map.js?v=VERSION"></script>

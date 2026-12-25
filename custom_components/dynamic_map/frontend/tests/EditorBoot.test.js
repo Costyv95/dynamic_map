@@ -1,5 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { EditorApp } from '../editor.js';   // here, not in a test: loading it takes longer than a test may on a busy host
 import { SHELL } from '../editor/Shell.js';
+import { setHass } from '../shared/HassApi.js';
+import { fakeHouse } from './fakeHouse.js';
 
 /**
  * Boots the real editor entry (its shell + editor.js) in jsdom with a
@@ -14,30 +17,25 @@ const SHORTCUTS = [
 ];
 const CONFIG = { rotation_mode: 'auto', walls: [{ id: 'w1', points: [[10, 60], [60, 60]], thickness: 8 }] };
 
-function mockFetch(url) {
-    const json = (data) => Promise.resolve({ ok: true, json: () => Promise.resolve(JSON.parse(JSON.stringify(data))) });   // fresh copies: tests mutate
-    if (url.includes('rooms_floor1')) return json(ROOMS);
-    if (url.includes('shortcuts_floor1')) return json(SHORTCUTS);
-    if (url.includes('config_floor1')) return json(CONFIG);
-    if (url.includes('/api/dynamic_map/floors')) return json({ success: true, floors: [1], version: 't' });
-    if (url.includes('/api/dynamic_map/registry')) return json({ success: true, areas: [], floors: [] });
-    if (url.includes('/api/dynamic_map/entities')) return json({ success: true, entities: [{ id: 'light.l', name: 'Lamp' }] });
-    if (url.includes('/api/dynamic_map/files')) return json({ success: true, files: [], icons: [] });
-    return Promise.resolve({ ok: false, json: () => Promise.resolve(null) });
-}
+const ROOMS1 = 'rooms_floor1.json', SHORTCUTS1 = 'shortcuts_floor1.json', CONFIG1 = 'config_floor1.json';
+let house;
 
-async function boot() {
-    document.body.innerHTML = SHELL;
-    localStorage.clear();   // no stale drafts between tests
-    global.fetch = vi.fn((url) => mockFetch(String(url)));
-    // Images never load in jsdom: fire onerror so the editor uses fallback sizes.
+/** Images never load in jsdom: fire onerror so the editor uses fallback sizes. */
+function noImages() {
     vi.spyOn(global, 'Image').mockImplementation(function () {
         const img = { naturalWidth: 0, naturalHeight: 0 };
         Object.defineProperty(img, 'src', { set() { setTimeout(() => img.onerror && img.onerror(), 0); } });
         return img;
     });
-    const mod = await import('../editor.js');
-    const app = new mod.EditorApp();
+}
+
+async function boot() {
+    document.body.innerHTML = SHELL;
+    localStorage.clear();   // no stale drafts between tests
+    house = fakeHouse({ [ROOMS1]: ROOMS, [SHORTCUTS1]: SHORTCUTS, [CONFIG1]: CONFIG });
+    setHass(house.hass);
+    noImages();
+    const app = new EditorApp();
     await app.loadFloor(1);
     return app;
 }
@@ -48,7 +46,7 @@ describe('editor boot through the real entry point', () => {
     // A test that leaves the floor dirty leaves a 400 ms draft timer behind; on a
     // loaded host it fired after the next test's localStorage.clear() and the next
     // floor load waited forever on "Restore unsaved edits?" (30 s timeouts).
-    afterEach(() => { clearTimeout(app._draftTimer); vi.restoreAllMocks(); });
+    afterEach(() => { clearTimeout(app._draftTimer); vi.restoreAllMocks(); setHass({ fetchWithAuth: (url, init) => globalThis.fetch(url, init) }); });
 
     it('mounts the card scene: rooms, walls, decor and badges land in the SVG', () => {
         const svg = document.querySelector('svg.dm-editor-svg');
@@ -116,37 +114,16 @@ describe('editor boot through the real entry point', () => {
         expect(document.querySelectorAll('.shortcut-group').length).toBe(2);
     });
 
-    it('the save payload carries the floor config with walls', async () => {
-        const calls = [];
-        global.fetch = vi.fn((url, opts) => {
-            if (String(url).includes('/api/dynamic_map/save')) {
-                calls.push(JSON.parse(opts.body));
-                return Promise.resolve({ ok: true, json: () => Promise.resolve({ success: true }) });
-            }
-            return mockFetch(String(url));
-        });
+    it('the save carries the floor config with walls', async () => {
         await app.save();
-        const cfg = calls.find(c => c.filename === 'config_floor1.json');
-        expect(cfg.content.walls.length).toBe(1);
-        expect(cfg.content.rotation_mode).toBe('auto');
+        expect(house.read(CONFIG1)).toMatchObject({ walls: CONFIG.walls, rotation_mode: 'auto' });
     });
-
-    const saveOk = (onSave) => {
-        global.fetch = vi.fn((url, opts) => {
-            if (String(url).includes('/api/dynamic_map/save')) {
-                onSave && onSave(JSON.parse(opts.body));
-                return Promise.resolve({ ok: true, json: () => Promise.resolve({ success: true }) });
-            }
-            return mockFetch(String(url));
-        });
-    };
 
     it('an undo after a save is unsaved, and its draft is written (#1738)', async () => {
         vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
         try {
             app.state.shortcuts = app.state.shortcuts.filter(s => s.id !== 's1');
             app.state.saveState();
-            saveOk();
             await app.save();
             expect(app.dirty.dirty).toBe(false);
             app.state.undo();
@@ -160,21 +137,18 @@ describe('editor boot through the real entry point', () => {
     });
 
     it('an edit made while a save is in flight stays unsaved, with its draft (#1738)', async () => {
+        app.state.shortcuts[0].position = [70, 70];
+        app.state.saveState();
+        const save = house.hass.callService.getMockImplementation();
         let release;
-        global.fetch = vi.fn((url, opts) => {
-            if (String(url).includes('/api/dynamic_map/save')) {
-                return new Promise(r => { release = () => r({ ok: true, json: () => Promise.resolve({ success: true }) }); });
-            }
-            return mockFetch(String(url));
-        });
+        house.hass.callService.mockImplementation((...call) => new Promise(r => { release = () => r(save(...call)); }));
         const saving = app.save();
         await vi.waitFor(() => expect(release).toBeTypeOf('function'));
         app.state.shortcuts[0].position = [80, 80];                 // drag the lamp mid-save
         app.state.saveState();
         localStorage.setItem('dm_draft_floor_1', JSON.stringify({ ts: 1, shortcuts: [] }));   // stands in for the debounced draft
-        const pending = setInterval(() => release && release(), 1);
+        release();
         await saving;
-        clearInterval(pending);
         expect(app.dirty.dirty).toBe(true);
         expect(localStorage.getItem('dm_draft_floor_1')).not.toBe(null);
     });
@@ -188,33 +162,95 @@ describe('editor boot through the real entry point', () => {
     });
 
     it('a second save while one is in flight is ignored (held Ctrl+S, #1739)', async () => {
-        let n = 0;
-        saveOk(() => { n++; });
-        app.ui.toast = vi.fn();
+        const save = vi.spyOn(app, 'save');
         await Promise.all([app.saveWithFeedback(), app.saveWithFeedback()]);
-        const perSave = n;
+        expect(save).toHaveBeenCalledTimes(1);
         await app.saveWithFeedback();
-        expect(n).toBe(perSave * 2);   // the parallel pair counted once; the next save runs again
+        expect(save).toHaveBeenCalledTimes(2);   // the next save runs again
     });
 
     it('a plain save clears the draft and the dirty flag', async () => {
         app.state.shortcuts[0].position = [70, 70];
         app.state.saveState();
         localStorage.setItem('dm_draft_floor_1', JSON.stringify({ ts: 1, shortcuts: [] }));
-        saveOk();
         await app.save();
+        expect(house.read(SHORTCUTS1)[0].position).toEqual([70, 70]);
         expect(app.dirty.dirty).toBe(false);
         expect(localStorage.getItem('dm_draft_floor_1')).toBe(null);
+    });
+
+    const dialogButton = (text) => vi.waitFor(() => {
+        const b = [...document.querySelectorAll('.dm-dialog-host button')].find(x => x.textContent === text);
+        expect(b).toBeTruthy();
+        return b;
+    });
+    const rename = (name) => { app.state.shortcuts[0].name = name; app.state.saveState(); };
+
+    it('a save over someone else\'s is refused; loading theirs keeps mine as a draft (#7665)', async () => {
+        rename('Mine');
+        house.put(SHORTCUTS1, [{ ...SHORTCUTS[0], name: 'Theirs' }]);
+        const saving = app.saveWithFeedback();
+        (await dialogButton('Load their version')).click();
+        const restore = await dialogButton('Restore');
+        expect(document.querySelector('.dm-dialog-host').textContent).toContain('changed since');
+        expect(house.read(SHORTCUTS1)[0].name).toBe('Theirs');
+        restore.click();
+        await saving;
+        expect([app.state.shortcuts[0].name, app.dirty.dirty]).toEqual(['Mine', true]);
+        await app.save();   // on their version now, and asked for
+        expect(house.read(SHORTCUTS1)[0].name).toBe('Mine');
+    });
+
+    it('follows a save made elsewhere while nothing is edited, and only says so while something is (#7665)', async () => {
+        house.put(SHORTCUTS1, [{ ...SHORTCUTS[0], name: 'Theirs' }]);
+        await app.loadData();
+        expect(app.state.shortcuts.map(x => x.name)).toEqual(['Theirs']);
+        rename('Mine');
+        house.put(SHORTCUTS1, SHORTCUTS);
+        await app.loadData();
+        expect(app.state.shortcuts[0].name).toBe('Mine');
+        expect(document.querySelector('.dm-toast').textContent).toContain('Someone else');
+    });
+
+    it('a save that waits for an approval says so, and one that is refused keeps the edits (#7665)', async () => {
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+        try {
+            rename('Mine');
+            let refuse;
+            house.hass.callService.mockImplementation(() => new Promise((_, reject) => { refuse = () => reject(new Error('Not approved')); }));
+            setHass({ ...house.hass, saveHint: 'Approve this on your phone' });
+            const saving = app.saveWithFeedback(), button = app.ui.toolbar.saveBtn;
+            expect([button.disabled, button.textContent]).toEqual([true, 'Saving…']);
+            await vi.advanceTimersByTimeAsync(60_000);
+            expect(document.querySelector('.dm-toast.dm-visible').textContent).toBe('Approve this on your phone');
+            refuse();
+            await saving;
+            expect(document.querySelector('.dm-toast').textContent).toBe('Save failed: Not approved');
+            expect([button.disabled, app.dirty.dirty, app.state.shortcuts[0].name]).toEqual([false, true, 'Mine']);
+        } finally { vi.useRealTimers(); }
+    });
+
+    it('its own save is no news, also while it is on its way (#7665)', async () => {
+        const load = vi.spyOn(app, 'loadFloor');
+        rename('Mine');
+        await Promise.all([app.save(), app.loadData()]);
+        await app.loadData();
+        expect(load).not.toHaveBeenCalled();
+    });
+
+    it('a floor that did not load is not shown as empty, so it cannot be saved empty (#7665)', async () => {
+        house.hass.fetchWithAuth.mockResolvedValue({ ok: false, status: 502 });
+        await app.loadFloor(1);
+        expect(app.state.shortcuts.length).toBe(2);
     });
 
     it('switchFloor loads the floor on the first call even when it equals the state default', async () => {
         document.body.innerHTML = SHELL;
         localStorage.clear();
-        const mod = await import('../editor.js');
-        const fresh = new mod.EditorApp();
+        const fresh = new EditorApp();
         expect(fresh.state.activeFloor).toBe('2');
         fresh.setFloors([1, 2]);
-        global.fetch = vi.fn((url) => mockFetch(String(url).replace('floor2', 'floor1')));
+        house.put('rooms_floor2.json', ROOMS); house.put('shortcuts_floor2.json', SHORTCUTS);
         await fresh.switchFloor(2);
         expect(fresh.loadedFloor).toBe(2);
         expect(fresh.state.shortcuts.length).toBe(2);

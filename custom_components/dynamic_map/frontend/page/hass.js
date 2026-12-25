@@ -63,7 +63,7 @@ export async function connectHass(auth, onHass) {
     let hass = {
         states: {}, ...first, user, auth, connection, fetchWithAuth, callApi,
         callWS: (message) => connection.sendMessagePromise(message),
-        callService: (domain, service, data, target) => callService(connection, domain, service, data, target),
+        callService: (domain, service, data, target, _notify, returnResponse) => callService(connection, domain, service, data, target, returnResponse),
         language: navigator.language, locale: { language: navigator.language },
     };
     const publish = (part) => { hass = { ...hass, ...part }; if (Object.keys(hass.states).length) onHass(hass); };

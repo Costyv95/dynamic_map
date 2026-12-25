@@ -1,10 +1,9 @@
-"""Tool views: floor deletion, HA registry, Roborock rooms, texture generation."""
+"""Tool views: Roborock rooms, texture generation."""
 import logging
 import os
 
 import aiohttp
 
-from homeassistant.helpers import area_registry, entity_registry, floor_registry
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .const import (
@@ -23,74 +22,6 @@ _LOGGER = logging.getLogger(__name__)
 TEXTURE_TIMEOUT = aiohttp.ClientTimeout(total=240)
 
 from .views_base import DynamicMapView
-
-
-class DynamicMapDeleteFloorView(DynamicMapView):
-    """Delete all data files belonging to one floor."""
-
-    url = "/api/dynamic_map/delete_floor"
-    name = "api:dynamic_map:delete_floor"
-
-    async def post(self, request):
-        if (denied := self.forbidden_unless_admin(request)) is not None:
-            return denied
-        try:
-            data = await request.json()
-        except ValueError:
-            return self.error("Invalid JSON body.")
-
-        floor_num = data.get("floor_num")
-        if not floor_num:
-            return self.error("Missing floor_num.")
-
-        data_dir = self.data_dir
-
-        def present():
-            return [n for n in storage.floor_filenames(floor_num) if os.path.exists(os.path.join(data_dir, n))]
-
-        files = await self.hass.async_add_executor_job(present)
-        if not files:
-            return self.error(f"No files found for floor {floor_num}.", status=404)
-        try:
-            await self.house.async_save(dict.fromkeys(files), by=request["hass_user"].name)
-        except HouseError as err:
-            return self.error(str(err), status=502)
-        return self.json({"success": True, "message": f"Floor {floor_num} deleted."})
-
-
-class DynamicMapRegistryView(DynamicMapView):
-    """Expose HA floors and areas (with a default light per area)."""
-
-    url = "/api/dynamic_map/registry"
-    name = "api:dynamic_map:registry"
-
-    async def get(self, request):
-        ar = area_registry.async_get(self.hass)
-        fr = floor_registry.async_get(self.hass)
-        er = entity_registry.async_get(self.hass)
-
-        floors = [
-            {"id": floor_id, "name": floor.name, "level": floor.level}
-            for floor_id, floor in fr.floors.items()
-        ]
-
-        areas = []
-        for area_id, area in ar.areas.items():
-            lights = [
-                entry.entity_id
-                for entry in er.entities.values()
-                if entry.area_id == area_id and entry.domain == "light"
-            ]
-            areas.append(
-                {
-                    "id": area_id,
-                    "name": area.name,
-                    "floor_id": area.floor_id,
-                    "default_light": lights[0] if lights else None,
-                }
-            )
-
-        return self.json({"success": True, "floors": floors, "areas": areas})
 
 
 class DynamicMapRoborockRoomsView(DynamicMapView):

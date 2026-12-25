@@ -131,6 +131,11 @@ def json_bytes(content):
     return json.dumps(content, ensure_ascii=False, indent=2).encode()
 
 
+def file_bytes(content):
+    """The bytes of a saved file: a drawing (SVG text) as it is, anything else as JSON."""
+    return content.encode() if isinstance(content, str) else json_bytes(content)
+
+
 def write_bytes_atomic(path, data, keep_previous=False):
     """Write data to path without ever leaving it half-written.
 
@@ -156,11 +161,6 @@ def write_bytes_atomic(path, data, keep_previous=False):
         finally:
             if os.path.exists(tmp_path):
                 os.remove(tmp_path)
-
-
-def write_json_atomic(path, content):
-    """Save JSON, keeping the previous version: without the house app this is the only copy."""
-    write_bytes_atomic(path, json_bytes(content), keep_previous=True)
 
 
 def ensure_global_lists(data_dir):

@@ -1,12 +1,13 @@
 import { EditorApp } from './editor.js';
 import { SHELL } from './editor/Shell.js';
+import { confirmDialog } from './editor/ui/Dialog.js';
 import { ApiManager } from './shared/ApiManager.js';
 import { THEME_TOKENS } from './shared/Theme.js';
 
 /**
- * The editor as an element. Its host sets `hass` (and `narrow`): Home Assistant
- * as a custom panel, the house app's page directly; `floor`, set before it is
- * attached, is the floor to open on. It mounts the editor shell
+ * The editor as an element. Home Assistant shows it as a custom panel; elsewhere
+ * the map card opens it in its own place (card/EditButton.js), with `hosted` and
+ * `floor` (the one to open on) set before it is attached. It mounts the editor shell
  * in a shadow root and feeds the live hass into the preview and the API.
  */
 const BASE = new URL('.', import.meta.url).pathname.replace(/\/$/, '');
@@ -43,10 +44,18 @@ class DynamicMapPanel extends HTMLElement {
         wrap.innerHTML = SHELL;
         this.shadowRoot.append(tokens, link, ...wrap.childNodes);
         this.app = new EditorApp(this.shadowRoot);
-        this.app.ui.toolbar.addMenuButton(() => this.dispatchEvent(new CustomEvent('hass-toggle-menu', { bubbles: true, composed: true })));
+        if (this.hosted) this.app.ui.toolbar.addMenuButton(() => this.leave(), { back: true });
+        else this.app.ui.toolbar.addMenuButton(() => this.dispatchEvent(new CustomEvent('hass-toggle-menu', { bubbles: true, composed: true })));
         this.app.openOn = this.floor;
         this.app.start();
         if (this._hass) this.app.setHass(this._hass);
+    }
+
+    /** Back to the map: `dm-close`, after asking about edits that were not saved. */
+    async leave() {
+        if (this.app.dirty.dirty && !(await confirmDialog('Leave without saving?',
+            'Your edits stay on this device, and the editor offers them again next time.', { okLabel: 'Leave' }))) return;
+        this.dispatchEvent(new CustomEvent('dm-close'));
     }
 
     disconnectedCallback() {

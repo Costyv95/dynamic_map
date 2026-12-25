@@ -1,5 +1,7 @@
-import { apiFetch, apiJson, postJson, setHass, hasHass } from './HassApi.js';
-import { dataUrl, dataFetch } from './DataUrl.js';
+import { apiFetch, apiJson, postJson, setHass, hasHass, hostHass } from './HassApi.js';
+import { houseVersions, movedHouseFiles, noteHouseFile, readHouseFile, saveHouseFiles } from './HouseFiles.js';
+
+const floorFiles = (n) => [`rooms_floor${n}.json`, `shortcuts_floor${n}.json`, `config_floor${n}.json`];
 
 const DEBUG = false;
 const log = (...args) => { if (DEBUG) console.log('[ApiManager]', ...args); };
@@ -25,25 +27,16 @@ export class ApiManager {
     static setHass(hass) { setHass(hass); }
     static get connected() { return hasHass(); }
 
-    static async fetchState(entityId) {
-        try {
-            const data = await apiJson(`/api/dynamic_map/state?entity_id=${encodeURIComponent(entityId)}`);
-            return data.success ? data : null;
-        } catch (e) {
-            log('fetchState failed', entityId, e);
-            return null;
-        }
-    }
-
     static async fetchVacuumRooms(entityId) {
         let roomsFound = [];
         const segmentMap = {};
         const originalNames = [];
+        const stateOf = (id) => hostHass().states?.[id];
 
         log(`Fetching vacuum rooms for ${entityId}...`);
         try {
             // 1. Segment IDs from the vacuum entity attributes
-            const vacuumState = await ApiManager.fetchState(entityId);
+            const vacuumState = stateOf(entityId);
             if (vacuumState && vacuumState.attributes) {
                 const attrs = vacuumState.attributes;
                 collectSegments(attrs.rooms || attrs.room_mapping || attrs.room_mapping_dict, segmentMap, originalNames);
@@ -53,7 +46,7 @@ export class ApiManager {
             const baseName = entityId.startsWith('vacuum.') ? entityId.replace('vacuum.', '') : null;
             if (Object.keys(segmentMap).length === 0 && baseName) {
                 for (const camName of [`camera.${baseName}_map`, `camera.roborock_map`, `camera.${baseName}_floormap`]) {
-                    const camState = await ApiManager.fetchState(camName);
+                    const camState = stateOf(camName);
                     if (camState && camState.attributes) {
                         collectSegments(camState.attributes.rooms, segmentMap, originalNames);
                     }
@@ -78,7 +71,7 @@ export class ApiManager {
 
             // 4. Room names tracked by the current_room sensor, mapped to segments
             if (baseName) {
-                const roomState = await ApiManager.fetchState(`sensor.${baseName}_current_room`);
+                const roomState = stateOf(`sensor.${baseName}_current_room`);
                 const options = roomState && roomState.attributes && roomState.attributes.options;
                 if (Array.isArray(options)) {
                     roomsFound = options.map(o => {
@@ -105,55 +98,36 @@ export class ApiManager {
         return roomsFound;
     }
 
+    /** A floor's three files; what is missing on a new floor is empty. */
     static async fetchFloorData(floorNum) {
-        const t = Date.now();
-        let rooms = [];
-        let shortcuts = [];
-        let config = { rotation_mode: 'auto', horizontal_flip: false, vertical_flip: false };
-
-        const fetchJson = async (url) => {
-            try {
-                const res = await dataFetch(url);
-                return res.ok ? await res.json() : null;
-            } catch (e) {
-                return null;
-            }
-        };
-
-        rooms = (await fetchJson(dataUrl(`rooms_floor${floorNum}.json?t=${t}`))) || [];
-        shortcuts = (await fetchJson(dataUrl(`shortcuts_floor${floorNum}.json?t=${t}`))) || [];
-        const savedConfig = await fetchJson(dataUrl(`config_floor${floorNum}.json?t=${t}`));
-        if (savedConfig) config = { ...config, ...savedConfig };
-
-        return { rooms, shortcuts, config };
+        const [rooms, shortcuts, config] = await Promise.all(floorFiles(floorNum).map(readHouseFile));
+        return { rooms: rooms || [], shortcuts: shortcuts || [], config: { rotation_mode: 'auto', horizontal_flip: false, vertical_flip: false, ...config } };
     }
 
-    /** Global outside-dashboard items (fixed bar at the top of the card). */
-    /** A global list file (outside.json, quick_actions.json); [] when missing. */
-    static async fetchGlobalList(filename) {
-        try {
-            const res = await dataFetch(dataUrl(`${filename}?t=${Date.now()}`));
-            const data = res.ok ? await res.json() : [];
-            return Array.isArray(data) ? data : [];
-        } catch (e) {
-            return [];
-        }
+    /** Save a floor. Underscore keys are the editor's own runtime state: never saved. */
+    static saveFloor(floorNum, rooms, shortcuts, config) {
+        const [r, s, c] = floorFiles(floorNum);
+        return saveHouseFiles(stripRuntimeKeys({ [r]: rooms, [s]: shortcuts, [c]: config }));
     }
 
-    static async saveGlobalList(filename, items, label) {
-        const res = await apiFetch('/api/dynamic_map/save', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ filename, content: items }),
-        });
-        if (!res.ok) throw new Error(`${label} save failed: ${res.statusText}`);
-        return true;
+    /** Delete a floor's files, and the picture an old one may have. */
+    static async deleteFloor(floorNum) {
+        const names = [...floorFiles(floorNum), `bg_floor${floorNum}.png`];
+        await Promise.all(names.map(noteHouseFile));
+        return saveHouseFiles(Object.fromEntries(names.map(n => [n, null])));
     }
 
-    static fetchOutside() { return ApiManager.fetchGlobalList('outside.json'); }
-    static saveOutside(items) { return ApiManager.saveGlobalList('outside.json', items, 'Outside dashboard'); }
-    static fetchQuickActions() { return ApiManager.fetchGlobalList('quick_actions.json'); }
-    static saveQuickActions(items) { return ApiManager.saveGlobalList('quick_actions.json', items, 'Quick actions'); }
+    /** The versions of a floor's files as read here. */
+    static floorVersions(floorNum) { return houseVersions(floorFiles(floorNum)); }
+
+    /** True when someone else saved this floor since it was read here. */
+    static async floorMoved(floorNum) { return (await movedHouseFiles(floorFiles(floorNum))).length > 0; }
+
+    /** The lists shown over every floor: the bar at the top, the chips at the bottom. */
+    static async fetchOutside() { return (await readHouseFile('outside.json')) || []; }
+    static saveOutside(items) { return saveHouseFiles({ 'outside.json': items }); }
+    static async fetchQuickActions() { return (await readHouseFile('quick_actions.json')) || []; }
+    static saveQuickActions(items) { return saveHouseFiles({ 'quick_actions.json': items }); }
 
     /**
      * Ask the backend to draw a style-recipe texture with Claude and save it
@@ -171,27 +145,6 @@ export class ApiManager {
         return data;
     }
 
-    static async saveToHA(activeFloor, rooms, shortcuts, config) {
-        // Underscore keys are editor-only runtime state (_expanded, caches):
-        // never persist them.
-        const cleanShortcuts = stripRuntimeKeys(shortcuts);
-        rooms = stripRuntimeKeys(rooms);
-
-        const save = async (filename, content, label) => {
-            const res = await apiFetch('/api/dynamic_map/save', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ filename, content }),
-            });
-            if (!res.ok) throw new Error(`${label} save failed: ${res.statusText}`);
-        };
-
-        await save(`rooms_floor${activeFloor}.json`, rooms, 'Rooms');
-        await save(`shortcuts_floor${activeFloor}.json`, cleanShortcuts, 'Shortcuts');
-        if (config) await save(`config_floor${activeFloor}.json`, config, 'Config');
-        return true;
-    }
-
     static async fetchAvailableFiles() {
         const res = await apiFetch('/api/dynamic_map/files');
         if (!res.ok) throw new Error('Failed to load files');
@@ -200,18 +153,6 @@ export class ApiManager {
 
     static async fetchFloors() {
         return await apiJson('/api/dynamic_map/floors');
-    }
-
-    static async deleteFloor(floorNum) {
-        return await postJson('/api/dynamic_map/delete_floor', { floor_num: parseInt(floorNum) });
-    }
-
-    static async fetchRegistry() {
-        return await apiJson('/api/dynamic_map/registry');
-    }
-
-    static async fetchEntities() {
-        return await apiJson('/api/dynamic_map/entities');
     }
 
     /** Bermuda's proxies [{id, name, online}], for the editor's Proxies layer. */

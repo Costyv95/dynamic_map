@@ -19,6 +19,10 @@ storage = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(storage)
 
 
+def save_json(path, content):
+    storage.write_bytes_atomic(str(path), storage.file_bytes(content), keep_previous=True)
+
+
 class TestIsAllowedDataFilename:
     @pytest.mark.parametrize("name", [
         "rooms_floor1.json",
@@ -150,9 +154,9 @@ class TestEnsureGlobalLists:
 class TestWriteJsonAtomic:
     def test_writes_and_keeps_previous_as_bak(self, tmp_path):
         path = tmp_path / "config_floor1.json"
-        storage.write_json_atomic(str(path), {"v": 1})
+        save_json(path, {"v": 1})
         assert not (tmp_path / "config_floor1.json.bak").exists()
-        storage.write_json_atomic(str(path), {"v": 2})
+        save_json(path, {"v": 2})
         assert json.loads(path.read_text()) == {"v": 2}
         assert json.loads((tmp_path / "config_floor1.json.bak").read_text()) == {"v": 1}
 
@@ -160,7 +164,7 @@ class TestWriteJsonAtomic:
         path = tmp_path / "config_floor1.json"
         path.write_text('{"walls": [1, 2, 3]}')
         with pytest.raises(TypeError):
-            storage.write_json_atomic(str(path), {"bad": object()})
+            save_json(path, {"bad": object()})
         assert json.loads(path.read_text()) == {"walls": [1, 2, 3]}
         assert sorted(p.name for p in tmp_path.iterdir()) == ["config_floor1.json"]
 
@@ -200,7 +204,7 @@ def test_concurrent_writers_of_one_path_each_finish_whole(tmp_path, monkeypatch)
 
     def run(content):
         try:
-            storage.write_json_atomic(str(path), content)
+            save_json(path, content)
         except Exception as err:   # noqa: BLE001 - the test reports any failure
             errors.append(err)
 
@@ -219,7 +223,7 @@ def test_concurrent_writers_of_one_path_each_finish_whole(tmp_path, monkeypatch)
 
 def test_saved_file_is_world_readable(tmp_path):
     path = tmp_path / "config_floor1.json"
-    storage.write_json_atomic(str(path), {"v": 1})
+    save_json(path, {"v": 1})
     assert oct(path.stat().st_mode & 0o777) == "0o644"
 
 

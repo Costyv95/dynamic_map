@@ -1,7 +1,10 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
+import { EditorApp } from '../editor.js';   // here, not in a test: loading it takes longer than a test may on a busy host
 import { SHELL } from '../editor/Shell.js';
 import { EditorStateManager } from '../editor/EditorStateManager.js';
 import { ProxyTool } from '../editor/tools/ProxyTool.js';
+import { setHass } from '../shared/HassApi.js';
+import { fakeHouse } from './fakeHouse.js';
 
 const canvas = { imgW: 1000, imgH: 1000, toPercent: (x, y) => [x / 10, y / 10] };
 const KITCHEN = { id: 'b4:bf:e9:c8:f6:5c', name: 'Kitchen Proxy', online: true };
@@ -61,35 +64,22 @@ describe('proxy placement state', () => {
 
 const CONFIG = { rotation_mode: 'auto', ble_proxies: [{ id: 'aa:bb:cc:dd:ee:ff', name: 'Old Proxy', position: [5, 5] }] };
 
-function mockFetch(url) {
-    const json = (data) => Promise.resolve({ ok: true, json: () => Promise.resolve(JSON.parse(JSON.stringify(data))) });
-    if (url.includes('/api/dynamic_map/save')) return json({ success: true });
-    if (url.includes('config_floor1')) return json(CONFIG);
-    if (url.includes('rooms_floor1') || url.includes('shortcuts_floor1')) return json([]);
-    if (url.includes('/api/dynamic_map/fingerprints')) return json({ success: true, fingerprints: [], trackers: [], proxies: [KITCHEN] });
-    if (url.includes('/api/dynamic_map/floors')) return json({ success: true, floors: [1], version: 't' });
-    return Promise.resolve({ ok: false, json: () => Promise.resolve(null) });
-}
-
 describe('Proxies layer in the real editor', () => {
     let app;
-    afterEach(() => { clearTimeout(app._draftTimer); vi.restoreAllMocks(); });
+    afterEach(() => { clearTimeout(app._draftTimer); vi.restoreAllMocks(); setHass({ fetchWithAuth: (url, init) => globalThis.fetch(url, init) }); });
 
     it('lists Bermuda proxies, places one and saves it in the floor config', async () => {
         document.body.innerHTML = SHELL;
         localStorage.clear();
-        const saves = [];
-        global.fetch = vi.fn((url, opts) => {
-            if (String(url).includes('/api/dynamic_map/save')) saves.push(JSON.parse(opts.body));
-            return mockFetch(String(url));
-        });
+        const house = fakeHouse({ 'rooms_floor1.json': [], 'shortcuts_floor1.json': [], 'config_floor1.json': CONFIG },
+            { api: { '/api/dynamic_map/fingerprints': { success: true, fingerprints: [], trackers: [], proxies: [KITCHEN] } } });
+        setHass(house.hass);
         vi.spyOn(global, 'Image').mockImplementation(function () {
             const img = {};
             Object.defineProperty(img, 'src', { set() { setTimeout(() => img.onerror && img.onerror(), 0); } });
             return img;
         });
-        const mod = await import('../editor.js');
-        app = new mod.EditorApp();
+        app = new EditorApp();
         await app.loadFloor(1);
         await app.loadProxies();
         expect(app.state.proxies).toHaveLength(1);   // loaded from config_floor1.json
@@ -106,8 +96,7 @@ describe('Proxies layer in the real editor', () => {
         expect(document.querySelectorAll('[data-handle="proxy"]').length).toBe(2);
 
         await app.save();
-        const cfg = saves.find(c => c.filename === 'config_floor1.json');
-        expect(cfg.content.ble_proxies).toEqual([
+        expect(house.read('config_floor1.json').ble_proxies).toEqual([
             CONFIG.ble_proxies[0],
             { id: KITCHEN.id, name: 'Kitchen Proxy', position: [50, 25] }
         ]);

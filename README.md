@@ -115,7 +115,7 @@ For agents and scripts that should change one object, not save the whole file (#
 | `dynamic_map.save_shortcut` | `floor`, `shortcut` | `{shortcut, created}` |
 | `dynamic_map.delete_shortcut` | `floor`, `id` | `{deleted}`: pass it back to save to undo |
 
-`save_shortcut` adds the object when its `id` is missing or unknown (it then needs `name`, `type` and `position`, given as `[x, y]` in map % for both layouts or as `{horizontal, vertical}`; `scaleX`/`scaleY` default to 1). Otherwise it changes only the keys given: `config` merges one level deep, `null` removes a key, and `_` runtime keys are dropped. A new `entity_id` must exist and a `parent` must be a room on that floor. Open cards reload through the `dynamic_map/data/subscribe` feed. An editor tab still open on older data overwrites the change on its next Save.
+`save_shortcut` adds the object when its `id` is missing or unknown (it then needs `name`, `type` and `position`, given as `[x, y]` in map % for both layouts or as `{horizontal, vertical}`; `scaleX`/`scaleY` default to 1). Otherwise it changes only the keys given: `config` merges one level deep, `null` removes a key, and `_` runtime keys are dropped. A new `entity_id` must exist and a `parent` must be a room on that floor. Open cards reload through the `dynamic_map/data/subscribe` feed. An editor open on the older version follows, or refuses to save over it.
 
 ### Where the files are kept
 
@@ -123,7 +123,7 @@ Without further configuration, in `/config/dynamic_map_data`. With `house_url` a
 
 ## Security model
 
-All `/api/dynamic_map/*` endpoints require Home Assistant authentication; write endpoints (save/delete) additionally require an **admin** user. The save endpoint only accepts the known per-floor filenames — it cannot write arbitrary files. `save_shortcut` and `delete_shortcut` are open to admins and to the user ids listed in `dynamic_map: shortcut_writers:` (for a non-admin agent such as Niffty Core); a call without a user is refused.
+All `/api/dynamic_map/*` endpoints require Home Assistant authentication. The editor saves with the service `dynamic_map.save`, open to **admins** and to the user ids listed in `dynamic_map: house_writers:` (Portal's, whose core checks the person first). It only accepts the known file names — it cannot write arbitrary files — and refuses a save based on a version that is no longer current. `save_shortcut` and `delete_shortcut` are open to admins and to the user ids listed in `dynamic_map: shortcut_writers:` (for a non-admin agent such as Niffty Core); a call without a user is refused.
 
 ## Development
 

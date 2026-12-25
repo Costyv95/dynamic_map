@@ -39,7 +39,7 @@ export class Toolbar {
         this.addBtn = el('button.primary', { type: 'button', title: 'Add to the active layer', onClick: () => this.onAdd() }, '＋ Add');
         this.undoBtn = iconButton('↩', 'Undo (Ctrl+Z)', () => state.undo());
         this.redoBtn = iconButton('↪', 'Redo (Ctrl+Shift+Z)', () => state.redo());
-        this.saveBtn = el('button.primary', { type: 'button', title: 'Save this floor to Home Assistant', onClick: () => app.saveWithFeedback() }, '💾 Save');
+        this.saveBtn = el('button.primary', { type: 'button', title: 'Save this floor', onClick: () => app.saveWithFeedback() }, '💾 Save');
         this.moreBtn = iconButton('⋯', 'More: rotation, flips, floor colour, outside dashboard, YAML', (e) => openOverflowMenu(app, e.currentTarget));
         this.root.append(
             el('span.dm-brand', { title: 'Dynamic Map' }, 'Map'),
@@ -50,10 +50,10 @@ export class Toolbar {
         this.sync();
     }
 
-    /** In the HA panel: a button that opens Home Assistant's own sidebar. */
-    addMenuButton(onClick) {
+    /** The first button: Home Assistant's menu, or back to the map the editor was opened from. */
+    addMenuButton(onClick, { back = false } = {}) {
         if (this.menuBtn) return;
-        this.menuBtn = iconButton('☰', 'Home Assistant menu', onClick, 'dm-ha-menu');
+        this.menuBtn = iconButton(back ? '←' : '☰', back ? 'Back to the map' : 'Home Assistant menu', onClick, 'dm-ha-menu');
         this.root.insertBefore(this.menuBtn, this.root.firstChild);
     }
 
@@ -95,8 +95,9 @@ export class Toolbar {
         this.redoBtn.disabled = !state.historyManager.canRedo();
         const dirty = !!(this.app.dirty && this.app.dirty.dirty);
         this.saveBtn.classList.toggle('dm-dirty', dirty);
-        this.saveBtn.textContent = dirty ? '💾 Save •' : '💾 Save';
-        this.saveBtn.title = dirty ? 'Unsaved changes (Ctrl+S). A local draft is kept until you save.' : 'Save this floor to Home Assistant';
+        this.saveBtn.disabled = !!this.app.saving;
+        this.saveBtn.textContent = this.app.saving ? 'Saving…' : dirty ? '💾 Save •' : '💾 Save';
+        this.saveBtn.title = dirty ? 'Unsaved changes (Ctrl+S). A local draft is kept until you save.' : 'Save this floor';
         const addLabel = { rooms: '＋ Room', objects: '＋ Object', decor: '＋ Decor', walls: '＋ Wall', proxies: '＋ Proxy' };
         this.addBtn.textContent = addLabel[state.activeLayer] || '＋ Add';
     }
