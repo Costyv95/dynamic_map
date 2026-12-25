@@ -15,6 +15,7 @@
     "home-assistant-js-websocket": "^9.11.0",
     "jsdom": "^29.1.1",
     "rolldown": "1.0.1",
+    "three": "0.180.0",
     "vitest": "^4.1.6"
   }
 }

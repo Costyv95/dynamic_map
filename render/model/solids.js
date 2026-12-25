@@ -2,7 +2,11 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
-export function solids(group, material) {
+/** How a picture is drawn: cut low, so the rooms stay visible. The 3D file has its own (shell.js). */
+const CUT = { tall: 1.7, rise: 1.2, smooth: 2 };
+
+/** `sizes`: `tall` a wardrobe's height, `rise` how high a flight of stairs goes, `smooth` the steps of a rounded edge. */
+export function solids(group, material, sizes = CUT) {
     const add = (geometry, name, x, y, z) => {
         const mesh = new THREE.Mesh(geometry, material(name));
         mesh.position.set(x, y, z);
@@ -11,9 +15,10 @@ export function solids(group, material) {
     };
     return {
         group,
+        ...sizes,
         box(name, w, h, d, x, y, z, r = 0.02) {
             const round = Math.min(r, w / 2.01, h / 2.01, d / 2.01);
-            return add(round > 0.006 ? new RoundedBoxGeometry(w, h, d, 2, round) : new THREE.BoxGeometry(w, h, d), name, x, y + h / 2, z);
+            return add(round > 0.006 && sizes.smooth ? new RoundedBoxGeometry(w, h, d, sizes.smooth, round) : new THREE.BoxGeometry(w, h, d), name, x, y + h / 2, z);
         },
         /** `top` and `foot` are radii. */
         round: (name, top, foot, h, x, y, z) => add(new THREE.CylinderGeometry(top, foot, h, 24), name, x, y + h / 2, z),
@@ -24,7 +29,7 @@ export function solids(group, material) {
             g.position.set(x, 0, z);
             g.rotation.y = turn;
             group.add(g);
-            draw(solids(g, material));
+            draw(solids(g, material, sizes));
         }
     };
 }

@@ -1,6 +1,15 @@
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 
+const here = fileURLToPath(new URL('.', import.meta.url));
+
 export default defineConfig({
+  // render/ runs in a page that serves these names (render/browser.mjs).
+  resolve: { alias: [
+    { find: /^\/fe\//, replacement: here },
+    { find: /^three\/addons\//, replacement: `${here}node_modules/three/examples/jsm/` },
+    { find: /^three$/, replacement: `${here}node_modules/three/build/three.module.js` },
+  ] },
   test: {
     environment: 'jsdom',
     globals: true,

@@ -1,7 +1,8 @@
-/** Runs in the browser render.mjs opens: one floor's files in, its pictures out. */
+/** Runs in the browser render.mjs opens: one floor's files in, its pictures or its 3D file out. */
 import { buildFloor } from './model/build.js';
 import { drawColor, drawLights } from './light.js';
-import { LightSheet, packColor } from './pack.js';
+import { floorGlb } from './glb.js';
+import { LightSheet, base64, packColor } from './pack.js';
 
 const COLOR_DENSITY = 1.3, LIGHT_DENSITY = 0.6;   // pixels per map unit
 
@@ -17,4 +18,5 @@ window.renderFloor = async (files) => {
     const { w, h, cols, lights } = sheet;
     return { about: { box: floor.plan.box, light: { w, h, cols }, lights }, color, light: await sheet.file() };
 };
+window.modelFloor = async (files, floor, made) => base64(await floorGlb(files, floor, made));
 window.ready = true;

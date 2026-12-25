@@ -6,6 +6,7 @@
     POST /api/house/save          {files: {name: content | null}, base?: {name: sha256}, by}
                                   -> {revision, changed}; 409 {conflicts} when `base` moved on
     POST /api/house/pictures/N    {files: {name: base64}}: what render/ drew of floor N
+    /api/house/models...          the floors as 3D files (models.py)
     GET  /, /app/FILE             the app's own page (frontend/page/, built)
     /me, /ha/...                  who is signed in, and Home Assistant for that page (ha_proxy.py)
     GET  /health
@@ -21,6 +22,7 @@ from aiohttp import web
 import storage
 from draw_flow import DrawFlow
 from ha_proxy import HomeAssistant
+from models import Models
 from store import Conflict, Invalid, Store
 
 WAIT_S = 25
@@ -129,6 +131,7 @@ def make_app(root, token, home_assistant=None, on_save=None):
                     web.get("/api/house", house),
                     web.get("/api/house/files/{name:.+}", file), web.post("/api/house/save", save),
                     web.post(r"/api/house/pictures/{floor:\d+}", pictures)])
+    Models(root).add_to(app)
     if home_assistant:
         home_assistant.add_to(app)
     if on_save:

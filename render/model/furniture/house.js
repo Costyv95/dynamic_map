@@ -1,7 +1,5 @@
 import { parts } from '../solids.js';
 
-const STAIR_TOP = 1.2;
-
 function leaves(s, r, x, y, z) {
     for (let i = 0; i < 7; i++) {
         const a = i * 2.4, q = i ? r * 0.55 : 0;
@@ -12,7 +10,7 @@ function leaves(s, r, x, y, z) {
 export const house = {
     stairs(s, w, d, { steps, down } = {}) {
         const n = steps || Math.max(2, Math.round(w / 0.26)), dir = down ? -1 : 1;
-        parts(w, n).forEach((x, i) => s.box('wood', w / n + 0.002, 0.04 + STAIR_TOP * (i + 1) / n, d, x * dir, 0, 0, 0.006));
+        parts(w, n).forEach((x, i) => s.box('wood', w / n + 0.002, 0.04 + s.rise * (i + 1) / n, d, x * dir, 0, 0, 0.006));
     },
     fireplace(s, w, d) { s.box('stone', w, 0.05, d, 0, 0, 0); s.box('black', w * 0.8, 0.95, d * 0.8, 0, 0.05, 0, 0.04); s.round('steel', 0.08, 0.08, 0.6, 0, 1, -d * 0.2); },
     radiator(s, w, d) { for (const x of parts(w, Math.max(2, Math.round(w / 0.06)))) s.box('white', 0.045, 0.55, d, x, 0.1, 0, 0.015); },

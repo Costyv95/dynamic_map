@@ -3,7 +3,7 @@ kind: Flow
 metadata:
   name: map-pictures
   project: dynamic_map
-  description: "After a house save (house_app/draw_flow.py), and nightly in case a signal was lost: draw the From above pictures of the floors that changed and give them to the house app."
+  description: "After a house save (house_app/draw_flow.py), and nightly in case a signal was lost: draw the From above pictures and the 3D file of the floors that changed and give them to the house app."
 spec:
   triggers:
     - event: { name: house.saved }
