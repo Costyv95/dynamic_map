@@ -1,0 +1,12 @@
+# The house map's jobs (flows.home.lan/p/dynamic_map). A project of its own, so the token
+# the house app holds to start them can do nothing else.
+apiVersion: flows/v1
+kind: Project
+metadata:
+  name: dynamic_map
+  description: "The house map: draws the pictures of the From above look (render/)."
+  labels: { oncall: ha_dev }
+spec:
+  notify: [run_failed, step_waiting]
+  defaults:
+    retry: { max: 2, backoff: 1m, factor: 3, on: [lost, transient, unavailable] }

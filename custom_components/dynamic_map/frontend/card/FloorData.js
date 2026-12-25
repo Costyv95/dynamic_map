@@ -1,7 +1,8 @@
 import { DEFAULT_FLIPS } from '../core/Viewport.js';
 import { dataUrl, resolveDataUrl, dataFetch, dataImageUrl } from '../shared/DataUrl.js';
 import { tonedImageUrl, tonedDecor } from './FloorTone.js';
-import { currentLook, lookTone } from '../core/Looks.js';
+import { canShowAbove, lookFor, lookTone } from '../core/Looks.js';
+import { readAbove } from '../shared/Above.js';
 import { floorCanvas, floorBackgroundMode } from '../shared/FloorPlan.js';
 
 /**
@@ -44,7 +45,7 @@ const fetchJson = async (url) => {
     } catch (e) { return null; }
 };
 
-async function readFloorFiles(floor) {
+async function readFloorFiles(host, floor) {
     const t = Date.now();
     const [rooms, shortcuts, config, outside, quick] = await Promise.all([
         fetchJson(dataUrl(`rooms_floor${floor}.json?t=${t}`)),
@@ -53,7 +54,8 @@ async function readFloorFiles(floor) {
         fetchJson(dataUrl(`outside.json?t=${t}`)),
         fetchJson(dataUrl(`quick_actions.json?t=${t}`))
     ]);
-    return { rooms, shortcuts, config, outside, quick };
+    const above = canShowAbove(host) ? await readAbove(floor, { rooms, shortcuts, config }) : null;
+    return { rooms, shortcuts, config, outside, quick, above };
 }
 
 const imageSize = (url) => dataImageUrl(url).then(src => new Promise((resolve) => {
@@ -114,7 +116,7 @@ function warmFloors(host) {
             const key = dataUrl(`floor${floor}`);
             if (kept.has(key)) continue;
             try {
-                const files = await readFloorFiles(floor);
+                const files = await readFloorFiles(host, floor);
                 if (!files.rooms || kept.has(key)) continue;
                 const entry = { files, stamp: Date.now() };
                 kept.set(key, entry);
@@ -130,7 +132,8 @@ async function showFloor(host, requestId, entry) {
     const tone = lookTone(host);
     const { raw, bgUrl, decorTones } = await prepare(entry, host.activeFloor, tone);
     if (requestId !== host._loadSeq || showId !== host._showSeq) return; // superseded
-    host.look = currentLook(host);
+    host.look = lookFor(host, entry.files.above);
+    host.above = host.look.above ? entry.files.above : null;
     applyFiles(host, entry.files);
     if (host.look.floor) host.floorBgColor = host.look.floor;
     host.floorTone = tone;
@@ -152,14 +155,14 @@ export async function loadData(host) {
         const prior = kept.get(key);
         if (prior) {
             show(host, requestId, prior);
-            const files = await readFloorFiles(floor);
+            const files = await readFloorFiles(host, floor);
             if (!files.rooms || JSON.stringify(files) === JSON.stringify(prior.files)) return;
             const entry = { files, stamp: Date.now() };
             kept.set(key, entry);
             if (requestId === host._loadSeq) show(host, requestId, entry);
             return;
         }
-        const files = await readFloorFiles(floor);
+        const files = await readFloorFiles(host, floor);
         if (requestId !== host._loadSeq) return; // superseded by a newer floor switch
         const entry = { files, stamp: Date.now() };
         // An unreadable floor is not kept, so the next load asks again.

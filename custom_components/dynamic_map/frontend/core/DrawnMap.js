@@ -31,7 +31,13 @@ function inkOn(host, paper) {
 export function styleLook(host) {
     const root = host.renderRoot, on = drawn(host);
     root.classList.toggle('dm-drawn', on);
+    root.classList.toggle('dm-above', on && !!host.look.above);
     if (!on) return;
+    host._roomLamps = null;
+    if (host.look.above) {   // its colours follow the daylight, not the theme (card/LookStyles.js)
+        for (const name of ['--dm-paper', '--dm-ink']) root.style.removeProperty(name);
+        return;
+    }
     const paper = toneColor(host.floorTone, '#ffffff');
     root.style.setProperty('--dm-paper', paper);
     root.style.setProperty('--dm-ink', inkOn(host, paper));
@@ -40,7 +46,6 @@ export function styleLook(host) {
     // Rooms end at the wall as saved; a thinner wall leaves a gap the light must fill.
     const thick = (host.walls || []).reduce((m, w) => Math.max(m, Number(w.thickness) || WALL_DEFAULT_THICKNESS), 0);
     root.style.setProperty('--dm-lit-edge', (thick * (1 - host.look.wall.scale)).toFixed(1));
-    host._roomLamps = null;
 }
 
 /** The lamps in a room, by where they stand on the map. */

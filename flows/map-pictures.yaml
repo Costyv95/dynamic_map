@@ -1,0 +1,25 @@
+apiVersion: flows/v1
+kind: Flow
+metadata:
+  name: map-pictures
+  project: dynamic_map
+  description: "After a house save (house_app/draw_flow.py), and nightly in case a signal was lost: draw the From above pictures of the floors that changed and give them to the house app."
+spec:
+  triggers:
+    - event: { name: house.saved }
+    - clock: { cron: "20 4 * * *", tz: Europe/Zurich }
+  # A save during a drawing waits: the next run draws only what is still old.
+  concurrency: { limit: 1, policy: queue }
+  steps:
+    - id: draw
+      uses: command
+      on: { labels: [workspace], prefer: [desk] }
+      deadline: 90m
+      with:
+        argv:
+          - bash
+          - -lc
+          - >-
+            D=$HOME/.local/share/dynamic_map-flows;
+            [ -d $D ] || git clone -q https://github.com/Costyv95/dynamic_map.git $D;
+            cd $D && git fetch -q origin && git reset -q --hard origin/main && exec render/run.sh

@@ -10,6 +10,7 @@ import { cardDelegates } from './card/CardDelegates.js';
 import { buildRoomPanelEl } from './card/RoomPanel.js';
 import { buildRoomAlerts } from './card/RoomAlerts.js';
 import { discoverFloors, floorLabel, loadData } from './card/FloorData.js';
+import { buildAbove, closeAbove, placeAbove, updateAbove } from './card/AboveLayer.js';
 import { applyAutoCrop } from './card/CardViewport.js';
 import { buildControls } from './card/chrome/Controls.js';
 import { buildFrame } from './card/chrome/Frame.js';
@@ -82,6 +83,7 @@ class CustomSvgMap extends HTMLElement {
             });
             this._sightObserver.observe(this);
         }
+        if (this.above && !this._above && this.svg) buildAbove(this);   // let go on detach
         // Re-attached (HA view switch): the loop was parked on detach (#1736).
         this.resumeAnimation();
     }
@@ -96,6 +98,7 @@ class CustomSvgMap extends HTMLElement {
         unwatchHidden(this);
         unwatchData(this);
         closeEditor(this);
+        closeAbove(this);
     }
 
     static getStubConfig() {
@@ -141,6 +144,7 @@ class CustomSvgMap extends HTMLElement {
 
         this.svg.appendChild(this.mapRoot);
         this.frame.stage.appendChild(this.svg);
+        buildAbove(this);
         // Clicking the background (not a room or a shortcut) exits room focus.
         this.svg.addEventListener('click', (e) => {
             if (this._cameraDragged) return;
@@ -193,6 +197,7 @@ class CustomSvgMap extends HTMLElement {
         if (!this.svg) return;
         this.svg.setAttribute('viewBox', `${this.vb.x} ${this.vb.y} ${this.vb.w} ${this.vb.h}`);
         sizeMarks(this);
+        placeAbove(this);
     }
 
     set hass(hass) {
@@ -218,6 +223,7 @@ class CustomSvgMap extends HTMLElement {
             this.updateRoomStyles();
             this._initialStylesRendered = true;
         }
+        updateAbove(this, hass);
         this.updateLiveFeatures(hass);
         watchHidden(this, hass);
         watchData(this, hass);

@@ -5,6 +5,7 @@
     GET  /api/house/files/NAME    one file
     POST /api/house/save          {files: {name: content | null}, base?: {name: sha256}, by}
                                   -> {revision, changed}; 409 {conflicts} when `base` moved on
+    POST /api/house/pictures/N    {files: {name: base64}}: what render/ drew of floor N
     GET  /, /app/FILE             the app's own page (frontend/page/, built)
     /me, /ha/...                  who is signed in, and Home Assistant for that page (ha_proxy.py)
     GET  /health
@@ -18,6 +19,7 @@ import os
 from aiohttp import web
 
 import storage
+from draw_flow import DrawFlow
 from ha_proxy import HomeAssistant
 from store import Conflict, Invalid, Store
 
@@ -27,6 +29,7 @@ MAX_BODY = 8 * 1024 * 1024
 STORE = web.AppKey("store", Store)
 TOKEN = web.AppKey("token", str)
 CHANGED = web.AppKey("changed", asyncio.Condition)
+ON_SAVE = web.AppKey("on_save", object)
 log = logging.getLogger("house")
 
 
@@ -73,8 +76,25 @@ async def save(request):
         files, base, by = body["files"], body.get("base"), str(body.get("by") or "unknown")[:80]
     except (ValueError, KeyError, TypeError, AttributeError):
         return web.json_response({"error": "expected {files, base?, by}"}, status=400)
+    answer = await store_and_tell(app, by, app[STORE].save, files, by, base)
+    if answer.status == 200 and app[ON_SAVE]:
+        app[ON_SAVE](app[STORE].revision)
+    return answer
+
+
+async def pictures(request):
     try:
-        changed = await asyncio.to_thread(app[STORE].save, files, by, base)
+        files = (await request.json())["files"]
+    except (ValueError, KeyError, TypeError):
+        return web.json_response({"error": "expected {files}"}, status=400)
+    store = request.app[STORE]
+    return await store_and_tell(request.app, "render", store.save_pictures, int(request.match_info["floor"]), files, "render")
+
+
+async def store_and_tell(app, by, write, *args):
+    """Run one write of the store and wake everyone who waits for a newer house."""
+    try:
+        changed = await asyncio.to_thread(write, *args)
     except Invalid as err:
         return web.json_response({"error": str(err)}, status=400)
     except Conflict as err:
@@ -100,16 +120,19 @@ async def health(request):
     return web.json_response({"ok": True, "revision": request.app[STORE].revision})
 
 
-def make_app(root, token, home_assistant=None):
+def make_app(root, token, home_assistant=None, on_save=None):
     if len(token) < 24:
         raise SystemExit("HOUSE_TOKEN is missing or too short")
     app = web.Application(middlewares=[signed_in], client_max_size=MAX_BODY)
-    app[STORE], app[TOKEN], app[CHANGED] = Store(root), token, asyncio.Condition()
+    app[STORE], app[TOKEN], app[CHANGED], app[ON_SAVE] = Store(root), token, asyncio.Condition(), on_save
     app.add_routes([web.get("/health", health), web.get("/", page), web.get("/app/{name}", page),
                     web.get("/api/house", house),
-                    web.get("/api/house/files/{name:.+}", file), web.post("/api/house/save", save)])
+                    web.get("/api/house/files/{name:.+}", file), web.post("/api/house/save", save),
+                    web.post(r"/api/house/pictures/{floor:\d+}", pictures)])
     if home_assistant:
         home_assistant.add_to(app)
+    if on_save:
+        on_save.add_to(app)
     return app
 
 
@@ -117,5 +140,6 @@ if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
     env = os.environ
     home_assistant = HomeAssistant(env["HA_URL"], env["HA_TOKEN"], env["GATE_URL"], env["PAGE_ORIGIN"])
-    web.run_app(make_app(env.get("HOUSE_DATA", "/data"), env.get("HOUSE_TOKEN", ""), home_assistant),
+    draw = DrawFlow(env["FLOWS_SIGNAL_URL"], env["FLOWS_TOKEN"]) if env.get("FLOWS_TOKEN") else None
+    web.run_app(make_app(env.get("HOUSE_DATA", "/data"), env.get("HOUSE_TOKEN", ""), home_assistant, draw),
                 port=int(os.environ.get("PORT", "8160")), access_log=None)
