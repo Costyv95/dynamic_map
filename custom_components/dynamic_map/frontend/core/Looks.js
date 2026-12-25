@@ -10,8 +10,11 @@
  *   furniture   greys of the furniture (shared/Furniture.js)
  *   marks       devices are line icons of one size on screen (ShortcutMark.js),
  *               rooms are flat and lit by the lamps in them
+ *   above       the floor's lit picture lies under all this (card/AboveLayer.js)
+ *   instead     the look shown while the floor or the screen cannot have this one
  */
 import { styleLook } from './DrawnMap.js';
+import { canDrawAbove } from './AboveCanvas.js';
 import { readColorToken, readFloorTone } from '../shared/Theme.js';
 
 export const LOOKS = [
@@ -20,6 +23,10 @@ export const LOOKS = [
         id: 'drawing', label: 'Drawing', marks: true, floor: '#ffffff',
         wall: { scale: 0.62, color: '#000000' },
         furniture: { fill: '#ffffff', line: '#868686', soft: '#ebebeb' }
+    },
+    {
+        id: 'above', label: 'From above', marks: true, above: true, instead: 'drawing',
+        wall: { scale: 1 }, furniture: { fill: 'var(--dm-wall-window)', line: 'var(--dm-wall)' }
     }
 ];
 
@@ -33,6 +40,20 @@ function remembered() {
 
 export function currentLook(host) {
     return byId(host._lookId) || remembered() || byId(host.config && host.config.look) || LOOKS[0];
+}
+
+const FAINT_GLOW = 0.3;   // a theme that prints a lamp fainter than this has no light to show
+
+/** Whether this screen and its theme can show lit pictures. */
+export function canShowAbove(host) {
+    const glow = host instanceof Element ? parseFloat(getComputedStyle(host).getPropertyValue('--dm-glow-opacity')) : 1;
+    return !host._aboveFailed && canDrawAbove() && !(glow < FAINT_GLOW);
+}
+
+/** The look a floor is drawn in: the one picked, or its stand-in while the floor has no pictures (`above`). */
+export function lookFor(host, above) {
+    const look = currentLook(host);
+    return look.above && !above ? byId(look.instead) : look;
 }
 
 export function chooseLook(host, id) {

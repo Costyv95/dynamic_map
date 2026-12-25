@@ -28,4 +28,15 @@ export const LOOK_STYLES = `
     .dm-mark.dm-fault path { stroke: var(--dm-paper); }
     .dm-mark.dm-gone { opacity: 0.45; }
     .dm-mark.dm-gone .dm-mark-gone { display: inline; }
+
+    /* From above: the lit picture under the map's walls, windows, marks and names. */
+    .dm-above { --dm-paper: #ffffff; --dm-ink: #20272b; --dm-wall: #3b4247; --dm-wall-window: #dfe6ea; }
+    .dm-above.dm-night { --dm-paper: #161b20; --dm-ink: #f1efea; --dm-wall: #06080a; --dm-wall-window: #1c262f; }
+    .dm-above-picture { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; pointer-events: none; opacity: 0; transition: opacity 0.25s var(--dm-ease); }
+    .dm-above-picture.dm-ready { opacity: 1; }
+    .dm-above .dm-stage > svg { position: relative; }
+    .dm-above .dm-room-plate, .dm-above .dm-furniture:not([data-kind="window"]) { display: none; }
+    .dm-above .dm-walls path { stroke: var(--dm-wall); }
+    .dm-above .room-label { fill: var(--dm-ink); stroke: var(--dm-paper); }
+    .dm-above .room-polygon.dm-lit { fill: transparent; stroke: none; }
 `;

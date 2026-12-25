@@ -18,6 +18,10 @@ import threading
 ALLOWED_SAVE_RE = re.compile(r"^(?:(?:rooms|shortcuts|config)_floor\d+\.json|outside\.json|quick_actions\.json)$")
 FLOOR_NUM_RE = re.compile(r"^(?:rooms|shortcuts|config|bg)_floor(\d+)\.(?:json|png)$")
 
+# What render/ draws from a floor (frontend/shared/Above.js). The `_lights.json` that describes the
+# other two sorts last, so a copy made in name order is never announced before it is complete.
+PICTURE_RE = re.compile(r"^above_floor(\d+)_(?:color\.webp|light\.webp|lights\.json)$")
+
 ICON_EXTENSIONS = (".png", ".jpg", ".jpeg", ".svg", ".webp")
 ICON_RE = re.compile(r"^icons/[A-Za-z0-9_-][A-Za-z0-9._-]*$")
 
@@ -37,9 +41,16 @@ def is_icon_name(filename):
     return bool(ICON_RE.match(filename or "")) and filename.lower().endswith(ICON_EXTENSIONS)
 
 
+def picture_floor(filename):
+    """The number of the floor a drawn picture belongs to, or None for any other file."""
+    match = PICTURE_RE.match(filename or "")
+    return int(match.group(1)) if match else None
+
+
 def is_data_file(filename):
-    """Return True for every file that is part of the house: what the editor saves, floor pictures, icons."""
-    return is_allowed_data_filename(filename) or bool(FLOOR_NUM_RE.match(filename or "")) or is_icon_name(filename)
+    """Return True for every file that is part of the house: what the editor saves, floor pictures, icons, drawn pictures."""
+    return (is_allowed_data_filename(filename) or bool(FLOOR_NUM_RE.match(filename or "")) or is_icon_name(filename)
+            or picture_floor(filename) is not None)
 
 
 def list_data_files(data_dir):

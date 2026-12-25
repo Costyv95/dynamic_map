@@ -3,8 +3,11 @@
 `files/` holds the current floors, lists and icons under the names dynamic_map
 gives them (storage.py, shared with the Home Assistant integration). A save
 writes all its files or none, adds one line to `history.jsonl` and keeps each
-new version under `history/<revision>/`. The last KEEP revisions stay.
+new version under `history/<revision>/`. The last KEEP revisions stay. Pictures
+drawn from a floor (render/) are kept in one version: they can be drawn again.
 """
+import base64
+import binascii
 import hashlib
 import json
 import os
@@ -44,6 +47,21 @@ def encode(name, content) -> bytes:
     if not storage.validate_save_content(name, content):
         raise Invalid(f"{name} has the wrong shape")
     return storage.json_bytes(content)
+
+
+def picture(name, floor, text) -> bytes:
+    """The bytes of one drawn picture of `floor`, sent as base64, or Invalid."""
+    if storage.picture_floor(name) != floor:
+        raise Invalid(f"{name} is not a picture of floor {floor}")
+    try:
+        data = base64.b64decode(text, validate=True)
+        if name.endswith(".json"):
+            json.loads(data)
+        elif data[:4] != b"RIFF" or data[8:12] != b"WEBP":
+            raise ValueError("not a WebP picture")
+    except (TypeError, ValueError, binascii.Error) as err:
+        raise Invalid(f"{name}: {err}") from err
+    return data
 
 
 class Store:
@@ -92,6 +110,15 @@ class Store:
                 new[name] = None
             else:
                 new[name] = encode(name, content)
+        return self._write(new, by, base)
+
+    def save_pictures(self, floor, files, by):
+        """Write the pictures drawn of one floor ({name: base64}); returns the names that changed."""
+        if not isinstance(files, dict) or not files:
+            raise Invalid("a save needs files")
+        return self._write({name: picture(name, floor, text) for name, text in files.items()}, by)
+
+    def _write(self, new, by, base=None):
         with self._lock:
             moved = sorted(n for n, seen in (base or {}).items() if self.shas.get(n) != seen)
             if moved:
@@ -105,7 +132,7 @@ class Store:
         revision = self.revision + 1
         kept = os.path.join(self.history_dir, str(revision))
         for name, data in changed.items():
-            if data is not None:   # the version kept first: a full disk then changes nothing current
+            if data is not None and storage.picture_floor(name) is None:   # the version kept first: a full disk then changes nothing current
                 storage.write_bytes_atomic(os.path.join(kept, name), data)
         for name, data in changed.items():
             if data is None:

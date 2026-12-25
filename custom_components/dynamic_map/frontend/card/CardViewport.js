@@ -44,6 +44,7 @@ export function applyAutoCrop(host) {
     host.vb = { ...vp.vb };
     host.defaultVb = { ...vp.vb };
     host._pxWidth = rect.width;
+    host._pxHeight = rect.height;
     host.updateViewBox();
     placeRoomNames(host);
     // Shortcut layouts resolve per-orientation props at render time:

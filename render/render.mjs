@@ -1,0 +1,52 @@
+/**
+ * Draws the From above pictures of every floor that has none of itself as it is now.
+ *
+ *   node render.mjs --house URL     the house app's floors, published there (HOUSE_TOKEN in the environment)
+ *   node render.mjs --dir IN OUT    floors from files in IN, pictures into OUT (to look at a change)
+ *   --floor N                       only that floor        --again   also what is drawn already
+ *
+ * The last line is one JSON object: what was drawn, what was up to date.
+ */
+import { createHash } from 'node:crypto';
+import { globSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
+import { aboveFiles, aboveKey } from '../custom_components/dynamic_map/frontend/shared/Above.js';
+import { withPage } from './browser.mjs';
+import { folderHouse, houseApp } from './house.mjs';
+
+const FLOOR_LIMIT_MS = 20 * 60 * 1000;
+
+/** The drawing code itself: changed code draws every floor again. */
+function drawnBy() {
+    const here = fileURLToPath(new URL('.', import.meta.url)), hash = createHash('sha256');
+    for (const f of globSync(['*.js', 'model/**/*.js'], { cwd: here }).sort()) hash.update(f).update(readFileSync(here + f));
+    return hash.digest('hex').slice(0, 12);
+}
+
+const { values: options, positionals } = parseArgs({
+    allowPositionals: true,
+    options: { house: { type: 'string' }, dir: { type: 'boolean' }, floor: { type: 'string' }, again: { type: 'boolean' } }
+});
+if (!options.house === !options.dir) throw new Error('usage: render.mjs --house URL | --dir IN OUT');
+const house = options.house ? houseApp(options.house, process.env.HOUSE_TOKEN) : folderHouse(...positionals);
+const made_by = drawnBy(), done = [], kept = [], todo = [];
+
+for (const floor of await house.floors()) {
+    if (options.floor && String(floor) !== options.floor) continue;
+    const files = Object.fromEntries(await Promise.all(['config', 'rooms', 'shortcuts'].map(async k => [k, await house.readJson(`${k}_floor${floor}.json`)])));
+    if (!files.config?.canvas || !files.rooms?.length) continue;   // a floor from before canvases has a picture of its own
+    const about = await house.readJson(aboveFiles(floor).about), key = aboveKey(files);
+    if (!options.again && about && about.key === key && about.made_by === made_by) kept.push(floor);
+    else todo.push({ floor, files, key });
+}
+for (const { floor, files, key } of todo) {
+    const start = Date.now(), names = aboveFiles(floor);
+    const drawing = withPage(page => page.evaluate(f => window.renderFloor(f), files), m => /^(page error|\w+ \d+ s$)/.test(m) && console.error(`floor ${floor}: ${m}`));
+    const late = new Promise((_, no) => setTimeout(() => no(new Error(`floor ${floor} took over ${FLOOR_LIMIT_MS / 60000} minutes`)), FLOOR_LIMIT_MS).unref());
+    const { about, color, light } = await Promise.race([drawing, late]);
+    await house.publish(floor, { [names.about]: Buffer.from(JSON.stringify({ key, made_by, ...about })), [names.color]: Buffer.from(color, 'base64'), [names.light]: Buffer.from(light, 'base64') });
+    done.push({ floor, seconds: Math.round((Date.now() - start) / 1000) });
+}
+console.log(JSON.stringify({ drawn: done, up_to_date: kept }));
+process.exit(0);
