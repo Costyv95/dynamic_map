@@ -20,7 +20,7 @@ spec:
           - bash
           - -lc
           - >-
-            [[ "$1" =~ ^[0-9-]+\.zip$ ]] || exit 77;
+            [[ "$1" =~ ^[0-9-]+(phone-[0-9a-f]+)?\.zip$ ]] || exit 77;
             D=$HOME/.local/share/house-scans; mkdir -p -m 700 $D &&
             rsync -t --partial -e "ssh -F $HOME/.ssh/config -o BatchMode=yes" "root@192.168.1.202:/opt/data/house-scans/$1" $D/
           - fetch

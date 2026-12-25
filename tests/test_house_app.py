@@ -92,7 +92,9 @@ class World:
                            "icons/lamp.svg": "<svg></svg>"})
 
     async def start_app(self, port=0):
-        self.runner = web.AppRunner(self.mods.app.make_app(self.house, TOKEN, models_token=MODELS_TOKEN), shutdown_timeout=0.1)
+        passes = importlib.import_module("scan_pass").ScanPasses(TOKEN, "https://house.home.lan")
+        scans = importlib.import_module("scans").Scans(self.house, None, None, passes)
+        self.runner = web.AppRunner(self.mods.app.make_app(self.house, TOKEN, models_token=MODELS_TOKEN, scans=scans), shutdown_timeout=0.1)
         await self.runner.setup()
         site = web.TCPSite(self.runner, "127.0.0.1", port)
         await site.start()
@@ -303,4 +305,26 @@ def test_the_page_is_open_and_the_house_behind_it_is_not(mods, tmp_path, monkeyp
         assert (await get("/app/..%2fsecret.txt"))[0] == 404
         for path in ("/api/house", f"/api/house/files/{ROOMS}", "/api/nothing"):
             assert (await get(path))[0] == 401
+    run(mods, tmp_path, scenario)
+
+
+def test_only_who_may_edit_the_house_gets_a_pass_to_send_a_recording(mods, tmp_path):
+    async def scenario(w):
+        async def user(uid):
+            return types.SimpleNamespace(name=uid, is_admin=False)
+        registered = {}
+        w.hass.auth = types.SimpleNamespace(async_get_user=user)
+        w.hass.services = types.SimpleNamespace(async_register=lambda domain, name, fn, *_, **__: registered.update({name: fn}))
+        w.hass.data["dynamic_map"]["house"] = w.link
+        mods.service.async_setup(w.hass, ["portal"])
+        ask = lambda uid: registered["scan_pass"](types.SimpleNamespace(
+            service="scan_pass", data={"floor": 2, "by": "Costi"}, context=types.SimpleNamespace(user_id=uid)))
+        with pytest.raises(mods.service.Unauthorized):
+            await ask("guest")
+        answer = await ask("portal")
+        said = importlib.import_module("scan_pass").ScanPasses(TOKEN, "").read(answer["pass"], answer["url"].rsplit("/", 1)[1])
+        assert (said["by"], said["floor"], said["until"]) == ("Costi (portal)", 2, answer["until"])
+        await w.runner.cleanup()
+        with pytest.raises(mods.service.ServiceValidationError, match="not answering"):
+            await ask("portal")
     run(mods, tmp_path, scenario)

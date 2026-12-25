@@ -1,4 +1,4 @@
-"""The editor's two services (#7665).
+"""The editor's services (#7665).
 
 dynamic_map.save: the one way an editor saves the house.
 
@@ -9,6 +9,8 @@ overwrite each other. An admin may call it, or a user id listed in
 
 dynamic_map.list_entities: what the editor offers to pick from, for a host whose
 page is shown only some entities (Portal). Names and areas, no states; same callers.
+
+dynamic_map.scan_pass: lets a phone send one recording of the house (#7842); same callers.
 """
 from __future__ import annotations
 
@@ -30,6 +32,12 @@ SCHEMA = vol.Schema({
     vol.Required("files"): dict,            # {name: content, or None to delete}
     vol.Required("base"): dict,             # {name: sha256 as read, or None when there was no file}
     vol.Optional("by"): cv.string,          # who, when the caller speaks for a person
+})
+
+
+SCAN_PASS = vol.Schema({
+    vol.Required("floor"): vol.All(vol.Coerce(int), vol.Range(min=0, max=20)),
+    vol.Optional("by"): cv.string,
 })
 
 
@@ -61,6 +69,11 @@ async def check_writer(hass: HomeAssistant, call: ServiceCall, writers) -> str:
     return user.name or uid
 
 
+def named(call: ServiceCall, user: str) -> str:
+    """Who asks: the person the caller speaks for, and the caller."""
+    return f"{call.data['by']} ({user})" if "by" in call.data else user
+
+
 def async_setup(hass: HomeAssistant, writers) -> None:
     writers = frozenset(writers or ())
 
@@ -72,7 +85,7 @@ def async_setup(hass: HomeAssistant, writers) -> None:
                 raise ServiceValidationError(f"Say which version of {name} this edit is based on")
             if not storage.is_data_file(name) or (content is not None and not storage.validate_save_content(name, content)):
                 raise ServiceValidationError(f"{name} is not a house file, or its content has the wrong shape")
-        by = f"{call.data['by']} ({user})" if "by" in call.data else user
+        by = named(call, user)
         try:
             return {"files": await hass.data[DOMAIN]["house"].async_save(files, by=by, base=base)}
         except HouseError as err:
@@ -85,3 +98,12 @@ def async_setup(hass: HomeAssistant, writers) -> None:
         return entity_list(hass)
 
     hass.services.async_register(DOMAIN, "list_entities", list_entities, vol.Schema({}), supports_response=SupportsResponse.ONLY)
+
+    async def scan_pass(call: ServiceCall):
+        user = await check_writer(hass, call, writers)
+        try:
+            return await hass.data[DOMAIN]["house"].async_scan_pass(call.data["floor"], named(call, user))
+        except HouseError as err:
+            raise ServiceValidationError(str(err)) from err
+
+    hass.services.async_register(DOMAIN, "scan_pass", scan_pass, SCAN_PASS, supports_response=SupportsResponse.ONLY)
