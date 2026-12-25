@@ -108,21 +108,7 @@ Everything lives in `<config>/dynamic_map_data/`:
 ### Reading and changing the things in the house (services)
 
 `dynamic_map.list_objects`, `change_objects`, `object_history` and `undo_object_change` work in metres and
-by room, kind or name, and log who did what (`docs/house_app.md`). Use these for new work; the four
-below change a badge's stored record as it is.
-
-### Editing one shortcut (services)
-
-For agents and scripts that should change one object, not save the whole file (#4873):
-
-| Service | Data | Reply |
-|---|---|---|
-| `dynamic_map.list_shortcuts` | `floor` | `{floor, shortcuts: [{id, name, type, entity_id?, parent?, description?}]}` |
-| `dynamic_map.get_shortcut` | `floor`, `id` | `{shortcut}`: the whole stored object |
-| `dynamic_map.save_shortcut` | `floor`, `shortcut` | `{shortcut, created}` |
-| `dynamic_map.delete_shortcut` | `floor`, `id` | `{deleted}`: pass it back to save to undo |
-
-`save_shortcut` adds the object when its `id` is missing or unknown (it then needs `name`, `type` and `position`, given as `[x, y]` in map % for both layouts or as `{horizontal, vertical}`; `scaleX`/`scaleY` default to 1). Otherwise it changes only the keys given: `config` merges one level deep, `null` removes a key, and `_` runtime keys are dropped. A new `entity_id` must exist and a `parent` must be a room on that floor. Open cards reload through the `dynamic_map/data/subscribe` feed. An editor open on the older version follows, or refuses to save over it.
+by room, kind or name, and log who did what (`docs/house_app.md`).
 
 ### Where the files are kept
 
@@ -130,7 +116,7 @@ Without further configuration, in `/config/dynamic_map_data`. With `house_url` a
 
 ## Security model
 
-All `/api/dynamic_map/*` endpoints require Home Assistant authentication. The editor saves with the service `dynamic_map.save`, and a host that shows its page only some entities gets the list to pick from (names and areas, no states) from `dynamic_map.list_entities`. Both are open to **admins** and to the user ids listed in `dynamic_map: house_writers:` (the house app's and Portal's, which check the person first). `save` only accepts the known file names — it cannot write arbitrary files — and refuses a save based on a version that is no longer current. `save_shortcut` and `delete_shortcut` are open to admins and to the user ids listed in `dynamic_map: shortcut_writers:` (for a non-admin agent such as Niffty Core); a call without a user is refused.
+All `/api/dynamic_map/*` endpoints require Home Assistant authentication. The editor saves with the service `dynamic_map.save`, and a host that shows its page only some entities gets the list to pick from (names and areas, no states) from `dynamic_map.list_entities`. Both are open to **admins** and to the user ids listed in `dynamic_map: house_writers:` (the house app's and Portal's, which check the person first). `save` only accepts the known file names — it cannot write arbitrary files — and refuses a save based on a version that is no longer current. `change_objects` and `undo_object_change` are open to admins and to the user ids listed in `dynamic_map: shortcut_writers:` (for a non-admin agent such as Niffty Core); a call without a user is refused.
 
 ## Development
 

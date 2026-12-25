@@ -126,35 +126,12 @@ run_vacuum_schedule:
       required: true
       selector:
         text:
-list_shortcuts:
-  name: List map shortcuts
-  description: One short line per object on a floor (id, name, type, entity, room, description).
-  fields:
-    floor:
-      name: Floor
-      required: true
-      selector:
-        number: {min: 0, max: 20}
-get_shortcut:
-  name: Get a map shortcut
-  description: The whole stored object, as the editor saves it.
-  fields:
-    floor:
-      name: Floor
-      required: true
-      selector:
-        number: {min: 0, max: 20}
-    id:
-      name: Id
-      required: true
-      selector:
-        text:
 save:
   name: Save house files
   description: >-
     What the map editor saves with. Writes all the files given, or none when someone else saved one
     of them since the version in base. Replies with each file's new version. Admins and the users in
-    house_writers only. To change one object, use save_shortcut.
+    house_writers only. To change one object, use change_objects.
   fields:
     files:
       name: Files
@@ -195,38 +172,6 @@ scan_pass:
       description: The person the caller asks for.
       selector:
         text:
-save_shortcut:
-  name: Save a map shortcut
-  description: >-
-    Add an object to a floor, or change one by its id (only the keys given change;
-    config merges one level; null removes a key). A new one needs name, type and
-    position ([x, y] in map %). Admins and the users in shortcut_writers only.
-  fields:
-    floor:
-      name: Floor
-      required: true
-      selector:
-        number: {min: 0, max: 20}
-    shortcut:
-      name: Shortcut
-      required: true
-      example: '{"name": "Reading lamp", "type": "light", "entity_id": "light.reading", "position": [40, 55]}'
-      selector:
-        object:
-delete_shortcut:
-  name: Delete a map shortcut
-  description: Remove one object from a floor; the reply carries it, so it can be saved back. Admins and the users in shortcut_writers only.
-  fields:
-    floor:
-      name: Floor
-      required: true
-      selector:
-        number: {min: 0, max: 20}
-    id:
-      name: Id
-      required: true
-      selector:
-        text:
 list_objects:
   name: List the things in the house
   description: Furniture, doors, lamps and devices with their room, place and size in metres and the entities that belong to them. Conditions are combined; none lists everything.
@@ -260,11 +205,14 @@ list_objects:
         text:
 change_objects:
   name: Change the things in the house
-  description: Add, move, turn, resize, rename, replace, link, unlink, attach, copy, confirm or remove objects. All changes are saved together, or none.
+  description: >-
+    Add, move, turn, resize, rename, replace, link, unlink, attach, copy, confirm or remove objects. All changes are saved
+    together, or none. Places can be said in words: place: {near: sofa, side: left}, {on: desk}, {between: [a, b]} or
+    {room: Office, spot: wall}. Replies with each object as it is now and what stands beside it.
   fields:
     changes:
       name: Changes
-      description: "A list of operations (object_ops.py), for example [{do: move, id: obj_1, by: [0.5, 0]}, {do: turn, room: Living Room, by: 180}]. Metres and degrees."
+      description: "A list of operations (object_ops.py), for example [{do: add, kind: floor_lamp, place: {near: sofa, room: Living room}}, {do: move, id: obj_1, by: [0.5, 0]}, {do: turn, room: Living Room, by: 180}]. Metres and degrees."
       required: true
       selector:
         object:
@@ -278,6 +226,12 @@ change_objects:
       description: The person or agent this is done for.
       selector:
         text:
+    own_only:
+      name: Only what agents added
+      description: Refuse to change anything a person placed, kept or changed.
+      default: false
+      selector:
+        boolean:
 object_history:
   name: What happened to the things in the house
   description: Who changed what and when, the newest first.

@@ -4,6 +4,7 @@ import { OVERLAY_STYLES } from './OverlayStyles.js';
 import { TOUCH_STYLES } from './TouchStyles.js';
 import { SEARCH_STYLES } from './SearchStyles.js';
 import { CALIBRATE_STYLES } from './CalibrateStyles.js';
+import { UNCONFIRMED_STYLES } from './UnconfirmedStyles.js';
 import { LOOK_STYLES } from './LookStyles.js';
 import { CHROME_STYLES } from './chrome/ChromeStyles.js';
 import { MODE_STYLES } from './modes/ModeStyles.js';
@@ -105,4 +106,4 @@ export const CARD_STYLES = `
         .dm-search-row:hover { background: var(--dm-hover); }
         .dm-room-alert:hover circle { stroke-width: 3; }
     }
-` + CHROME_STYLES + MODE_STYLES + ROOM_PANEL_STYLES + SEARCH_STYLES + CALIBRATE_STYLES + OVERLAY_STYLES + LOOK_STYLES + TOUCH_STYLES;
+` + CHROME_STYLES + MODE_STYLES + ROOM_PANEL_STYLES + SEARCH_STYLES + CALIBRATE_STYLES + UNCONFIRMED_STYLES + OVERLAY_STYLES + LOOK_STYLES + TOUCH_STYLES;

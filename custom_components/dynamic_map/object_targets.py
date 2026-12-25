@@ -36,15 +36,28 @@ class Targets:
                 return f
         raise ObjectError(f"No floor {number} (floors: {[f.number for f in self.floors]})")
 
-    def one(self, oid):
-        for f in self.floors:
-            if obj := f.find(oid):
-                return f, obj
-        raise ObjectError(f"No object {oid!r}")
+    def one(self, wanted, room=None):
+        """(floor, object) for an id, or for a name or kind only one object has; `room` says where to look."""
+        inside = room_named(self.floors, room)[1]["id"] if room else None
+        here = [(f, o) for f in self.floors for o in f.items if inside is None or (f.room_of(o) or {}).get("id") == inside]
+        said = str(wanted).strip().casefold()
+        named = lambda f, o: str(o.get("name") or "").strip().casefold()
+        kind = lambda f, o: (f.kind(o), f.kinds.get(f.kind(o), {}).get("label", "").casefold())
+        for same in (lambda f, o: o["id"] == wanted, lambda f, o: named(f, o) == said, lambda f, o: said in kind(f, o), lambda f, o: said in named(f, o)):
+            found = [(f, o) for f, o in here if same(f, o)] if said else []
+            if len(found) == 1:
+                return found[0]
+            if found:
+                each = ", ".join(f"{o.get('name') or f.kind(o)} in {(f.room_of(o) or {}).get('name') or f.name} ({o['id']})" for f, o in found[:8])
+                raise ObjectError(f"Several objects are {wanted!r}: {each}. Say which one by its id")
+        raise ObjectError(f"No object {wanted!r}{f' in {room}' if room else ''}")
 
     def chosen(self, op):
         """(floor, objects) the operation names, all on one floor."""
         given = [k for k in TARGETS if op.get(k) is not None]
+        within = op["room"] if len(given) == 2 and given[0] in ("id", "ids") and given[1] == "room" else None
+        if within:   # the room only says where to look for the names
+            given.pop()
         if len(given) != 1:
             raise ObjectError("Say what to change with one of id, ids, room or floor")
         if given[0] == "floor":
@@ -57,7 +70,7 @@ class Targets:
             ids = [op["id"]] if given[0] == "id" else op["ids"]
             if not isinstance(ids, list) or not ids:
                 raise ObjectError("ids must be a list of object ids")
-            found = [self.one(oid) for oid in dict.fromkeys(ids)]
+            found = [self.one(oid, within) for oid in dict.fromkeys(ids)]
             f, objs = found[0][0], [o for _, o in found]
             if any(g is not f for g, _ in found):
                 raise ObjectError("These objects are on different floors: change them one floor at a time")

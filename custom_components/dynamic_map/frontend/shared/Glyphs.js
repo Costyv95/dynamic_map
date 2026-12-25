@@ -15,12 +15,13 @@ export const GLYPHS = {
     power: { d: 'M12 4v7M7.5 7a7 7 0 1 0 9 0' }
 };
 
+const LAMPS = /_(lamp|light|light_strip|string_lights|outdoor_lantern)$/;   // a lamp nobody linked yet, by its kind
 const BY_DOMAIN = { light: 'bulb', vacuum: 'robot', media_player: 'tv', climate: 'air', fan: 'air', valve: 'water' };
 
 /** { id, d, lamp } for a device's picture path and entity id. */
 export function glyphFor(picture, entityId, isLamp = false) {
     const file = String(picture || '').split('/').pop().toLowerCase();
     const byPicture = Object.keys(GLYPHS).find(k => GLYPHS[k].match && GLYPHS[k].match.test(file));
-    const id = byPicture || (isLamp ? 'bulb' : BY_DOMAIN[String(entityId || '').split('.')[0]] || 'power');
+    const id = byPicture || (isLamp || (!entityId && LAMPS.test(file)) ? 'bulb' : BY_DOMAIN[String(entityId || '').split('.')[0]] || 'power');
     return { id, d: GLYPHS[id].d, lamp: isLamp || !!GLYPHS[id].lamp };
 }

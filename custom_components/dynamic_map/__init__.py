@@ -17,7 +17,6 @@ from . import data_feed, house_service, roborock_maps, storage
 from .house_link import HouseLink
 from .object_services import ObjectServices
 from .position import PositionManager
-from .shortcut_services import ShortcutServices
 from .vacuum_schedules import VacuumScheduler
 from .const import (
     CONF_ANTHROPIC_API_KEY,
@@ -82,9 +81,8 @@ async def async_setup(hass: HomeAssistant, config: dict):
 
     house = hass.data[DOMAIN]["house"] = HouseLink(hass, conf.get(CONF_HOUSE_URL), conf.get(CONF_HOUSE_TOKEN))
 
-    # Open cards reload when a data file changes; shortcuts can be edited one at a time.
+    # Open cards reload when a data file changes; agents change one object at a time.
     data_feed.async_setup(hass)
-    ShortcutServices(hass, conf.get(CONF_SHORTCUT_WRITERS)).async_start()
     ObjectServices(hass, conf.get(CONF_SHORTCUT_WRITERS)).async_start()
     house_service.async_setup(hass, conf.get(CONF_HOUSE_WRITERS))
 
