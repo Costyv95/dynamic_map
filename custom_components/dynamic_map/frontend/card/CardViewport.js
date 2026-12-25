@@ -2,6 +2,7 @@ import { computeViewport } from '../core/Viewport.js';
 import { applyViewport } from '../core/MapScene.js';
 import { hideRoomPanel } from './RoomPanel.js';
 import { updateRoomAlerts } from './RoomAlerts.js';
+import { updateUnconfirmed } from './Unconfirmed.js';
 import { orientPresence } from './PresenceLayer.js';
 import { placeRoomNames } from '../core/DrawnMap.js';
 import { stageRect } from './chrome/Frame.js';
@@ -55,5 +56,7 @@ export function applyAutoCrop(host) {
         host.applyShortcutTransforms(vp.scaleX, vp.scaleY);
     }
     host._lastAppliedMode = host.activeMode;
-    if (host._hass) updateRoomAlerts(host, host._hass);   // badge size follows the on-screen scale
+    if (!host._hass) return;
+    updateRoomAlerts(host, host._hass);   // badge size follows the on-screen scale
+    updateUnconfirmed(host);
 }

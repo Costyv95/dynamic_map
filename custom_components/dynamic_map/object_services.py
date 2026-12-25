@@ -26,12 +26,15 @@ from .house_link import HouseConflict, HouseError
 from .house_service import check_writer
 from .object_ops import Change
 from .objects import Floor, ObjectError, load_kinds, search
+from .placing import beside
 
 _LOGGER = logging.getLogger(__name__)
+NEIGHBOURS_FOR = 12   # a list of up to this many objects also says what stands beside each
 
 LIST = vol.Schema({vol.Optional("floor"): vol.Coerce(int), **{vol.Optional(k): cv.string for k in ("room", "kind", "name", "entity_id", "id")}})
 CHANGE = vol.Schema({vol.Required("changes"): vol.All(cv.ensure_list, [dict], vol.Length(min=1, max=200)),
-                     vol.Optional("how", default="agent"): vol.In(["agent", "scan", "hand"]), vol.Optional("by"): cv.string})
+                     vol.Optional("how", default="agent"): vol.In(["agent", "scan", "hand"]), vol.Optional("by"): cv.string,
+                     vol.Optional("own_only", default=False): cv.boolean})
 HISTORY = vol.Schema({vol.Optional("id"): cv.string, vol.Optional("limit", default=20): vol.All(vol.Coerce(int), vol.Range(min=1, max=500))})
 UNDO = vol.Schema({vol.Required("revision"): vol.Coerce(int), vol.Optional("id"): cv.string, vol.Optional("by"): cv.string})
 
@@ -51,6 +54,15 @@ def read_floors(data_dir, kinds):
         items, base[f"shortcuts_floor{n}.json"] = read(f"shortcuts_floor{n}.json")
         floors.append(Floor(n, items or [], read(f"rooms_floor{n}.json")[0], read(f"config_floor{n}.json")[0], kinds))
     return floors, base
+
+
+def with_neighbours(floors, described, ids):
+    """`described` with what stands next to each of `ids`, so that places can be told in words."""
+    on = {f.number: f for f in floors}
+    for d in described:
+        if d["id"] in ids:
+            d["beside"] = beside(on[d["floor"]], on[d["floor"]].find(d["id"]))
+    return described
 
 
 class ObjectServices:
@@ -87,6 +99,8 @@ class ObjectServices:
             found = search(floors, oid=call.data.get("id"), **asked)
         except ObjectError as err:
             raise ServiceValidationError(str(err)) from err
+        if len(found) <= NEIGHBOURS_FOR:
+            with_neighbours(floors, found, [d["id"] for d in found])
         return {"objects": found, "floors": [{"floor": f.number, "name": f.name, "size": [round(f.width, 1), round(f.height, 1)],
                                               "rooms": [r.get("name") for r in f.rooms]} for f in floors]}
 
@@ -95,7 +109,7 @@ class ObjectServices:
         for last in (False, True):   # once more on the fresh files when somebody saved in between
             floors, base = await self._floors()
             was = {f.number: json.dumps(f.items) for f in floors}
-            change = Change(floors, how, lambda eid: self.hass.states.get(eid) is not None)
+            change = Change(floors, how, lambda eid: self.hass.states.get(eid) is not None, call.data.get("own_only", False))
             files = {}
             try:
                 for op in call.data["changes"]:
@@ -110,7 +124,7 @@ class ObjectServices:
             except (ObjectError, HouseError) as err:
                 raise ServiceValidationError(str(err)) from err
         _LOGGER.info("%s changed %s", by, ", ".join(change.touched) if files else "nothing")
-        left = {d["id"]: d for d in search(floors)}
+        left = {d["id"]: d for d in with_neighbours(floors, search(floors), change.touched)}
         return {"objects": [left[i] for i in change.touched if i in left], "removed": [i for i in change.touched if i not in left],
                 "revision": self.house.revision}
 

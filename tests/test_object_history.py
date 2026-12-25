@@ -121,6 +121,12 @@ def test_an_agent_changes_one_object_through_home_assistant(mods, services, tmp_
         await s.async_undo(call(revision=int(done["revision"])))
         found = await s.async_list(types.SimpleNamespace(data={"room": "living", "kind": "sofa"}))
         assert found["objects"][0]["at"] == [2, 4] and found["objects"][0]["entities"] == []
+
+        said = [{"do": "add", "kind": "floor_lamp", "name": "New lamp", "place": {"near": "sofa", "side": "left"}}]
+        (new,) = (await s.async_change(call(changes=said, own_only=True)))["objects"]
+        assert new["unconfirmed"] and (new["beside"][0]["id"], new["beside"][0]["side"]) == ("sofa", "left")
+        with pytest.raises(Refused, match="by a person"):
+            await s.async_change(call(changes=[{"do": "remove", "id": "sofa"}], own_only=True))
         assert json.dumps(found)
     world(mods, tmp_path, scenario)
 

@@ -184,5 +184,6 @@ it('a device takes the icon of its picture, else of its kind', () => {
     expect(id('/icons/obj_water_pump.svg', 'switch.x')).toBe('water');
     expect(id('/icons/obj_led_strip_tile.svg', 'switch.terrace', true)).toBe('bulb');
     expect(id(undefined, 'switch.x')).toBe('power');
+    expect([id('obj_floor_lamp'), id('obj_ceiling_light'), id('obj_plug')]).toEqual(['bulb', 'bulb', 'power']);
     expect(glyphFor('/icons/obj_christmas_tree.svg', 'binary_sensor.x').lamp).toBe(true);
 });

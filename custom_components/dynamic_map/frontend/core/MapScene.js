@@ -7,6 +7,7 @@ import { toneColor } from '../card/FloorTone.js';
 import { platePad } from '../shared/FloorPlan.js';
 import { setDataHref } from '../shared/DataUrl.js';
 import { shortcutFrame } from '../shared/ShortcutGeometry.js';
+import { drawnKind } from '../shared/ObjectKinds.js';
 
 /**
  * The one SVG scene for a floor, built into a "scene host": an object (the
@@ -206,14 +207,14 @@ export function buildShortcuts(host) {
     });
 }
 
-/** Apply per-shortcut counter-transforms for the current rotation/flip state. */
+/** Keep badges and pictures upright and readable while the map is turned or flipped. What is drawn from its size (a bed, a door) turns and flips with the map: undoing that would stand it backwards. */
 export function applyShortcutTransforms(host, scaleX, scaleY) {
     if (!host.shortcutElements) return;
     const flipped = scaleX !== 1 || scaleY !== 1;
     Object.values(host.shortcutElements).forEach(obj => {
         const autoRotate = obj.getIsAutoRotateActive && obj.getIsAutoRotateActive();
         let str = '';
-        if (flipped) str += `scale(${scaleX}, ${scaleY}) `;
+        if (flipped && !drawnKind(obj.sc || {})) str += `scale(${scaleX}, ${scaleY}) `;
         if (host.isRotated && !autoRotate) str += 'rotate(-90) ';
         if (obj.setTransformStr) obj.setTransformStr(str.trim());
         if (obj.updateCoordinates) obj.updateCoordinates();

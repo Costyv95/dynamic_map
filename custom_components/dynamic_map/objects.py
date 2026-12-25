@@ -137,6 +137,18 @@ class Floor:
             legs[leg] = [round(min(100.0, max(0.0, x + dx / self.width * 100)), 4), round(min(100.0, max(0.0, y + dy / self.height * 100)), 4)]
         obj["position"] = legs
 
+    def carry(self, objs, goal):
+        """Onto another floor, at the same metres and with the same size."""
+        for obj in objs:
+            size, (x, y) = self.size(obj) if self.drawn(obj) else None, self.at(obj)
+            self.items.remove(obj)
+            goal.items.append(obj)
+            obj["position"] = [0, 0]
+            goal.shift(obj, x, y)
+            obj.pop("parent", None)
+            if size:
+                goal.set_size(obj, *size)
+
     def set_turn(self, obj, degrees):
         obj["rotation"] = dict.fromkeys(LEGS, round(degrees % 360, 2))
 

@@ -16,7 +16,7 @@ the same house.
 1. Every editor, in Home Assistant, on the app's page or in Portal, calls the service
    `dynamic_map.save` with the files that changed and the version (sha256) each was read at. The
    integration checks who may write: an administrator, or a user in `house_writers` (the house app's, and
-   Portal's), which checked the person first and names them in `by`. Generated drawings and `save_shortcut` take the same way.
+   Portal's), which checked the person first and names them in `by`. Generated drawings and `change_objects` take the same way.
 2. `house_link.py` sends the save to the app. All files of a save are written, or none. A save that
    names the version it started from (`base`) is refused when someone else saved in between. The editor then
    offers their version and keeps the refused edits as a draft on that device.
@@ -56,6 +56,18 @@ changes:
 
 The operations are `add`, `move`, `turn`, `resize`, `rename`, `replace`, `link`, `unlink`, `attach`, `copy`, `confirm` and `remove`
 (`object_ops.py` says what each takes). `list_objects` finds objects by floor, room, kind, name or entity.
+
+**Places in words.** `add` and `move` take a `place` instead of coordinates: `{near: sofa, side: left}`, `{on: desk}`, `{between: [sofa, tv_unit]}`
+or `{room: Office, spot: middle | wall | corner}`. `placing.py` lists the places that could be meant, the best first, and takes the first where the
+whole thing is inside the room and on nobody else's floor space (`needs_floor` in `object_kinds.json`: a rug and a ceiling light need none, a
+door needs its swing). A full room refuses, unless `tight: true`. Sides are those seen by somebody who looks at the thing's front. Wherever an id
+is asked for, a name or kind that only one object has will do; `room` beside it says where to look, and several matches are answered with their ids.
+
+**For other agents.** Read with `list_objects` (a short list also says what stands beside each object, on which side and how far). Write with `own_only: true`
+unless a person asked you to change what is theirs: it refuses to touch anything a person placed, kept or changed. What you add is marked on every
+map: a dashed outline, and for whoever may edit a "?" that asks Keep or Remove (`card/Unconfirmed.js`). Niffty does all this with her tool `house_objects`
+(ha_agent, `niffty_core/crates/tools`): anyone but a guest may have her pencil something in or take that back; changing a person's things follows the
+same rule as the editor, so an admin is asked unless one is signed in.
 
 **Who did what.** The app compares every save with the one before and logs each object that changed in
 `/opt/data/house/objects.jsonl` (`house_app/object_log.py`): when, who, and how (`hand`, `agent`, `scan`, `system`, `undo`).

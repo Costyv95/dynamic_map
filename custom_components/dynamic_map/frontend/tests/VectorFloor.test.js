@@ -4,6 +4,7 @@ import { OBJECT_KINDS, isDrawnKind } from '../shared/ObjectKinds.js';
 import { floorCanvas, floorBackgroundMode, platePad } from '../shared/FloorPlan.js';
 import { MapShortcut } from '../shortcuts/MapShortcut.js';
 import { forgetFloors } from '../card/FloorData.js';
+import { applyShortcutTransforms } from '../core/MapScene.js';
 import '../custom-svg-map.js';
 
 const svgNS = 'http://www.w3.org/2000/svg';
@@ -83,6 +84,13 @@ describe('floor canvas', () => {
         expect(platePad([{ thickness: 18 }, { thickness: 36 }], 1280, 1920)).toBe(18);
         expect(platePad([], 1000, 2000)).toBe(70);
     });
+});
+
+it('a bed turns with a flipped map, a badge on it stays upright', () => {
+    const made = (sc) => ({ sc, getIsAutoRotateActive: () => !!sc.config.autoRotate, setTransformStr(str) { this.str = str; } });
+    const host = { isRotated: true, shortcutElements: { bed: made({ kind: 'bed', config: { autoRotate: true } }), lamp: made({ kind: 'floor_lamp', config: {} }) } };
+    applyShortcutTransforms(host, -1, -1);
+    expect([host.shortcutElements.bed.str, host.shortcutElements.lamp.str]).toEqual(['', 'scale(-1, -1) rotate(-90)']);
 });
 
 describe('card on a drawn floor', () => {

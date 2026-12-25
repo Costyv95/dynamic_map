@@ -29,7 +29,7 @@ CONF_TEXTURE_SIDECAR_TOKEN = "texture_sidecar_token"
 # `vacuum_map_aspect` sets the shape it is padded to (false keeps it tight).
 CONF_VACUUM_MAPS = "vacuum_maps"
 CONF_VACUUM_MAP_ASPECT = "vacuum_map_aspect"
-# User ids (besides admins) that may call save_shortcut/delete_shortcut (#4873),
+# User ids (besides admins) that may call change_objects/undo_object_change (#4873),
 # e.g. the non-admin Niffty Core user.
 CONF_SHORTCUT_WRITERS = "shortcut_writers"
 # User ids (besides admins) that may call dynamic_map.save: Portal's, whose core checks the person (#7665).

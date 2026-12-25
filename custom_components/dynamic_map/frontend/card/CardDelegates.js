@@ -11,6 +11,7 @@ import { toneColor } from './FloorTone.js';
 import { updateRoomPanel, showRoomPanel } from './RoomPanel.js';
 import { updateQuickActions } from './chrome/QuickActions.js';
 import { updateRoomAlerts } from './RoomAlerts.js';
+import { updateUnconfirmed } from './Unconfirmed.js';
 import { modeTint, setMapMode, updateMode } from './modes/MapModes.js';
 
 /**
@@ -61,6 +62,7 @@ export const cardDelegates = {
         updateRoomPanel(this, hass);
         updateQuickActions(this, hass);
         updateRoomAlerts(this, hass);
+        updateUnconfirmed(this);
         updateMode(this, hass);
     },
     /** Paint the letterbox around the map in the floor colour ('fit' keeps the card surface). */
