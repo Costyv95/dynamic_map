@@ -10,6 +10,7 @@ Each has a lasting `id`, a `kind` (frontend/object_kinds.json) and a name, and o
     size         [width, depth] in metres of what is drawn as a badge, once known
     source       "agent" or "scan" when no person put it there
     unconfirmed  true until a person agreed that it is there
+    scanned      the last scan that saw it, by its time; without one no scan ever did, and none takes it away (rescan.py)
     matched      {entity_id, why, unconfirmed?}: device_match.py linked that entity, for this reason; unconfirmed until a person agreed
 
 Places and drawn sizes are kept in the drawing's units, like the walls and rooms: a better scale

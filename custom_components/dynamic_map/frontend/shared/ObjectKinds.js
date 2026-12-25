@@ -9,6 +9,7 @@ import OBJECT_KINDS from '../object_kinds.json' with { type: 'json' };
  *            'device' shows as a badge, 'clutter' is what only happens to lie there
  *   size     usual width and depth in centimetres
  *   takes    domains of the Home Assistant entities that can belong to it
+ *   like     kinds with the same word are easily taken for each other by a scan (scan_match.py)
  *   lasting  false: a scan leaves it out (Costi, #7666)
  *
  * A new kind is a new line there; `other` is for what has none.
