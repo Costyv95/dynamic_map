@@ -1,7 +1,8 @@
 import { choresState } from './Chores.js';
+import { addAction } from '../chrome/Frame.js';
 
 /**
- * "Who's doing it" switch, lower right in Chores mode: one chip per person
+ * "Who's doing it" switch, in the foot in Chores mode: one chip per person
  * the Crumbs rooms can credit. Every done button (panel rows, object
  * checks) credits the selected person. The choice is kept per device in
  * localStorage; with nothing stored (or a person who left) it is the first.
@@ -39,13 +40,11 @@ export function setSelectedPerson(host, id) {
 
 export function buildWhoToggle(host) {
     const el = document.createElement('div');
-    el.className = 'dm-chores-who dm-chip-group';
+    el.className = 'dm-chores-who dm-seg';
     el.hidden = true;
     el.setAttribute('role', 'radiogroup');
     el.setAttribute('aria-label', "Who's doing the chores");
-    el.addEventListener('pointerdown', e => e.stopPropagation());
-    el.addEventListener('click', e => e.stopPropagation());
-    host.renderRoot.appendChild(el);
+    addAction(host, 'chores', el);
     host.choresWho = el;
     host._choreWhoSig = null;
 }
@@ -61,10 +60,13 @@ export function updateWhoToggle(host, hass) {
         host._choreWhoSig = sig;
         el.replaceChildren(...people.map(p => {
             const chip = document.createElement('button');
-            chip.className = 'dm-chip dm-who-chip';
+            chip.className = 'dm-seg-btn dm-who-chip';
             chip.dataset.person = String(p.id);
             chip.setAttribute('role', 'radio');
-            chip.textContent = p.name;
+            chip.setAttribute('aria-label', p.name);
+            const rest = document.createElement('span');   // a narrow card shows the initial only
+            rest.textContent = String(p.name).slice(1);
+            chip.append(String(p.name).slice(0, 1), rest);
             chip.title = `Credit chores to ${p.name}`;
             chip.addEventListener('click', () => setSelectedPerson(host, p.id));
             return chip;
@@ -73,7 +75,6 @@ export function updateWhoToggle(host, hass) {
     const sel = selectedPerson(host, people);
     el.querySelectorAll('.dm-who-chip').forEach(c => {
         const on = !!sel && c.dataset.person === String(sel.id);
-        c.classList.toggle('active', on);
         c.setAttribute('aria-checked', on ? 'true' : 'false');
     });
 }

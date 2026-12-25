@@ -44,10 +44,10 @@ export function updateRoomStyles(host) {
         const isFocused = (host.focusedRoomId === room.id);
         const tint = typeof host.roomTint === 'function' ? host.roomTint(room) : null;
         const { solid, fillAt, neutral } = tint ? tintPalette(tint) : roomPalette(room, idx);
-        const chores = host.mapMode === 'chores';
-        const lit = !chores && roomIsLit(host, room, host._hass);
+        const wash = !!host.mapMode && host.mapMode !== 'lights';   // the rooms carry the mode's colours, not their lamps' (card/modes/MapModes.js)
+        const lit = !wash && roomIsLit(host, room, host._hass);
         poly.classList.toggle('dm-lit', lit);
-        const isOn = !chores && roomIsOn(room, host._hass);
+        const isOn = !wash && roomIsOn(room, host._hass);
 
         poly.classList.remove('dm-selected', 'dm-on');
         poly.classList.toggle('dm-dimmed', anyFocus && !isFocused);
@@ -76,8 +76,8 @@ export function updateRoomStyles(host) {
             poly.setAttribute('stroke', 'none');
             poly.style.setProperty('--dm-room-glow', solid);
             poly.classList.add('dm-on');
-        } else if (chores) {
-            // Chores: a clear wash of the room's chore level; unlinked rooms stay plain.
+        } else if (wash) {
+            // A clear wash of the room's colour; a room the mode has nothing for stays plain.
             poly.setAttribute('fill', tint ? fillAt(0.2) : 'rgba(0, 0, 0, 0)');
             poly.setAttribute('stroke', 'none');
         } else {

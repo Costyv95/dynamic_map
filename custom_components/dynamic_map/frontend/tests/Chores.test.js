@@ -1,12 +1,14 @@
 import { describe, it, expect, vi } from 'vitest';
-import { roomChores, choreLevel, choreTint, choresSignature, sortedChores, lastDoneText, choreStatus, daysSince } from '../card/Chores.js';
-import { buildChoresMode, updateChoresMode, setMapMode } from '../card/ChoresMode.js';
-import { choresPanelBody } from '../card/ChoresPanel.js';
+import { roomChores, choreLevel, choreTint, choresSignature, sortedChores, lastDoneText, choreStatus, daysSince } from '../card/chores/Chores.js';
+import { setMapMode, modeTint, initMapMode, modeSignature } from '../card/modes/MapModes.js';
+import { buildModeLayers } from '../card/modes/ModeLayers.js';
+import { buildFrame } from '../card/chrome/Frame.js';
+import { choresPanelBody } from '../card/chores/ChoresPanel.js';
 import { updateRoomStyles } from '../core/RoomStyles.js';
 import { buildRoomPanelEl, updateRoomPanel } from '../card/RoomPanel.js';
 import { onRoomTap, zoomToRoom } from '../card/RoomFocus.js';
-import { chorePeople, selectedPerson } from '../card/ChoreWho.js';
-import { choreKinds, choreObject, roomFurniture, roomSpots } from '../card/ChoreObjects.js';
+import { chorePeople, selectedPerson } from '../card/chores/ChoreWho.js';
+import { choreKinds, choreObject, roomFurniture, roomSpots } from '../card/chores/ChoreObjects.js';
 
 const svgNS = 'http://www.w3.org/2000/svg';
 const NOW = new Date('2026-11-20T18:00:00');
@@ -40,14 +42,15 @@ const rooms = [
 
 function makeHost(hass, config = {}) {
     const renderRoot = document.createElement('div');
-    const topLeftUI = document.createElement('div');
     const mapRoot = document.createElementNS(svgNS, 'g');
     rooms.forEach(() => { const p = document.createElementNS(svgNS, 'polygon'); p.classList.add('room-polygon'); mapRoot.appendChild(p); });
     const host = Object.assign(new EventTarget(), {
-        svgNS, renderRoot, topLeftUI, mapRoot, rooms, imgW: 1000, imgH: 1000, config, _hass: hass,
+        svgNS, renderRoot, mapRoot, rooms, imgW: 1000, imgH: 1000, config, _hass: hass,
         zoomOutToDefault: vi.fn(), zoomToRoom: vi.fn(), syncFocusPill: vi.fn()
     });
-    host.roomTint = (room) => (host.mapMode === 'chores' ? choreTint(host, host._hass, room) : null);
+    buildFrame(host);
+    initMapMode(host);
+    host.roomTint = (room) => modeTint(host, host._hass, room);
     host.updateRoomStyles = () => updateRoomStyles(host);
     host.refreshRoomPanel = () => updateRoomPanel(host, host._hass);
     host.onRoomTap = (room) => onRoomTap(host, room);
@@ -68,8 +71,7 @@ describe('chores data', () => {
         const hass = makeHass(), host = makeHost(hass);
         expect(rooms.map(r => choreLevel(roomChores(host, hass, r)))).toEqual(['overdue', 'due', 'calm', null]);
         expect(choreTint(host, hass, rooms[3])).toBe(null);
-        expect(choresSignature(host, hass)).toBe('');
-        host.mapMode = 'chores';
+        expect(modeSignature(host, hass)).toBe('lights:');
         expect(choresSignature(host, hass)).toBe('c:overdue1/2|due0/1|calm0/0|-');
     });
 
@@ -91,43 +93,30 @@ describe('chores data', () => {
 });
 
 describe('chores mode', () => {
-    it('shows the switch once the sensor exists and counts overdue on the Chores chip', () => {
-        const hass = makeHass(), host = makeHost(hass);
-        buildChoresMode(host);
-        expect(host.mapMode).toBe('lights');
-        expect(host.modeToggle.hidden).toBe(false);   // hass was already there at build
-        updateChoresMode(host, { states: {} });
-        expect(host.modeToggle.hidden).toBe(true);
-        updateChoresMode(host, hass);
-        expect(host.modeToggle.hidden).toBe(false);
-        expect(host.modeToggle.querySelector('[data-mode="chores"]').textContent).toBe('🧹 Chores1');
-        expect(makeHost(hass, { mode_toggle: false }).modeToggle).toBe(undefined);
-    });
-
     it('switching colours rooms by chores, drops light glow, badges due rooms and fires dm-mode-change', () => {
         const hass = makeHass(), host = makeHost(hass);
-        buildChoresMode(host);
+        buildModeLayers(host);
         const seen = vi.fn();
         host.addEventListener('dm-mode-change', (e) => seen(e.detail.mode));
-        host.modeToggle.querySelector('[data-mode="chores"]').click();
+        setMapMode(host, 'chores');
         expect(seen).toHaveBeenCalledWith('chores');
-        expect(host.renderRoot.classList.contains('dm-mode-chores')).toBe(true);
+        expect([host.renderRoot.dataset.mode, host.renderRoot.classList.contains('dm-wash')]).toEqual(['chores', true]);
         const fills = [...host.mapRoot.querySelectorAll('polygon.room-polygon')].map(p => p.getAttribute('fill'));
         expect(fills[0]).toMatch(/^rgba\(190, 30, 70/);
         expect(fills[1]).toMatch(/^rgba\(245, 158, 11/);
         expect(fills[2]).toMatch(/^rgba\(34, 197, 94/);
         expect(fills[3]).toBe('rgba(0, 0, 0, 0)');
-        const badges = [...host.choreBadges.querySelectorAll('.dm-chore-badge')].filter(g => g.style.display !== 'none');
+        const badges = [...host.roomBadges.querySelectorAll('.dm-room-badge')];
         expect(badges.map(g => g.textContent)).toEqual(['3', '1']);
         expect(host.choresLegend.textContent).toBe('1 late2 soon');
         setMapMode(host, 'lights');
-        expect(host.renderRoot.classList.contains('dm-mode-chores')).toBe(false);
-        expect(host.choresLegend.hidden).toBe(true);
+        expect([host.renderRoot.dataset.mode, host.renderRoot.classList.contains('dm-wash')]).toEqual(['lights', false]);
+        expect(host.roomBadges.children.length).toBe(0);
     });
 
     it('default_mode: chores starts in Chores', () => {
         const host = makeHost(makeHass(), { default_mode: 'chores' });
-        buildChoresMode(host);
+        buildModeLayers(host);
         expect(host.mapMode).toBe('chores');
     });
 });
@@ -178,7 +167,7 @@ describe('chores panel', () => {
     it('a room tap in Chores mode zooms and opens the chores panel even with room_panel off or a toggle tap action', () => {
         const hass = makeHass(), host = makeHost(hass, { room_panel: false, room_tap_action: 'toggle' });
         buildRoomPanelEl(host);
-        buildChoresMode(host);
+        buildModeLayers(host);
         setMapMode(host, 'chores');
         host.onRoomTap(rooms[0]);
         expect(hass.callService).not.toHaveBeenCalled();
@@ -192,15 +181,15 @@ describe("who's doing it", () => {
         localStorage.removeItem('dm-chores-who');
         const hass = makeHass(), host = makeHost(hass);
         buildRoomPanelEl(host);
-        buildChoresMode(host);
+        buildModeLayers(host);
         expect(chorePeople(host, hass).map(p => p.name)).toEqual(['Costin', 'Diana']);
         expect(host.choresWho.hidden).toBe(true);   // Lights mode
         setMapMode(host, 'chores');
         const chips = [...host.choresWho.querySelectorAll('.dm-who-chip')];
-        expect(chips.map(c => [c.textContent, c.classList.contains('active')])).toEqual([['Costin', true], ['Diana', false]]);
+        expect(chips.map(c => [c.textContent, c.getAttribute('aria-checked') === 'true'])).toEqual([['Costin', true], ['Diana', false]]);
         chips[1].click();
         expect(localStorage.getItem('dm-chores-who')).toBe('9');
-        expect(host.choresWho.querySelector('.active').textContent).toBe('Diana');
+        expect(host.choresWho.querySelector('[aria-checked="true"]').textContent).toBe('Diana');
         expect(selectedPerson(makeHost(hass), chorePeople(host, hass)).name).toBe('Diana');   // a fresh card on this device
         localStorage.setItem('dm-chores-who', '42');   // someone no longer listed
         expect(selectedPerson(makeHost(hass), chorePeople(host, hass)).name).toBe('Costin');
@@ -248,7 +237,7 @@ describe('object checks', () => {
         hass.states['sensor.crumbs_house_chores'].attributes.areas.kitchen.chores[0].title = 'Scrub counters';
         const host = withFurniture(makeHost(hass));
         buildRoomPanelEl(host);
-        buildChoresMode(host);
+        buildModeLayers(host);
         expect(host.choreObjects.children.length).toBe(0);
         setMapMode(host, 'chores');
         const marks = () => [...host.choreObjects.querySelectorAll('.dm-chore-obj')];
@@ -311,7 +300,7 @@ describe('docked chores panel', () => {
         const wide = makeHost(hass);
         wide.getBoundingClientRect = () => ({ width: 1000, height: 600 });
         buildRoomPanelEl(wide);
-        buildChoresMode(wide);
+        buildModeLayers(wide);
         setMapMode(wide, 'chores');
         wide.onRoomTap(rooms[0]);
         expect(wide.renderRoot.classList.contains('dm-chores-dock')).toBe(true);
@@ -319,7 +308,7 @@ describe('docked chores panel', () => {
         const phone = makeHost(hass);
         phone.getBoundingClientRect = () => ({ width: 400, height: 800 });
         buildRoomPanelEl(phone);
-        buildChoresMode(phone);
+        buildModeLayers(phone);
         setMapMode(phone, 'chores');
         phone.onRoomTap(rooms[0]);
         expect(phone.renderRoot.classList.contains('dm-chores-dock')).toBe(false);

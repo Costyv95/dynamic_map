@@ -4,16 +4,14 @@ import { buildRoomPlate, buildWalls, applyShortcutTransforms } from '../core/Map
 import { updateRoomStyles } from '../core/RoomStyles.js';
 import { buildAmbientTint, updateAmbientTint } from './AmbientTint.js';
 import { buildPresenceLayer, updatePresence } from './PresenceLayer.js';
-import { buildOutsideBar, updateOutsideBar } from './OutsideBar.js';
+import { updateOutsideBar } from './chrome/OutsideBar.js';
 import { syncFocusPill, onRoomTap, zoomToRoom, zoomOutToDefault, animateViewBox } from './RoomFocus.js';
-import { roomTint } from './RoomTemperature.js';
-import { MapBuilder } from './MapBuilder.js';
+import { loadFloorNames } from './chrome/FloorTabs.js';
 import { toneColor } from './FloorTone.js';
 import { updateRoomPanel, showRoomPanel } from './RoomPanel.js';
-import { updateQuickActions } from './QuickActions.js';
+import { updateQuickActions } from './chrome/QuickActions.js';
 import { updateRoomAlerts } from './RoomAlerts.js';
-import { choreTint } from './Chores.js';
-import { setMapMode, updateChoresMode } from './ChoresMode.js';
+import { modeTint, setMapMode, updateMode } from './modes/MapModes.js';
 
 /**
  * Card methods that simply forward to the scene/feature modules with the
@@ -27,7 +25,6 @@ export const cardDelegates = {
     updateAmbientTint(hass) { updateAmbientTint(this, hass); },
     buildPresenceLayer() { buildPresenceLayer(this); },
     updatePresence(hass) { updatePresence(this, hass); },
-    buildOutsideBar() { buildOutsideBar(this); },
     updateOutsideBar(hass) { updateOutsideBar(this, hass); },
     onRoomTap(room) { onRoomTap(this, room); },
     /** Alert badge tap: zoom to the room and list what needs attention, whatever the room's tap action. */
@@ -50,12 +47,12 @@ export const cardDelegates = {
     getCardSize() { return 3; },
     /** Resolves after the next buildSVG (floor switch from search). */
     whenBuilt() { return new Promise(r => { (this._buildWaiters = this._buildWaiters || []).push(r); }); },
-    /** Room tint: chore level in Chores mode, else temperature (null unless room_temperature is on). */
-    roomTint(room) { return this.mapMode === 'chores' ? choreTint(this, this._hass, room) : roomTint(this, this._hass, room); },
-    /** 'lights' or 'chores' (see ChoresMode). */
+    /** The room's colour in the map's mode, or null (modes/MapModes.js). */
+    roomTint(room) { return modeTint(this, this._hass, room); },
+    /** 'lights', 'climate' or 'chores'. */
     setMapMode(mode) { setMapMode(this, mode); },
     refreshRoomPanel() { updateRoomPanel(this, this._hass); },
-    loadFloorNames(hass) { return MapBuilder.loadFloorNames(this, hass); },
+    loadFloorNames(hass) { return loadFloorNames(this, hass); },
     /** Everything that follows hass besides the badges and room fills. */
     updateLiveFeatures(hass) {
         updateOutsideBar(this, hass);
@@ -64,11 +61,11 @@ export const cardDelegates = {
         updateRoomPanel(this, hass);
         updateQuickActions(this, hass);
         updateRoomAlerts(this, hass);
-        updateChoresMode(this, hass);
+        updateMode(this, hass);
     },
     /** Paint the letterbox around the map in the floor colour ('fit' keeps the card surface). */
     applyFloorBackground() {
         const paint = this.floorBgMode === 'fit' ? null : toneColor(this.floorTone, this.floorBgColor);
-        if (this.renderRoot) this.renderRoot.style.background = paint || '';
+        this.renderRoot.style.setProperty('--dm-stage', paint || '');
     }
 };

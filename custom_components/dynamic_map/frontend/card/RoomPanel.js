@@ -2,12 +2,12 @@ import { areaEntities, describeEntity, controlCall } from './RoomEntities.js';
 import { roomAlerts, alertKinds } from './RoomAlerts.js';
 import { scenesBar } from './RoomScenes.js';
 import { attachTrend } from './RoomHistory.js';
-import { roomTemperatureEntity } from './RoomTemperature.js';
-import { choresPanelBody } from './ChoresPanel.js';
-import { choresDockWidth } from './Chores.js';
-import { updateChoreObjects } from './ChoreObjects.js';
-import { updateFloorChores } from './FloorChores.js';
-import { updateLateChores } from './LateChores.js';
+import { roomTemperatureEntity } from './modes/RoomTemperature.js';
+import { choresPanelBody } from './chores/ChoresPanel.js';
+import { choresDockWidth } from './chores/Chores.js';
+import { updateChoreObjects } from './chores/ChoreObjects.js';
+import { updateFloorChores } from './chores/FloorChores.js';
+import { updateLateChores } from './chores/LateChores.js';
 
 /**
  * Glass panel that opens with a room's zoom: everything in the room's HA

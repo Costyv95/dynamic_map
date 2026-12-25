@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { choreState, choreLevel } from '../card/Chores.js';
+import { choreState, choreLevel } from '../card/chores/Chores.js';
 
 describe('chore freshness', () => {
     const at = (d) => new Date(`${d}T12:00:00`);

@@ -1,5 +1,5 @@
 /**
- * Quick-action chips at the bottom of the card, from the card config:
+ * Quick actions in the foot of the map (Lights mode), from the card config:
  *
  *   quick_actions:
  *     - name: All off
@@ -10,10 +10,12 @@
  *     - entity: switch.garden  # shorthand: toggle, chip lit while on
  *       name: Garden
  *
- * A built-in "All lights off · N" chip (two taps) leads the row while any
+ * A built-in "Turn off N lights" button (two taps) ends the row while any
  * light is on; `lights_off_button: false` removes it. While the Guest mode dial is On it skips
  * the lights that dial holds (see GUEST_DIAL).
  */
+
+import { addAction } from './Frame.js';
 
 const CONFIRM_MS = 4000;
 
@@ -22,7 +24,7 @@ const CONFIRM_MS = 4000;
  * It names those lights rather than sending `entity_id: all`: Portal's hass passes entity targets
  * only, and refused "all" (#1369). The chip then switches off exactly the lights it counts.
  */
-const LIGHTS_OFF = { builtin: 'lights_off', name: 'All lights off', icon: '🌙', call: { domain: 'light', service: 'turn_off', data: {} }, entity: null, confirm: true };
+const LIGHTS_OFF = { builtin: 'lights_off', name: '', icon: '', call: { domain: 'light', service: 'turn_off', data: {} }, entity: null, confirm: true };
 
 /**
  * Guest mode (ha_agent guest_mode.yaml): while this dial is On, the ids in its `guest_entities`
@@ -70,14 +72,13 @@ export function buildQuickActions(host) {
     // Card YAML first, then the global quick_actions.json managed in the editor.
     const raw = [...(Array.isArray(host.config.quick_actions) ? host.config.quick_actions : []), ...(Array.isArray(host.quickActionItems) ? host.quickActionItems : [])];
     const items = raw.map(normalizeAction).filter(Boolean);
-    if (host.config.lights_off_button !== false) items.unshift({ ...LIGHTS_OFF });
+    if (host.config.lights_off_button !== false) items.push({ ...LIGHTS_OFF });
     if (!items.length) return;
     const bar = document.createElement('div');
     bar.className = 'dm-quick-actions';
-    bar.addEventListener('pointerdown', e => e.stopPropagation());
     host._quickEls = items.map(item => {
         const chip = document.createElement('button');
-        chip.className = 'dm-quick-chip';
+        chip.className = `dm-quick-chip${item.builtin ? ' dm-main' : ''}`;
         chip.innerHTML = `<span class="dm-qc-icon"></span><span class="dm-qc-name"></span>`;
         chip.querySelector('.dm-qc-icon').textContent = item.icon;
         chip.querySelector('.dm-qc-icon').style.display = item.icon ? '' : 'none';
@@ -106,7 +107,7 @@ export function buildQuickActions(host) {
         bar.appendChild(chip);
         return { chip, item };
     });
-    host.renderRoot.appendChild(bar);
+    addAction(host, 'lights', bar);
     host.quickActions = bar;
     if (host._hass) updateQuickActions(host, host._hass);
 }
@@ -118,9 +119,9 @@ export function updateQuickActions(host, hass) {
         if (item.builtin === 'lights_off') {
             const n = lightsOnCount(hass);
             chip.hidden = n === 0;                                   // nothing to switch off: stay out of the way
-            item.name = n ? `All lights off · ${n}` : 'All lights off';
+            item.name = `Turn off ${n} light${n === 1 ? '' : 's'}`;
             if (!chip.classList.contains('dm-armed')) chip.querySelector('.dm-qc-name').textContent = item.name;
-            chip.title = n ? `${n} light${n === 1 ? '' : 's'} on — tap twice to switch them all off` : item.name;
+            chip.title = `${item.name} (two taps)`;
             return;
         }
         const st = item.entity ? hass.states[item.entity] : null;

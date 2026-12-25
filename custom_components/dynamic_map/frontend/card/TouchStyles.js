@@ -7,14 +7,10 @@
 export const TOUCH_STYLES = `
     .dm-render-root { -webkit-tap-highlight-color: transparent; }
     /* One finger still scrolls a dashboard; the card owns two-finger pinch (and pans once zoomed). */
-    .dm-render-root > div > svg { touch-action: pan-x pan-y; }
+    .dm-stage > svg { touch-action: pan-x pan-y; }
     @media (pointer: coarse) {
-        .dm-chip { min-height: var(--dm-tap); display: inline-flex; align-items: center; justify-content: center; padding: 0 18px; font-size: 14px; }
-        .dm-icon-btn { width: var(--dm-tap); height: var(--dm-tap); }
-        .dm-outside-item { min-height: var(--dm-tap); min-width: var(--dm-tap); }
         .dm-focus-pill { min-height: var(--dm-tap); box-sizing: border-box; }
         .dm-focus-pill .dm-pill-x { width: 32px; height: 32px; }
-        .dm-quick-chip { min-height: var(--dm-tap); padding: 0 16px; font-size: 14px; }
         .dm-search input { font-size: 16px; padding: 14px 16px; }
         .dm-search-row { min-height: var(--dm-tap); }
         .dm-rp-close { width: var(--dm-tap); height: var(--dm-tap); }
@@ -35,13 +31,6 @@ export const TOUCH_STYLES = `
         .dm-ov-range.dm-ov-warmth { height: 12px; margin: 10px 0; }
         .dm-ov-warmth::-webkit-slider-thumb { width: 28px; height: 28px; }
     }
-    /* Narrow cards: floor chips and the round buttons share one row; the outside bar takes the next. */
-    .dm-render-root.dm-narrow .dm-top-ui { top: 8px; left: 8px; right: 8px; gap: 6px; }
-    .dm-render-root.dm-narrow .dm-chip { padding: 0 12px; }
-    .dm-render-root.dm-narrow .dm-outside-bar { flex-basis: 100%; box-sizing: border-box; }
-    /* Centred while it fits; auto margins (not justify-content) keep the overflow scrollable. */
-    .dm-render-root.dm-narrow .dm-outside-item:first-child { margin-left: auto; }
-    .dm-render-root.dm-narrow .dm-outside-item:last-child { margin-right: auto; }
     /* Narrow cards: the long-press menu docks to the bottom edge like the room panel. */
     .dm-render-root.dm-narrow .dm-overlay.dm-sheet {
         left: 8px !important; right: 8px; top: auto !important; bottom: 8px; transform: none !important;

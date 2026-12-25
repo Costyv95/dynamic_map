@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import '../custom-svg-map.js';
 import { isAway, spotForState } from '../card/PresenceLayer.js';
-import { buildCalibrate, toMapPercent, defaultTracker, roomAtPercent, roomProgress, stepText } from '../card/Calibrate.js';
+import { canCalibrate, toMapPercent, defaultTracker, roomAtPercent, roomProgress, stepText } from '../card/Calibrate.js';
 
 const svgNS = 'http://www.w3.org/2000/svg';
 
@@ -71,26 +71,22 @@ describe('map-position dots (#1354)', () => {
     });
 });
 
-describe('calibrate button', () => {
+describe('calibrating', () => {
     const host = (user, extra = {}) => {
         const card = makeCard(extra);
-        card.topLeftUI = document.createElement('div');
         card._hass = { user, callWS: vi.fn(), callApi: vi.fn() };
         return card;
     };
 
     it('is offered to admins only, and can be switched off', () => {
         const admin = host({ is_admin: true });
-        buildCalibrate(admin);
-        expect(admin.topLeftUI.querySelector('.dm-calib-btn')).not.toBe(null);
+        expect(canCalibrate(admin)).toBe(true);
 
         const guest = host({ is_admin: false });
-        buildCalibrate(guest);
-        expect(guest.topLeftUI.querySelector('.dm-calib-btn')).toBe(null);
+        expect(canCalibrate(guest)).toBe(false);
 
         const off = host({ is_admin: true }, { calibrate: false });
-        buildCalibrate(off);
-        expect(off.topLeftUI.querySelector('.dm-calib-btn')).toBe(null);
+        expect(canCalibrate(off)).toBe(false);
     });
 
     it('turns a screen point into map percent through the map transform, null off the floor', () => {

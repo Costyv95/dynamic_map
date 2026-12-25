@@ -35,6 +35,11 @@ describe('TemplateEvaluator', () => {
         expect(result).toBe("22");
     });
 
+    it('shows a dash, never a made-up number, for a sensor that does not answer', () => {
+        expect(evaluateTemplate("{states('sensor.unavailable_sensor')}°", mockHass)).toBe('—°');
+        expect(evaluateTemplate("{states('sensor.non_existent')}", mockHass)).toBe('—');
+    });
+
     it('should evaluate state attributes', () => {
         const template = "Name: {state_attr('sensor.temperature', 'friendly_name')}, Humidity: {state_attr('sensor.temperature', 'humidity')}%";
         const result = evaluateTemplate(template, mockHass);

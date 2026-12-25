@@ -1,10 +1,9 @@
 /** Calibrate positions (#1354): the guided panel, its button and the spot rings. Same glass as the search box. */
 export const CALIBRATE_STYLES = `
-    .dm-calib-btn.active { background: var(--dm-accent); color: var(--dm-on-accent); }
     :host(.dm-calibrating) .dm-quick-actions, :host(.dm-calibrating) .dm-temp-legend, :host(.dm-calibrating) .dm-alert-legend,
     :host(.dm-calibrating) .dm-room-panel, :host(.dm-calibrating) .dm-focus-pill { display: none !important; }
     .dm-calib {
-        position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 40;
+        position: absolute; left: 50%; bottom: calc(var(--dm-foot-h) + 14px); transform: translateX(-50%); z-index: 40;
         width: min(460px, calc(100% - 20px)); box-sizing: border-box; padding: 12px 14px;
         display: flex; flex-direction: column; gap: 10px;
         background: var(--dm-glass-strong); border: 1px solid var(--dm-glass-border); border-radius: var(--dm-radius-lg);

@@ -1,6 +1,7 @@
 import { roomViewBox } from '../core/Viewport.js';
 import { showRoomPanel, hideRoomPanel } from './RoomPanel.js';
-import { choresDockWidth } from './Chores.js';
+import { choresDockWidth } from './chores/Chores.js';
+import { stageRect } from './chrome/Frame.js';
 
 /**
  * Room tap behaviour and the zoom camera: `room_tap_action` / per-room
@@ -86,16 +87,19 @@ export function onRoomTap(host, room) {
     }
 }
 
-/** Animate the camera into a room's bounding box. */
-/** Share of the card the room sheet covers on a phone (0 on wide cards or with the panel off). */
-export function sheetFraction(host) {
-    if (choresDockWidth(host, host.getBoundingClientRect().width)) return 0;   // the chores panel docks left instead
-    return host.isNarrow && !(host.config && host.config.room_panel === false) ? SHEET_FRACTION : 0;
-}
-const SHEET_FRACTION = 0.38;
+const SHEET_FRACTION = 0.38;   // of the card, as in RoomPanelStyles.js
 
+/** Share of the map the room sheet covers on a phone (0 on wide cards or with the panel off). */
+export function sheetFraction(host) {
+    const card = host.getBoundingClientRect();
+    if (choresDockWidth(host, card.width)) return 0;   // the chores panel docks left instead
+    if (!host.isNarrow || (host.config && host.config.room_panel === false)) return 0;
+    return SHEET_FRACTION * card.height / stageRect(host).height;
+}
+
+/** Animate the camera into a room's bounding box. */
 export function zoomToRoom(host, room) {
-    const rect = host.getBoundingClientRect();
+    const rect = stageRect(host);
     const sheet = sheetFraction(host);
     const dock = rect.width > 0 ? choresDockWidth(host, rect.width) / rect.width : 0;
     // The room must fit the part of the card beside the docked chores panel / above the phone sheet.

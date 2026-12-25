@@ -1,9 +1,9 @@
 /** Room panel (glass sheet listing the area's devices) — appended to CARD_STYLES. */
-import { CHORES_STYLES } from './ChoresStyles.js';
+import { CHORES_STYLES } from './chores/ChoresStyles.js';
 export const ROOM_PANEL_STYLES = `
     /* Room panel: opens with a room's zoom, lists the area's devices. */
     .dm-room-panel {
-        position: absolute; right: 14px; bottom: 14px; width: min(300px, calc(100% - 28px)); max-height: min(60%, 420px);
+        position: absolute; right: 14px; bottom: calc(var(--dm-foot-h) + 14px); width: min(300px, calc(100% - 28px)); max-height: min(60%, 420px);
         display: flex; flex-direction: column; background: var(--dm-glass); border: 1px solid var(--dm-glass-border);
         border-radius: var(--dm-radius-lg); box-shadow: var(--dm-shadow); backdrop-filter: var(--dm-blur); -webkit-backdrop-filter: var(--dm-blur);
         color: var(--dm-text); font-size: var(--dm-font-size); z-index: 12; opacity: 0; pointer-events: none; transform: translateY(12px);
@@ -47,17 +47,15 @@ export const ROOM_PANEL_STYLES = `
     .dm-rp-btn { min-height: 28px; padding: 2px 10px; border: 1px solid var(--dm-glass-border); border-radius: var(--dm-radius-pill); background: var(--dm-fill); color: inherit; cursor: pointer; font-size: 12px; font-weight: 600; }
     .dm-rp-stepper { display: flex; gap: 4px; }
     .dm-rp-stepper button { width: 28px; height: 28px; border: 1px solid var(--dm-glass-border); border-radius: 50%; background: var(--dm-fill); color: inherit; cursor: pointer; font-size: 14px; }
-    .dm-render-root.dm-has-outside .dm-room-panel { bottom: 64px; }
-    /* Phone: a bottom sheet that leaves the room visible above it (38% of the card, 74% expanded). */
+    /* Phone: a bottom sheet that leaves the room visible above it (38% of the card, all of the map expanded). */
     .dm-rp-handle { display: none; }
-    .dm-render-root.dm-narrow .dm-room-panel { left: 8px; right: 8px; bottom: 8px; width: auto; max-height: 38%; border-radius: var(--dm-radius-lg); transform: translateY(24px); }
+    .dm-render-root.dm-narrow .dm-room-panel { left: 8px; right: 8px; bottom: var(--dm-foot-h); width: auto; max-height: 38%; border-radius: var(--dm-radius-lg); transform: translateY(24px); }
     .dm-render-root.dm-narrow .dm-room-panel.dm-visible { transform: translateY(0); }
-    .dm-render-root.dm-narrow .dm-room-panel.dm-expanded { max-height: 74%; }
+    .dm-render-root.dm-narrow .dm-room-panel.dm-expanded { max-height: calc(100% - var(--dm-top-h) - var(--dm-foot-h) - 8px); }
     .dm-render-root.dm-narrow .dm-rp-handle { display: block; flex: none; width: 40px; height: 5px; border-radius: 3px; background: var(--dm-muted); margin: 8px auto 0; cursor: pointer; touch-action: none; }
     .dm-render-root.dm-narrow .dm-rp-head { padding-top: 4px; }
     .dm-render-root.dm-narrow .dm-rp-scenes { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
     .dm-render-root.dm-narrow .dm-rp-scene { flex: none; }
-    .dm-render-root.dm-narrow.dm-room-panel-open .dm-quick-actions { opacity: 0; pointer-events: none; }
     .dm-render-root.dm-room-panel-open .dm-focus-pill { opacity: 0; pointer-events: none; }
     /* Hover only where a pointer can hover, so touch never leaves rows stuck highlighted. */
     @media (hover: hover) {

@@ -77,9 +77,19 @@ export function choreTint(host, hass, room) {
     return levelColor(choreLevel(roomChores(host, hass, room)));
 }
 
+const toDo = (entry) => (Number(entry.overdue) || 0) + (Number(entry.due) || 0);
+
+/** How many of a room's chores are due or late, in the worst one's colour; null when none is. */
+export function choreBadge(host, hass, room) {
+    const entry = roomChores(host, hass, room), n = entry ? toDo(entry) : 0;
+    return n ? { text: n > 9 ? '9+' : String(n), color: levelColor(choreLevel(entry)) } : null;
+}
+
+/** The number on the Chores tab. */
+export const choresCount = (host, hass) => Number((choresState(host, hass) || {}).state) || 0;
+
 /** Signature of every room's chore look, so the map restyles only when it changed. */
 export function choresSignature(host, hass) {
-    if (host.mapMode !== 'chores') return '';
     return 'c:' + (host.rooms || []).map(r => {
         const e = roomChores(host, hass, r);
         return e ? `${choreLevel(e)}${e.overdue || 0}/${e.due || 0}${e.state || ''}` : '-';

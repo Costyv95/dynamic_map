@@ -1,32 +1,28 @@
 import { CameraManager } from './card/CameraManager.js';
-import { MapBuilder } from './card/MapBuilder.js';
 import { CARD_STYLES } from './card/CardStyles.js';
 import { mapPointToView } from './core/Viewport.js';
 import { SVG_NS, buildScene } from './core/MapScene.js';
 import { roomIsOn } from './core/RoomStyles.js';
 import { buildAmbientTint } from './card/AmbientTint.js';
 import { buildPresenceLayer, animatePresence } from './card/PresenceLayer.js';
-import { buildOutsideBar } from './card/OutsideBar.js';
 import { buildFocusPill, settleViewBox } from './card/RoomFocus.js';
 import { cardDelegates } from './card/CardDelegates.js';
 import { buildRoomPanelEl } from './card/RoomPanel.js';
-import { buildQuickActions } from './card/QuickActions.js';
-import { tintSignature } from './card/RoomTemperature.js';
 import { buildRoomAlerts } from './card/RoomAlerts.js';
 import { discoverFloors, floorLabel, loadData } from './card/FloorData.js';
 import { applyAutoCrop } from './card/CardViewport.js';
-import { buildTempLegend } from './card/TempLegend.js';
-import { buildSearch } from './card/Search.js';
-import { buildCalibrate } from './card/Calibrate.js';
-import { buildEditButton, closeEditor } from './card/EditButton.js';
+import { buildControls } from './card/chrome/Controls.js';
+import { buildFrame } from './card/chrome/Frame.js';
+import { refreshMenu } from './card/chrome/Menu.js';
+import { resumeCalibrate } from './card/Calibrate.js';
+import { closeEditor } from './card/Editing.js';
+import { initMapMode, modeSignature } from './card/modes/MapModes.js';
+import { buildModeLayers } from './card/modes/ModeLayers.js';
 import { applyHidden, unwatchHidden, watchHidden } from './card/HiddenEntities.js';
 import { unwatchData, watchData } from './shared/DataWatch.js';
 import { setDataBase, setDataFetch } from './shared/DataUrl.js';
-import { buildChoresMode } from './card/ChoresMode.js';
-import { choresSignature } from './card/Chores.js';
 import { followFloorTone } from './core/Looks.js';
 import { litSignature, sizeMarks, styleLook } from './core/DrawnMap.js';
-import { buildLookSwitch } from './card/LookSwitch.js';
 
 /**
  * The Lovelace card. It is the scene host for core/MapScene and the
@@ -118,8 +114,8 @@ class CustomSvgMap extends HTMLElement {
         }
     }
 
-    /** The editor's file, for a person who may edit; null takes the pencil away (card/EditButton.js). */
-    set editorUrl(url) { if (url !== this._editorUrl) { this._editorUrl = url; buildEditButton(this); } }
+    /** The editor's file, for a person who may edit; null takes it out of the menu (card/Editing.js). */
+    set editorUrl(url) { if (url !== this._editorUrl) { this._editorUrl = url; refreshMenu(this); } }
     discoverFloors(hass) { return discoverFloors(this, hass); }
     floorLabel(floorNum) { return floorLabel(this, floorNum); }
     loadData() { return loadData(this); }
@@ -127,10 +123,9 @@ class CustomSvgMap extends HTMLElement {
     calculateAutoCrop() { applyAutoCrop(this); }
 
     buildSVG(bgUrl) {
-        this.renderRoot.innerHTML = '';
+        buildFrame(this);
+        initMapMode(this);   // the scene is styled for it
         this.focusedRoomId = null;
-        this.mapWrapper = document.createElement('div');
-        this.mapWrapper.style.cssText = 'position: relative; margin: 0 auto; display: block; width: 100%; height: 100%;';
         this.svg = document.createElementNS(this.svgNS, 'svg');
         this.svg.style.cssText = 'width: 100%; height: 100%; display: block;';
         this.mapRoot = document.createElementNS(this.svgNS, 'g');
@@ -145,8 +140,7 @@ class CustomSvgMap extends HTMLElement {
         buildRoomAlerts(this);
 
         this.svg.appendChild(this.mapRoot);
-        this.mapWrapper.appendChild(this.svg);
-        this.renderRoot.appendChild(this.mapWrapper);
+        this.frame.stage.appendChild(this.svg);
         // Clicking the background (not a room or a shortcut) exits room focus.
         this.svg.addEventListener('click', (e) => {
             if (this._cameraDragged) return;
@@ -156,22 +150,11 @@ class CustomSvgMap extends HTMLElement {
         });
         this.calculateAutoCrop();
 
-        this.topLeftUI = document.createElement('div');
-        this.topLeftUI.className = 'dm-top-ui';
-        this.renderRoot.appendChild(this.topLeftUI);
-        const floorSwitcher = MapBuilder.buildFloorSwitcher(this);
-        if (floorSwitcher) this.topLeftUI.appendChild(floorSwitcher);
-        this.topLeftUI.appendChild(MapBuilder.buildRotationSwitcher(this));
-        buildLookSwitch(this);
-        buildSearch(this);
-        buildCalibrate(this);
-        buildEditButton(this);
+        buildControls(this);
+        buildModeLayers(this);
         buildFocusPill(this);
-        buildOutsideBar(this);
         buildRoomPanelEl(this);
-        buildQuickActions(this);
-        buildTempLegend(this);
-        buildChoresMode(this);
+        resumeCalibrate(this);
 
         if (this.cameraManager) this.cameraManager.destroy();
         this.cameraManager = new CameraManager(this.svg, this);
@@ -228,7 +211,7 @@ class CustomSvgMap extends HTMLElement {
             this.applyShortcutTransforms(this.mapScaleX ?? 1, this.mapScaleY ?? 1);
         }
         // Room fills track their light entity and temperature: restyle when either changed.
-        const tints = tintSignature(this, hass) + choresSignature(this, hass) + litSignature(this, hass);
+        const tints = modeSignature(this, hass) + litSignature(this, hass);
         const roomsChanged = tints !== this._tintSig || this.rooms.some(r => r.entity_id && roomIsOn(r, prev) !== roomIsOn(r, hass));
         this._tintSig = tints;
         if (roomsChanged || !this._initialStylesRendered) {

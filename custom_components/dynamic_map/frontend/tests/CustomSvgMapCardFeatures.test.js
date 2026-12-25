@@ -1,5 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import '../custom-svg-map.js';
+import { buildFrame } from '../card/chrome/Frame.js';
+import { buildOutsideBar } from '../card/chrome/OutsideBar.js';
 
 function makeCard() {
     const card = document.createElement('custom-svg-map');
@@ -98,7 +100,8 @@ describe('CustomSvgMap card', () => {
             card.loadData = vi.fn();
             card.setConfig({ floors: [1], ...config });
             card.outsideItems = items;
-            card.buildOutsideBar();
+            buildFrame(card);
+            buildOutsideBar(card);
             return card;
         }
 
@@ -118,13 +121,13 @@ describe('CustomSvgMap card', () => {
             expect(chips[1].querySelector('.dm-oi-text').textContent).toBe('31 gr/m³');
         });
 
-        it('weather entities show a condition icon and current temperature', () => {
+        it('weather entities show the temperature and the condition in words', () => {
             const card = outsideSetup([{ entity_id: 'weather.forecast_home' }]);
             const hass = makeHass();
             hass.states['weather.forecast_home'] = { state: 'partlycloudy', attributes: { temperature: 21.5 } };
             card.updateOutsideBar(hass);
             const chip = card.outsideBar.querySelector('.dm-outside-item');
-            expect(chip.querySelector('.dm-oi-icon').textContent).toBe('⛅');
+            expect(chip.querySelector('.dm-oi-icon').hidden).toBe(true);
             expect(chip.querySelector('.dm-oi-text').textContent).toBe('21.5°');
             expect(chip.querySelector('.dm-outside-label').textContent).toBe('Partly cloudy');
         });
@@ -165,14 +168,14 @@ describe('CustomSvgMap card', () => {
     });
 
     describe('floor background color', () => {
-        it('paints and clears the render root background', () => {
+        it('paints and clears the ground the map stands on', () => {
             const card = makeCard();
             card.floorBgColor = '#334455';
             card.applyFloorBackground();
-            expect(card.renderRoot.style.background).not.toBe('');
+            expect(card.renderRoot.style.getPropertyValue('--dm-stage')).not.toBe('');
             card.floorBgColor = null;
             card.applyFloorBackground();
-            expect(card.renderRoot.style.background).toBe('');
+            expect(card.renderRoot.style.getPropertyValue('--dm-stage')).toBe('');
         });
 
         it('fit mode keeps the letterbox on the card surface', () => {
@@ -180,7 +183,7 @@ describe('CustomSvgMap card', () => {
             card.floorBgColor = '#334455';
             card.floorBgMode = 'fit';
             card.applyFloorBackground();
-            expect(card.renderRoot.style.background).toBe('');
+            expect(card.renderRoot.style.getPropertyValue('--dm-stage')).toBe('');
         });
 
         it('buildRoomPlate draws a padded round-joined polygon per room', () => {

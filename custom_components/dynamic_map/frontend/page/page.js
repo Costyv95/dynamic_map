@@ -15,7 +15,7 @@ function say(text, retry) {
     $('retry').hidden = !retry;
 }
 
-/** The map follows the house; the pencil opens the editor in the map's place. */
+/** The map follows the house; Edit in its menu opens the editor in the map's place. */
 function showHass(hass) {
     card.hass = hass;
     card.editorUrl = `${location.origin}/app/dynamic-map-panel.js${version}`;

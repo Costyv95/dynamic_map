@@ -3,7 +3,7 @@
  * devices on a drawn map. A device takes the first glyph whose `match` fits
  * its picture's file name, else the one for its entity's domain.
  */
-const GLYPHS = {
+export const GLYPHS = {
     bulb: { d: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.8 10.6c.7.6 1.1 1.3 1.2 2.4h5.2c.1-1.1.5-1.8 1.2-2.4A6 6 0 0 0 12 3z' },
     tree: { d: 'M12 3l5 7h-2.5l4 6H5.5l4-6H7zM12 16v5', match: /tree/, lamp: true },
     robot: { d: 'M3.5 12a8.5 8.5 0 1 0 17 0a8.5 8.5 0 1 0-17 0M10 9a2 2 0 1 0 4 0a2 2 0 1 0-4 0M8 16h8', match: /vacuum|robo/ },

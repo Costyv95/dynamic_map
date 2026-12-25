@@ -37,6 +37,10 @@ async function open(config = {}) {
 }
 const show = (over) => { card.hass = { states: states(over), callService: vi.fn() }; };
 const $ = (css) => card.shadowRoot.querySelector(css);
+const pick = (look) => {
+    $('.dm-menu-btn').click();
+    [...$('.dm-menu').querySelectorAll('.dm-seg-btn')].find(b => b.textContent === look).click();
+};
 const mark = (id) => card.shortcutElements[id].contentGroup;
 const room = (id) => $(`.room-polygon[data-room-id="${id}"]`);
 
@@ -60,21 +64,21 @@ describe('looks', () => {
         expect(currentLook({ config: { look: 'drawing' } }).id).toBe('pictures');
     });
 
-    it('the button on the map draws the next look and the screen keeps it', async () => {
+    it('a look picked in the menu is drawn and the screen keeps it', async () => {
         await open();
         const lamp = card.shortcutElements.lamp;
         expect($('.dm-drawn')).toBeNull();
-        $('.dm-look-btn').click();
+        pick('Drawing');
         await vi.waitFor(() => expect(card.shortcutElements.lamp).not.toBe(lamp));
         expect($('.dm-drawn')).not.toBeNull();
         expect(localStorage.getItem('dm-look')).toBe('drawing');
-        expect($('.dm-look-btn').title).toContain(LOOKS[0].label);
+        expect(LOOKS.map(l => l.label)).toContain('Drawing');
     });
 
     it('a browser that keeps nothing still switches', async () => {
         const block = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('blocked'); });
         await open();
-        $('.dm-look-btn').click();
+        pick('Drawing');
         await vi.waitFor(() => expect($('.dm-drawn')).not.toBeNull());
         block.mockRestore();
     });

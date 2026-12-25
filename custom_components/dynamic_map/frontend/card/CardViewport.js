@@ -4,6 +4,9 @@ import { hideRoomPanel } from './RoomPanel.js';
 import { updateRoomAlerts } from './RoomAlerts.js';
 import { orientPresence } from './PresenceLayer.js';
 import { placeRoomNames } from '../core/DrawnMap.js';
+import { stageRect } from './chrome/Frame.js';
+
+const PADDING = 0.04;   // the walls and the badges on them; the controls have rows of their own
 
 /**
  * Phones, and tablets held upright (the wall Redmi is ~800x1280), get
@@ -21,13 +24,14 @@ export function applyAutoCrop(host) {
     host.focusedRoomId = null;
     host.syncFocusPill();
     hideRoomPanel(host);
-    const rect = host.getBoundingClientRect();
-    host.isNarrow = isSheetLayout(rect.width, rect.height);
+    const card = host.getBoundingClientRect();
+    host.isNarrow = isSheetLayout(card.width, card.height);
     if (host.renderRoot) host.renderRoot.classList.toggle('dm-narrow', host.isNarrow);
+    const rect = stageRect(host);   // after the class: a narrow card has a taller foot
     const vp = computeViewport({
         rooms: host.rooms, imgW: host.imgW, imgH: host.imgH,
         screenW: rect.width, screenH: rect.height,
-        rotationMode: host.rotationMode, flips: host.flips
+        rotationMode: host.rotationMode, flips: host.flips, padding: PADDING
     });
     host.viewport = vp;
     host.isRotated = vp.isRotated;

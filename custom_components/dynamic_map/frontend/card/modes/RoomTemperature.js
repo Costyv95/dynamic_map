@@ -1,13 +1,13 @@
-/**
- * Opt-in room temperature tint: `room_temperature: true` colours every
- * room by its temperature, cool blue to warm red across
- * `temperature_range` (default 16..28 °C). A room's reading comes from,
- * in order: the room's own `temperature_entity`, a sensor badge parented
- * to the room, or the first temperature sensor in the room's HA area.
- */
+import { MapGeometry } from '../../shared/MapGeometry.js';
+import { badgePercent } from '../BadgeRoom.js';
 
-import { MapGeometry } from '../shared/MapGeometry.js';
-import { badgePercent } from './BadgeRoom.js';
+/**
+ * A room's temperature, and its colour: cool blue to warm red across
+ * `temperature_range` (default 16..28 °C). A room's reading comes from, in
+ * order: the room's own `temperature_entity`, a sensor badge parented to the
+ * room or standing in it, or a room sensor in its Home Assistant area. The
+ * Climate mode shows them (MapModes.js); the room panel draws the trend.
+ */
 
 const COOL = [59, 130, 246];   // blue
 const MID = [16, 185, 129];    // green
@@ -37,6 +37,19 @@ function isTempSensor(hass, id) {
     return a.device_class === 'temperature' || /^°[CF]$|^K$/.test(a.unit_of_measurement || '');
 }
 
+/** A gadget's own warmth (a tablet's battery, a chip) says nothing about the room it is in. */
+const isGadget = (id, ent) => !!ent.entity_category || /(battery|device|cpu|chip|board|processor|internal)_temp/.test(id);
+
+/** Whether the house has any temperature to show. */
+export function hasTemperatures(host, hass) {
+    return !!hass && !!hass.states && Object.keys(hass.states).some(id => isTempSensor(hass, id));
+}
+
+export function temperatureRange(host) {
+    const range = host.config && host.config.temperature_range;
+    return Array.isArray(range) && range.length === 2 ? range : [16, 28];
+}
+
 /** A sensor with a numeric reading right now (unavailable/unknown never wins over a live one). */
 function live(hass, id) {
     return !!id && !!hass.states[id] && Number.isFinite(Number(hass.states[id].state));
@@ -56,7 +69,7 @@ export function roomTemperatureEntity(host, hass, room) {
         let fallback = null;
         for (const [id, ent] of Object.entries(hass.entities)) {
             const area = ent.area_id || (ent.device_id && devices[ent.device_id] ? devices[ent.device_id].area_id : null);
-            if (area !== room.area_id || ent.hidden || !isTempSensor(hass, id)) continue;
+            if (area !== room.area_id || ent.hidden || !isTempSensor(hass, id) || isGadget(id, ent)) continue;
             if (live(hass, id)) return id;
             fallback = fallback || id;
         }
@@ -73,15 +86,16 @@ export function roomTemperature(host, hass, room) {
     return Number.isFinite(v) ? v : null;
 }
 
-/** Colour for a room under the card's config, or null when the feature is off / no reading. */
+/** The room's colour in Climate mode, or null without a reading. */
 export function roomTint(host, hass, room) {
-    if (!host.config || !host.config.room_temperature) return null;
-    const range = Array.isArray(host.config.temperature_range) && host.config.temperature_range.length === 2 ? host.config.temperature_range : [16, 28];
-    return tempColor(roomTemperature(host, hass, room), range[0], range[1]);
+    const t = roomTemperature(host, hass, room);
+    return t === null ? null : tempColor(t, ...temperatureRange(host));
 }
 
-/** Signature of all room tints, to restyle only when a reading changed. */
-export function tintSignature(host, hass) {
-    if (!host.config || !host.config.room_temperature) return '';
-    return (host.rooms || []).map(r => roomTint(host, hass, r) || '-').join('|');
+export function temperatureBadge(host, hass, room) {
+    const t = roomTemperature(host, hass, room);
+    return t === null ? null : { text: `${Math.round(t)}°`, color: tempColor(t, ...temperatureRange(host)) };
 }
+
+/** All room tints as one string, to restyle only when a reading changed. */
+export const tintSignature = (host, hass) => (host.rooms || []).map(r => roomTint(host, hass, r) || '-').join('|');

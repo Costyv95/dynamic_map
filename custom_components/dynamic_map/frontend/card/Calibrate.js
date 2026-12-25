@@ -3,7 +3,7 @@ import { zoomToRoom } from './RoomFocus.js';
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
 /**
- * Calibrate positions (#1354): 📍 next to the floor chips, for admins only.
+ * Calibrate positions (#1354), from the menu, for admins only.
  * A guided flow so it needs no explaining:
  *   1. pick who is carrying the phone (defaults to the logged-in person's),
  *   2. tap the room you are standing in: the map zooms into it,
@@ -20,24 +20,21 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 const SECONDS = 20;
 export const ENOUGH_SPOTS = 3;
 
-export function buildCalibrate(host) {
+/** For admins only; `calibrate: false` takes it out of the menu (chrome/MenuItems.js). */
+export function canCalibrate(host) {
     const hass = host._hass;
-    if (!host.topLeftUI || !hass || !hass.user || !hass.user.is_admin || !hass.callWS) return;
-    if (host.config && host.config.calibrate === false) return;
-    const btn = document.createElement('button');
-    btn.className = 'dm-icon-btn dm-calib-btn' + (host._calib ? ' active' : '');
-    btn.title = 'Calibrate positions';
-    btn.textContent = '📍';
-    btn.addEventListener('click', (e) => { e.stopPropagation(); host._calib ? stopCalibrate(host) : startCalibrate(host); });
-    host.topLeftUI.appendChild(btn);
-    // A floor switch rebuilds the card; carry on calibrating on the new floor.
+    return !!(hass && hass.user && hass.user.is_admin && hass.callWS) && host.config.calibrate !== false;
+}
+
+export const toggleCalibrate = (host) => { host._calib ? stopCalibrate(host) : void startCalibrate(host); };
+
+/** A floor switch rebuilds the card; carry on calibrating on the new floor. */
+export function resumeCalibrate(host) {
     if (host._calib) { host._calib.room = null; mount(host); }
 }
 
 export async function startCalibrate(host) {
     host._calib = { tracker: null, trackers: [], fingerprints: [], busy: false, room: null, note: '', left: 0, saved: null };
-    const btn = host.renderRoot && host.renderRoot.querySelector('.dm-calib-btn');
-    if (btn) btn.classList.add('active');
     if (host.focusedRoomId && host.zoomOutToDefault) host.zoomOutToDefault();
     mount(host);
     await refresh(host);
@@ -47,8 +44,6 @@ export function stopCalibrate(host) {
     const zoomed = host._calib && host._calib.room;
     unmount(host);
     host._calib = null;
-    const btn = host.renderRoot && host.renderRoot.querySelector('.dm-calib-btn');
-    if (btn) btn.classList.remove('active');
     if (zoomed && host.zoomOutToDefault) host.zoomOutToDefault();
 }
 
