@@ -179,6 +179,22 @@ list_entities:
   description: >-
     Every entity (id, name, area) and every area (id, name), without states. Admins and the users in
     house_writers only.
+scan_pass:
+  name: Let a phone send a recording of the house
+  description: >-
+    Replies with url, pass and until: with them a phone can send one recording of the house to the
+    house app, for a day. Admins and the users in house_writers only.
+  fields:
+    floor:
+      name: Floor
+      required: true
+      selector:
+        number: {min: 0, max: 20, mode: box}
+    by:
+      name: By
+      description: The person the caller asks for.
+      selector:
+        text:
 save_shortcut:
   name: Save a map shortcut
   description: >-

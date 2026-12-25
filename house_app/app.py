@@ -29,6 +29,7 @@ from flow_signal import signal
 from ha_proxy import HomeAssistant
 from models import Models
 from object_views import ObjectViews
+from scan_pass import ScanPasses
 from scans import Scans
 from store import Conflict, Invalid, Store
 
@@ -174,6 +175,7 @@ if __name__ == "__main__":
 
     async def scanned(scan):
         return bool(flows_token) and await signal(f"{signals}/house.scanned", flows_token, scan)
+    scans = Scans(env.get("HOUSE_SCANS", "/scans"), home_assistant, scanned, ScanPasses(env.get("HOUSE_TOKEN", ""), env["PAGE_ORIGIN"]))
     web.run_app(make_app(env.get("HOUSE_DATA", "/data"), env.get("HOUSE_TOKEN", ""), home_assistant, draw,
-                         env.get("HOUSE_MODELS_TOKEN"), Scans(env.get("HOUSE_SCANS", "/scans"), home_assistant, scanned)),
+                         env.get("HOUSE_MODELS_TOKEN"), scans),
                 port=int(os.environ.get("PORT", "8160")), access_log=None)

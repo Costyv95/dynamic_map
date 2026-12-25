@@ -157,6 +157,19 @@ class HouseLink:
         except (aiohttp.ClientError, TimeoutError, ValueError) as err:
             raise HouseError("The house app is not answering. Try again in a minute.") from err
 
+    async def async_scan_pass(self, floor: int, by: str):
+        """{url, pass, until} for a phone to send one recording of the house to the app (house_app/scan_pass.py)."""
+        if not self.url:
+            raise HouseError("Only the house app takes recordings of the house")
+        try:
+            async with async_get_clientsession(self.hass).post(
+                    f"{self.url}/api/house/scan-pass", json={"floor": floor, "by": by}, headers=self.headers, timeout=SAVE) as resp:
+                resp.raise_for_status()
+                return await resp.json()
+        except (aiohttp.ClientError, TimeoutError, ValueError) as err:
+            _LOGGER.warning("no scan pass for %s: %s", by, err or type(err).__name__)
+            raise HouseError("The house app is not answering. Try again in a minute.") from err
+
     async def async_undo(self, revision: int, oid: str | None, by: str):
         """Take back what one save did to the objects, or to one of them."""
         if not self.url:

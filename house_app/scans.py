@@ -5,7 +5,8 @@
     POST /scans/NAME?size=TOTAL&offset=AT   the next piece as the body -> {have}, with {scan} once complete
 
 A recording is gigabytes over Wi-Fi from a phone that may lock its screen, so it
-comes in pieces, and a broken upload goes on where it stopped. Kept outside the
+comes in pieces, and a broken upload goes on where it stopped. The page is signed in;
+Portal's phone app brings a pass for its one recording instead (scan_pass.py). Kept outside the
 house's data (HOUSE_SCANS): it is private, large, and no copy of it goes to git.
 """
 import asyncio
@@ -47,9 +48,26 @@ def about(path):
 
 
 class Scans:
-    def __init__(self, root, home_assistant, tell, keep_free=KEEP_FREE):
-        self.root, self.ha, self.tell, self.keep_free = root, home_assistant, tell, keep_free
+    def __init__(self, root, home_assistant, tell, passes, keep_free=KEEP_FREE):
+        self.root, self.ha, self.tell, self.passes, self.keep_free = root, home_assistant, tell, passes, keep_free
         self.busy = set()
+
+    async def _sender(self, request, changes=False):
+        """{by, and with a pass: name, floor}, or the refusal."""
+        given = request.headers.get("Authorization", "")
+        if given:
+            said = self.passes.read(given.removeprefix("Bearer "), request.match_info["name"])
+            if not said:
+                raise web.HTTPUnauthorized(text="This pass has run out or is for another recording.")
+            return said
+        if changes:
+            self.ha.same_page(request)
+        return {"by": await self.ha.person(request)}
+
+    def _whole(self, sender):
+        """The stored file of a pass's recording, or None. Its name says so, as the last answer can get lost."""
+        end = f"-{sender['name']}" if "name" in sender else None
+        return next((n for n in os.listdir(self.root) if end and n.endswith(end)), None)
 
     def _part(self, request):
         name, size = request.match_info["name"], request.query.get("size", "")
@@ -62,13 +80,16 @@ class Scans:
         return os.path.getsize(part) if os.path.exists(part) else 0
 
     async def state(self, request):
-        await self.ha.person(request)
-        return web.json_response({"have": self._have(self._part(request)[2])}, headers={"Cache-Control": "no-store"})
+        sender = await self._sender(request)
+        _, size, part = self._part(request)
+        whole = self._whole(sender)
+        return web.json_response({"have": size, "done": True} if whole else {"have": self._have(part)}, headers={"Cache-Control": "no-store"})
 
     async def piece(self, request):
-        self.ha.same_page(request)
-        person = await self.ha.person(request)
+        sender = await self._sender(request, changes=True)
         name, size, part = self._part(request)
+        if self._whole(sender):
+            return web.json_response({"have": size, "done": True})
         if part in self.busy:
             return web.json_response({"error": "This file is being sent already."}, status=423)
         self.busy.add(part)
@@ -82,7 +103,7 @@ class Scans:
             await asyncio.to_thread(self._append, part, data)
             if have + len(data) < size:
                 return web.json_response({"have": have + len(data)})
-            return await self._finish(name, size, part, person)
+            return await self._finish(name, size, part, sender)
         finally:
             self.busy.discard(part)
 
@@ -91,18 +112,19 @@ class Scans:
         with open(part, "ab") as fh:
             fh.write(data)
 
-    async def _finish(self, name, size, part, person):
+    async def _finish(self, name, size, part, sender):
         try:
             scan = await asyncio.to_thread(about, part)
         except (ValueError, KeyError) as err:
             os.remove(part)
             return web.json_response({"error": str(err)}, status=422)
-        stored = f"{datetime.now():%Y%m%d-%H%M%S}.zip"
+        stored = f"{datetime.now():%Y%m%d-%H%M%S}" + (f"-{name}" if "name" in sender else ".zip")
         os.replace(part, os.path.join(self.root, stored))
-        log.info("scan %s (%s, %s bytes) by %s: %s", stored, name, size, person, scan)
-        if not await self.tell({"scan": stored, "bytes": size, **scan}):
+        log.info("scan %s (%s, %s bytes) by %s: %s", stored, name, size, sender["by"], scan)
+        if not await self.tell({"scan": stored, "bytes": size, **({"floor": sender["floor"]} if "floor" in sender else {}), **scan}):
             log.error("scan %s is stored, but its flow did not start", stored)
         return web.json_response({"have": size, "scan": scan})
 
     def add_to(self, app):
-        app.add_routes([web.get(rf"/scans/{{name:{NAME}}}", self.state), web.post(rf"/scans/{{name:{NAME}}}", self.piece)])
+        app.add_routes([web.get(rf"/scans/{{name:{NAME}}}", self.state), web.post(rf"/scans/{{name:{NAME}}}", self.piece),
+                        web.post("/api/house/scan-pass", self.passes.ask)])
