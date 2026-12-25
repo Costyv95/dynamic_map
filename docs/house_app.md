@@ -86,3 +86,11 @@ The same flow also makes one 3D file per floor, for whoever wants to walk or fly
 - The files of one house share one zero point, so loading them all gives the whole house. `model` in `config_floorN.json` places a floor (its keys: `render/model/real.js`), and `metres_per_unit` gives its scale. The map's editor keeps both and does not show them.
 - The map knows no heights. `asset.extras` says which numbers are estimates; the scan (#7666) replaces them.
 - To look at one: `node render/render.mjs --dir IN OUT --floor N` also writes `OUT/floorN.glb`.
+
+## Recordings of the house (#7666)
+
+https://house.home.lan/scan takes a zipped recording of the iPhone app Stray Scanner (video, depth, camera positions) in pieces, and goes on after a lost connection (`house_app/scans.py`, `frontend/page/scan.js`). It is for the first bench only: later the map gets a Scan button of its own.
+
+- Stored on .202 in `/opt/data/house-scans`, outside the house's data and its backup: it is private and must never reach git. The app looks inside the zip and refuses what is no recording.
+- Then it signals `house.scanned`, and the flow `dynamic_map/scan-received` copies the file to the desktop (`~/.local/share/house-scans`) and wakes `ha_dev`.
+- A broken upload leaves a `.part` file there; delete it by hand when nobody goes on with it.

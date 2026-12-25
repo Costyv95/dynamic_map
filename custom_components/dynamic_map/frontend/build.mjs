@@ -12,14 +12,16 @@ import { build } from 'rolldown';
 
 export const ENTRIES = ['custom-svg-map.js', 'dynamic-map-panel.js'];
 const STATIC = ['editor.css', 'polybool.min.js'];   // the panel loads these by URL
+const PAGE_ENTRIES = ['page.js', 'scan.js'];
+const PAGE_HTML = ['index.html', 'scan.html'];
 const PAGE_STATIC = ['manifest.webmanifest', 'icon.svg'];
 const here = fileURLToPath(new URL('.', import.meta.url));
 
 export async function buildFrontend(outDir, version = 'dev', { page = false } = {}) {
     mkdirSync(outDir, { recursive: true });
-    for (const entry of page ? [...ENTRIES, 'page.js'] : ENTRIES) {
+    for (const entry of page ? [...ENTRIES, ...PAGE_ENTRIES] : ENTRIES) {
         await build({
-            input: join(here, entry === 'page.js' ? 'page' : '', entry),
+            input: join(here, PAGE_ENTRIES.includes(entry) ? 'page' : '', entry),
             logLevel: 'warn',
             output: { file: join(outDir, entry), format: 'esm', codeSplitting: false, minify: true, postBanner: `/* dynamic_map ${version} */` },
         });
@@ -27,8 +29,10 @@ export async function buildFrontend(outDir, version = 'dev', { page = false } = 
     for (const name of STATIC) copyFileSync(join(here, name), join(outDir, name));
     if (!page) return;
     for (const name of PAGE_STATIC) copyFileSync(join(here, 'page', name), join(outDir, name));
-    const html = readFileSync(join(here, 'page', 'index.html'), 'utf8');
-    writeFileSync(join(outDir, 'index.html'), html.replaceAll('?v=VERSION', `?v=${version}`));
+    for (const name of PAGE_HTML) {
+        const html = readFileSync(join(here, 'page', name), 'utf8');
+        writeFileSync(join(outDir, name), html.replaceAll('?v=VERSION', `?v=${version}`));
+    }
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

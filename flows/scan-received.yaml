@@ -1,0 +1,31 @@
+apiVersion: flows/v1
+kind: Flow
+metadata:
+  name: scan-received
+  project: dynamic_map
+  description: "A recording of the house arrived (house_app/scans.py): copy it to the desktop, where it is processed, and wake ha_dev. The processing steps come here once the one-room test has chosen them (#7666)."
+spec:
+  params:
+    scan: { type: string, required: true }
+  triggers:
+    - event: { name: house.scanned }
+      with: { scan: "${{ event.data.scan }}" }
+  steps:
+    - id: fetch
+      uses: command
+      on: { labels: [desk] }
+      deadline: 60m
+      with:
+        argv:
+          - bash
+          - -lc
+          - >-
+            [[ "$1" =~ ^[0-9-]+\.zip$ ]] || exit 77;
+            D=$HOME/.local/share/house-scans; mkdir -p -m 700 $D &&
+            rsync -t --partial -e "ssh -F $HOME/.ssh/config -o BatchMode=yes" "root@192.168.1.202:/opt/data/house-scans/$1" $D/
+          - fetch
+          - "${{ params.scan }}"
+  on_end:
+    - flow: bugs/agent-wake
+      when: [ok]
+      with: { title: "House scan ${{ ended.params.scan }} is here (#7666)", message: "It is in ~/.local/share/house-scans on the desktop. Process it and tell Costi." }

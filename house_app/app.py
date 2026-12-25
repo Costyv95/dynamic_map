@@ -8,6 +8,7 @@
     POST /api/house/pictures/N    {files: {name: base64}}: what render/ drew of floor N
     /api/house/models...          the floors as 3D files (models.py)
     GET  /, /app/FILE             the app's own page (frontend/page/, built)
+    /scan, /scans/NAME            recordings of the house from a phone (scans.py)
     /me, /ha/...                  who is signed in, and Home Assistant for that page (ha_proxy.py)
     GET  /health
 
@@ -23,8 +24,10 @@ from aiohttp import web
 
 import storage
 from draw_flow import DrawFlow
+from flow_signal import signal
 from ha_proxy import HomeAssistant
 from models import Models
+from scans import Scans
 from store import Conflict, Invalid, Store
 
 WAIT_S = 25
@@ -123,18 +126,22 @@ async def page(request):
     return web.FileResponse(path, headers={"Cache-Control": cache, "X-Content-Type-Options": "nosniff"})
 
 
+async def scan_page(_request):
+    return web.FileResponse(os.path.join(WEB, "scan.html"), headers={"Cache-Control": "no-cache"})
+
+
 async def health(request):
     return web.json_response({"ok": True, "revision": request.app[STORE].revision})
 
 
-def make_app(root, token, home_assistant=None, on_save=None, models_token=None):
+def make_app(root, token, home_assistant=None, on_save=None, models_token=None, scans=None):
     if len(token) < 24:
         raise SystemExit("HOUSE_TOKEN is missing or too short")
     if models_token is not None and len(models_token) < 24:
         raise SystemExit("HOUSE_MODELS_TOKEN is too short")
     app = web.Application(middlewares=[signed_in], client_max_size=MAX_BODY)
     app[STORE], app[TOKEN], app[CHANGED], app[ON_SAVE] = Store(root), token, asyncio.Condition(), on_save
-    app.add_routes([web.get("/health", health), web.get("/", page), web.get("/app/{name}", page),
+    app.add_routes([web.get("/health", health), web.get("/", page), web.get("/scan", scan_page), web.get("/app/{name}", page),
                     web.get("/api/house", house),
                     web.get("/api/house/files/{name:.+}", file), web.post("/api/house/save", save),
                     web.post(r"/api/house/pictures/{floor:\d+}", pictures)])
@@ -143,6 +150,8 @@ def make_app(root, token, home_assistant=None, on_save=None, models_token=None):
     app[READ_ONLY] = {models.index: models_token, models.get: models_token}
     if home_assistant:
         home_assistant.add_to(app)
+    if scans:
+        scans.add_to(app)
     if on_save:
         on_save.add_to(app)
     return app
@@ -152,7 +161,11 @@ if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
     env = os.environ
     home_assistant = HomeAssistant(env["HA_URL"], env["HA_TOKEN"], env["GATE_URL"], env["PAGE_ORIGIN"])
-    draw = DrawFlow(env["FLOWS_SIGNAL_URL"], env["FLOWS_TOKEN"]) if env.get("FLOWS_TOKEN") else None
+    signals, flows_token = env.get("FLOWS_SIGNALS_URL"), env.get("FLOWS_TOKEN")
+    draw = DrawFlow(f"{signals}/house.saved", flows_token) if flows_token else None
+
+    async def scanned(scan):
+        return bool(flows_token) and await signal(f"{signals}/house.scanned", flows_token, scan)
     web.run_app(make_app(env.get("HOUSE_DATA", "/data"), env.get("HOUSE_TOKEN", ""), home_assistant, draw,
-                         env.get("HOUSE_MODELS_TOKEN")),
+                         env.get("HOUSE_MODELS_TOKEN"), Scans(env.get("HOUSE_SCANS", "/scans"), home_assistant, scanned)),
                 port=int(os.environ.get("PORT", "8160")), access_log=None)
