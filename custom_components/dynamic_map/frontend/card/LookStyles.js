@@ -6,8 +6,9 @@
 export const LOOK_STYLES = `
     .dm-drawn .room-polygon, .dm-drawn .room-polygon.dm-selected { filter: none; }
     .dm-drawn .room-polygon.dm-lit {
-        fill: var(--dm-room-lit, color-mix(in srgb, var(--dm-lamp) var(--dm-lit-share), var(--dm-paper)));
-        stroke: var(--dm-room-lit, color-mix(in srgb, var(--dm-lamp) var(--dm-lit-share), var(--dm-paper)));
+        --dm-lit: color-mix(in srgb, var(--dm-lamp) calc(var(--dm-lit-share) * var(--dm-glow-opacity)), var(--dm-paper));   /* as much light as a glow has */
+        fill: var(--dm-lit);
+        stroke: var(--dm-lit);
         stroke-width: var(--dm-lit-edge);
     }
     .dm-drawn .dm-mark, .dm-drawn .dm-mark-hit, .dm-drawn .room-label { scale: var(--dm-u, 1); }
