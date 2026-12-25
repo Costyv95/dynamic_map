@@ -1,4 +1,4 @@
-import { CameraManager } from './card/CameraManager.js';
+import { Camera } from './core/Camera.js';
 import { CARD_STYLES } from './card/CardStyles.js';
 import { mapPointToView } from './core/Viewport.js';
 import { SVG_NS, buildScene } from './core/MapScene.js';
@@ -147,7 +147,6 @@ class CustomSvgMap extends HTMLElement {
         buildAbove(this);
         // Clicking the background (not a room or a shortcut) exits room focus.
         this.svg.addEventListener('click', (e) => {
-            if (this._cameraDragged) return;
             const t = e.target;
             if (t && t.closest && t.closest('.room-polygon, .shortcut-group')) return;
             if (this.focusedRoomId) this.zoomOutToDefault();
@@ -160,8 +159,8 @@ class CustomSvgMap extends HTMLElement {
         buildRoomPanelEl(this);
         resumeCalibrate(this);
 
-        if (this.cameraManager) this.cameraManager.destroy();
-        this.cameraManager = new CameraManager(this.svg, this);
+        if (this.camera) this.camera.destroy();
+        this.camera = new Camera(this.svg, this, { bindPointers: true });
         if (this.animationFrame) cancelAnimationFrame(this.animationFrame);
         this.lastTime = performance.now();
         this.animate(this.lastTime);
@@ -178,13 +177,13 @@ class CustomSvgMap extends HTMLElement {
         }, px, py);
     }
 
-    /** Called by CameraManager when the user starts a manual pan/pinch/wheel. */
+    /** Called by the camera when the user starts a manual pan/pinch/wheel. */
     onManualCameraStart() {
         if (this._vbAnimFrame) { cancelAnimationFrame(this._vbAnimFrame); this._vbAnimFrame = null; }
         settleViewBox(this);
     }
 
-    /** Called by CameraManager when a manual zoom snaps back to the full view. */
+    /** Called by the camera when a manual zoom snaps back to the full view. */
     onCameraReset() {
         if (this.focusedRoomId) {
             this.focusedRoomId = null;

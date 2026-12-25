@@ -30,8 +30,7 @@ generation.
   `ShortcutDefs.js`, `ShortcutInteractions.js` and `ShortcutDeps.js` carry
   the effects, defs, tap handling and the entity-dependency skip.
 - `card/` - card-only features: `AmbientTint.js`, `PresenceLayer.js`,
-  `RoomFocus.js` (tap actions and zoom camera), `CameraManager.js`,
-  `OverlayManager.js` + `overlay/*` (long-press menus).
+  `RoomFocus.js` (tap actions and zooming to a room), `OverlayManager.js` + `overlay/*` (long-press menus).
   - `chrome/` - the frame round the map and its controls. A new control gets
     its own file, fills a slot of `host.frame` (`Frame.js`) and is listed in
     `Controls.js`; something seldom needed is an entry in `MenuItems.js`.
@@ -52,7 +51,7 @@ token path). Both boot `EditorApp` from `editor.js`.
   state into the preview.
 - `editor/ToolRouter.js` turns Pointer Events into calls on
   `tools/ShortcutTool.js`, `tools/RoomTool.js`, `tools/WallTool.js`; unclaimed
-  drags pan the `core/Camera.js`.
+  drags pan the `core/Camera.js`, the same camera as the card's (there `bindPointers` makes every drag a pan).
 - `editor/EditorStateManager.js` holds the floor data, selection, layers
   (rooms / objects / decor / walls) and undo (`HistoryManager.js`).
 - `editor/EditorUI.js` owns `ui/Toolbar.js` and `ui/Inspector.js`; the

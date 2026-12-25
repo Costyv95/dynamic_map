@@ -36,7 +36,7 @@ describe('card detached and re-attached', () => {
         card.remove();
         expect(card.animationFrame).toBe(null);   // no loop while off the page
         document.body.appendChild(card);
-        expect(card.cameraManager).toBeTruthy();
+        expect(card.camera).toBeTruthy();
         expect(card.animationFrame).not.toBe(null);
         const before = card.vb.w;
         wheel(card);

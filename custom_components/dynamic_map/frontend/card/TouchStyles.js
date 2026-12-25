@@ -6,8 +6,8 @@
  */
 export const TOUCH_STYLES = `
     .dm-render-root { -webkit-tap-highlight-color: transparent; }
-    /* One finger still scrolls a dashboard; the card owns two-finger pinch (and pans once zoomed). */
-    .dm-stage > svg { touch-action: pan-x pan-y; }
+    /* The map owns its gestures (core/Camera.js): one finger pans, two pinch; the browser would cancel them to scroll. */
+    .dm-stage > svg { touch-action: none; }
     @media (pointer: coarse) {
         .dm-focus-pill { min-height: var(--dm-tap); box-sizing: border-box; }
         .dm-focus-pill .dm-pill-x { width: 32px; height: 32px; }

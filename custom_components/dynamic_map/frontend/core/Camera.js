@@ -2,14 +2,15 @@
  * ViewBox camera driven by Pointer Events: one-finger / mouse pan, two-
  * finger pinch, wheel zoom. Works on any host with `vb`, `defaultVb`,
  * `imgW`, `updateViewBox()` and optional `onManualCameraStart()` /
- * `onCameraReset()`. The caller forwards pointer events (so an editor can
- * decide when a drag is a pan and when it is a tool); wheel is bound here.
+ * `onCameraReset()`. The wheel is bound here. With `bindPointers` every drag
+ * is a pan (the card); without it the caller forwards pointer events, so an
+ * editor can decide when a drag is a pan and when it is a tool.
  *
  * `maxOut` is how far past the default view the user may zoom out (1 =
  * snap back to the default like the card; larger values allow overview).
  */
 export class Camera {
-    constructor(svg, host, { maxOut = 1, minFraction = 0.05, bindWheel = true } = {}) {
+    constructor(svg, host, { maxOut = 1, minFraction = 0.05, bindPointers = false } = {}) {
         this.svg = svg;
         this.host = host;
         this.maxOut = maxOut;
@@ -18,12 +19,31 @@ export class Camera {
         this.panning = false;
         this.dragged = false;
         this.pinch = null;
-        this._onWheel = (e) => this.wheel(e);
-        if (bindWheel) svg.addEventListener('wheel', this._onWheel, { passive: false });
+        this._listening = new AbortController();
+        const { signal } = this._listening;
+        svg.addEventListener('wheel', e => this.wheel(e), { passive: false, signal });
+        if (bindPointers) this._bindPointers(signal);
     }
 
     destroy() {
-        this.svg.removeEventListener('wheel', this._onWheel);
+        this._listening.abort();
+    }
+
+    /** Capture phase: badges keep `pointerup` to themselves, and a drag may start or end on one. */
+    _bindPointers(signal) {
+        const on = { capture: true, signal };
+        this.svg.addEventListener('pointerdown', (e) => {
+            if (e.button > 0) return;   // a right click opens a menu that swallows its pointerup
+            this.pointerDown(e);
+            if (this.pointers.size === 1) this.startPan(e);
+        }, on);
+        this.svg.addEventListener('pointermove', e => this.pointerMove(e), on);
+        this.svg.addEventListener('pointerup', e => this.pointerUp(e), on);
+        this.svg.addEventListener('pointercancel', e => this.pointerUp(e), on);
+        // A mouse drag ends in a click on what lies under it, which is no tap on that room (detail 0: a click from code).
+        this.svg.addEventListener('click', (e) => { if (this.dragged && e.detail > 0) e.stopPropagation(); }, on);
+        // Not in the capture phase: there, leaving any badge or room would count as leaving the map.
+        this.svg.addEventListener('pointerleave', e => this.pointerUp(e), { signal });
     }
 
     /** Screen pixels per viewBox unit. */
@@ -54,6 +74,8 @@ export class Camera {
     }
 
     pointerDown(e) {
+        // A primary pointer is the first one down: any other is one whose pointerup never came.
+        if (e.isPrimary) { this.pointers.clear(); this.pinch = null; }
         this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
         if (this.pointers.size === 2) this._beginPinch();
     }
