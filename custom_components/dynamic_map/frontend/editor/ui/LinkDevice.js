@@ -8,7 +8,8 @@ import { gridInRoom, typicalScale, selectBadge } from './AreaImport.js';
 /**
  * Adding a device: it goes on an object that is already in the house, or
  * becomes a new one. The objects offered are the drawn ones without a device,
- * those in the device's room first, and there those its kind of device fits.
+ * those in the device's room first, then those called like it ("Fridge plug",
+ * "Fridge"), then those its kind of device fits.
  */
 const NEW = 'new';
 
@@ -18,13 +19,16 @@ function areaOf(hass, id) {
     return entry ? entry.area_id || hass.devices?.[entry.device_id]?.area_id || null : null;
 }
 
-/** [{ sc, room, near, fits }] of the objects `entityId` may belong to, the best first. */
+const words = (text) => String(text || '').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(w => w.length > 2);
+
+/** [{ sc, room, named, near, fits }] of the objects `entityId` may belong to, the best first. */
 export function objectsFor(entityId, { shortcuts, rooms }, hass) {
     const domain = entityId.split('.')[0], area = areaOf(hass, entityId);
+    const said = new Set(words(`${entityId.split('.')[1]} ${hass?.states?.[entityId]?.attributes?.friendly_name || ''}`));
     return shortcuts.filter(sc => isDrawnKind(kindOf(sc)) && !sc.entity_id).map(sc => {
         const room = roomOfBadge(rooms, sc);
-        return { sc, room, near: !!area && room?.area_id === area, fits: OBJECT_KINDS[kindOf(sc)].takes.includes(domain) };
-    }).filter(o => o.fits || o.near).sort((a, b) => (b.near - a.near) || (b.fits - a.fits) || String(a.sc.name).localeCompare(String(b.sc.name)));
+        return { sc, room, named: words(`${sc.name} ${OBJECT_KINDS[kindOf(sc)].label}`).filter(w => said.has(w)).length, near: !!area && room?.area_id === area, fits: OBJECT_KINDS[kindOf(sc)].takes.includes(domain) };
+    }).filter(o => o.fits || o.near).sort((a, b) => (b.near - a.near) || (b.named - a.named) || (b.fits - a.fits) || String(a.sc.name).localeCompare(String(b.sc.name)));
 }
 
 /** A new object for the device, in its room when that is on this floor. */

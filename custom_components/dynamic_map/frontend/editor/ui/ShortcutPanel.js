@@ -53,7 +53,7 @@ function renderIdentity(ctx, sc, decor) {
         ...state.rooms.map(r => ({ value: r.id, label: `Room: ${r.name || 'Unnamed'}` }))];
     return section('Object', [
         field('Name', textInput({ value: sc.name || '', placeholder: 'e.g. Desk lamp', onInput: (v) => { sc.name = v; state.requestDrawCallback(); }, onChange: () => { commit(); ctx.syncLists(); } })),
-        field('Entity', entityField, { hint: decor ? 'A Home Assistant device that belongs to this: its state then shows on it, and a tap works it.' : 'The Home Assistant entity this badge shows and controls.' }),
+        field('Entity', entityField, { hint: decor ? 'A Home Assistant device that belongs to this: its state then shows on it, and a tap works what is safe to tap (never a lock or a valve).' : 'The Home Assistant entity this badge shows and controls.' }),
         decor ? null : field('What it is', select([{ value: '', label: 'Not said' }, ...kindOptions(k => !isDrawnKind(k))], sc.kind || '', (v) => { if (v) sc.kind = v; else delete sc.kind; commit(); ctx.refresh(); })),
         field('Part of', select(wholes(state, sc), sc.part_of || '', (v) => { if (v) sc.part_of = v; else delete sc.part_of; commit(); }), { hint: 'A part moves and turns with what it belongs to.' }),
         decor ? null : field('Type', select(SHORTCUT_TYPES, sc.type || 'generic', (v) => { applyTypePreset(sc, v); commit(); ctx.refresh(); }),

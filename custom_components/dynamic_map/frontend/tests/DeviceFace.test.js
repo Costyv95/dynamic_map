@@ -40,6 +40,11 @@ describe('a device on a piece of furniture (#7744)', () => {
         expect(hass.callService).toHaveBeenCalled();
     });
 
+    it('a door contact shows a door, other contacts the icon of their domain', () => {
+        const icon = (device_class) => withFaces([{ ...FRIDGE, entity_id: 'binary_sensor.x' }], { states: { 'binary_sensor.x': { state: 'on', attributes: { device_class } } } })[1].config.icon;
+        expect([icon('door'), icon('window'), icon(undefined)]).toEqual(['🚪', '🪟', '🔔']);
+    });
+
     it('a tap never unlocks a door', () => {
         const hass = on('lock.front', 'locked');
         const host = scene([{ ...FRIDGE, id: 'door', kind: 'door', entity_id: 'lock.front' }], hass);

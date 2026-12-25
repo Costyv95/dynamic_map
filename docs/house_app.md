@@ -27,6 +27,41 @@ the same house.
 restart. Phone positioning, the card and Portal read that copy, so the map works while the app is
 down; only saving fails, and says so. An app that has no floors (a lost disk) is never copied.
 
+## The things in the house
+
+`shortcuts_floorN.json` is the one list of the things on a floor (#7744): furniture, doors, lamps, sensors, appliances.
+Every look, the 3D file, the chores and the services read it. One record per thing:
+
+| Field | Meaning |
+|---|---|
+| `id` | lasting; a rescan or a replacement keeps it |
+| `kind` | one of `frontend/object_kinds.json`: its label, usual size, which entities it takes, and whether it is furniture, an opening, a device or clutter. A new kind is one entry there |
+| `entity_id`, `entities` | the entity that shows and works it, and more that belong to it. Neither is needed |
+| `part_of` | the object this is a part of; a part moves and turns with it |
+| `position`, `scaleX`, `scaleY`, `rotation` | in the units of the drawing, like walls and rooms, so correcting the floor's scale moves everything together |
+| `above`, `tall`, `size` | metres: height over the floor, own height, and the real size of a thing shown as a badge |
+| `source`, `unconfirmed` | `agent` or `scan` when no person put it there; `unconfirmed` until a person says it is right |
+
+**Drawn objects with a device.** A sofa, fridge or door with an `entity_id` is drawn from its size, and its device's badge stands on it
+(`shared/DeviceFace.js`). That badge is made when the floor is read (id `<id>~device`) and never saved. A tap on a lock or a valve does nothing.
+
+**Changing them.** The editor, or the service `dynamic_map.change_objects` with a list of operations, all saved together or none:
+
+```yaml
+changes:
+  - {do: move, id: fur_f2_2_sofa, by: [0.5, 0]}     # metres, x to the right and y down on the map
+  - {do: turn, room: Living room, by: 180}          # a whole room, around its middle
+  - {do: link, id: fur_f2_9_fridge, entity_id: switch.fridge}
+```
+
+The operations are `add`, `move`, `turn`, `resize`, `rename`, `replace`, `link`, `unlink`, `attach`, `copy`, `confirm` and `remove`
+(`object_ops.py` says what each takes). `list_objects` finds objects by floor, room, kind, name or entity.
+
+**Who did what.** The app compares every save with the one before and logs each object that changed in
+`/opt/data/house/objects.jsonl` (`house_app/object_log.py`): when, who, and how (`hand`, `agent`, `scan`, `system`, `undo`).
+No caller has to report anything. `object_history` reads the log; `undo_object_change` takes back one save, or one object of it, and
+is refused when the object was changed again since.
+
 ## Its own page
 
 `https://house.home.lan` is the map and the editor without Home Assistant's interface or Portal:

@@ -1,4 +1,5 @@
 import { el, section, textInput, checkbox, colorInput } from './dom.js';
+import { hasFace } from '../../shared/DeviceFace.js';
 import { renderConditions } from './ConditionsBuilder.js';
 
 /**
@@ -13,7 +14,7 @@ export function renderStatesPanel(ctx, sc) {
     const cards = cfg.states.map((st, idx) => renderState(ctx, sc, st, idx, commit));
     return section('States', [
         el('div.dm-hint', {}, 'The first state whose conditions match wins; the default state is the fallback. Use 👁 Preview to see and edit a state on the map.'),
-        cards.length ? cards : el('div.dm-empty', {}, 'No states: the badge always shows its default look.'),
+        cards.length ? cards : el('div.dm-empty', {}, hasFace(sc) ? 'The usual ones of its device.' : 'No states: the badge always shows its default look.'),
         el('button', { type: 'button', onClick: () => {
             cfg.states.push({ id: `st_${Date.now()}`, name: 'New state', state_entity: sc.entity_id || '', operator: '==', value: '',
                 color: localStorage.getItem('lastStateColor') || '#ffffff', icon: '', _expanded: true });

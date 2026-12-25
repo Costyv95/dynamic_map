@@ -1,6 +1,6 @@
 import { drawnKind } from './ObjectKinds.js';
 import { BASE_SIZE, shortcutFrame } from './ShortcutGeometry.js';
-import { ICON_FOR, TYPE_FOR, applyTypePreset } from './DeviceBadge.js';
+import { TYPE_FOR, iconFor, applyTypePreset } from './DeviceBadge.js';
 
 /**
  * The device on a drawn object. A sofa, a fridge or a door that has an entity is
@@ -27,7 +27,7 @@ export function deviceFace(sc, hass = null) {
         face.type = 'sensor';
         Object.assign(face.config, { temperature_entity: id, value_template: own.value_template || `{states('${id}')}${unit}` });
     } else {
-        Object.assign(face.config, { shape: 'circle', color: '#0ea5e9', icon: own.icon || ICON_FOR[domain] || '🔌' });
+        Object.assign(face.config, { shape: 'circle', color: '#0ea5e9', icon: own.icon || iconFor(hass, id) || '🔌' });
         applyTypePreset(face, TYPE_FOR[domain] || 'generic');
     }
     return face;

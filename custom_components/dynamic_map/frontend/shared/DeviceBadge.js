@@ -6,7 +6,14 @@ import { DEFAULT_DATA_BASE } from './DataUrl.js';
  * a device on a piece of furniture is drawn with it (DeviceFace.js).
  */
 export const TYPE_FOR = { light: 'light', media_player: 'media', vacuum: 'vacuum', climate: 'generic', switch: 'generic', fan: 'generic', input_boolean: 'generic', cover: 'generic', lock: 'generic', binary_sensor: 'generic', valve: 'generic', camera: 'generic' };
-export const ICON_FOR = { switch: '🔌', fan: '🌀', input_boolean: '🔘', cover: '🪟', lock: '🔒', climate: '🌡️', media_player: '🎵', light: '💡', vacuum: '🤖', valve: '🚰', binary_sensor: '🔔', camera: '📷' };
+const ICON_FOR = { switch: '🔌', fan: '🌀', input_boolean: '🔘', cover: '🪟', lock: '🔒', climate: '🌡️', media_player: '🎵', light: '💡', vacuum: '🤖', valve: '🚰', binary_sensor: '🔔', camera: '📷' };
+const ICON_FOR_CLASS = { door: '🚪', garage_door: '🚪', opening: '🚪', window: '🪟', motion: '🏃', occupancy: '🏃', presence: '🏃', moisture: '💧', smoke: '🔥', heat: '🔥', lock: '🔒' };
+
+/** The icon of an entity: a door's contact shows a door, not the bell of its domain. */
+export const iconFor = (hass, id) => {
+    const domain = id.split('.')[0];
+    return (domain === 'binary_sensor' && ICON_FOR_CLASS[hass?.states?.[id]?.attributes?.device_class]) || ICON_FOR[domain] || '';
+};
 
 const uid = (p) => `${p}_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
 
@@ -93,7 +100,7 @@ export function badgeFor(hass, id, pos, roomId, scale = 3) {
         delete sc.config.shape;
     } else {
         sc.type = TYPE_FOR[domain] || 'generic';
-        sc.config.icon = ICON_FOR[domain] || '';
+        sc.config.icon = iconFor(hass, id);
     }
     applyTypePreset(sc, sc.type);
     return sc;

@@ -72,8 +72,8 @@ per orientation; `OrientationProps.js` the low-level oriented read/write;
 Everything lives in `<config>/dynamic_map_data/`: `rooms_floorN.json`,
 `shortcuts_floorN.json`, `config_floorN.json` (canvas, floor colour,
 rotation mode, flips, walls), `outside.json`, `icons/`. Floors are drawn:
-furniture, doors and windows are decor shortcuts with `config.furniture`
-(ADR 015). A `bg_floorN.png` is read only on a floor without a canvas. The schema is
+furniture, doors and windows are objects with a drawn `kind`
+(`frontend/object_kinds.json`; the list of things is in `docs/house_app.md`). A `bg_floorN.png` is read only on a floor without a canvas. The schema is
 unchanged by the 4.0 unification; keys starting with `_` are editor runtime
 state and are never saved.
 

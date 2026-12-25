@@ -24,6 +24,12 @@ describe('adding a device to the house (#7744)', () => {
         expect(objectsFor('media_player.tv', { shortcuts: OBJECTS, rooms: ROOMS }, HASS).map(o => o.sc.id)).toEqual(['unit', 'sofa', 'office unit']);
     });
 
+    it('offers what is called like the device before the rest', () => {
+        const objects = [thing('Bed', 'bed', 90), thing('Counter', 'counter', 80), thing('Cooler', 'fridge', 20)];
+        const hass = { states: { 'switch.plug_3': { state: 'on', attributes: { friendly_name: 'Fridge plug' } } } };
+        expect(objectsFor('switch.plug_3', { shortcuts: objects, rooms: ROOMS }, hass)[0].sc.name).toBe('Cooler');
+    });
+
     it('goes on the object picked: nothing is added, and the object is selected', async () => {
         const c = ctx(), done = openAddDevice(c, 'media_player.tv');
         const radios = [...document.querySelectorAll('.dm-object-choice input')];
