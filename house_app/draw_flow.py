@@ -1,4 +1,4 @@
-"""Has the floors drawn again after a save: a signal to the Flows flow ha_agent/map-pictures (render/).
+"""Has the floors drawn again after a save: a signal to the Flows flow dynamic_map/map-pictures (render/).
 
 A person edits in bursts, so the signal waits until the house has been left alone
 for QUIET_S. A signal that is lost costs little: the flow also runs every night.

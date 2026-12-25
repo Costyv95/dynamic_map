@@ -5,7 +5,7 @@
  *   node render.mjs --dir IN OUT    floors from files in IN, pictures into OUT (to look at a change)
  *   --floor N                       only that floor        --again   also what is drawn already
  *
- * The last line is one JSON object: what was drawn, what was up to date.
+ * The last line is the result Flows shows: what was drawn, what was up to date.
  */
 import { createHash } from 'node:crypto';
 import { globSync, readFileSync } from 'node:fs';
@@ -48,5 +48,6 @@ for (const { floor, files, key } of todo) {
     await house.publish(floor, { [names.about]: Buffer.from(JSON.stringify({ key, made_by, ...about })), [names.color]: Buffer.from(color, 'base64'), [names.light]: Buffer.from(light, 'base64') });
     done.push({ floor, seconds: Math.round((Date.now() - start) / 1000) });
 }
-console.log(JSON.stringify({ drawn: done, up_to_date: kept }));
+const summary = done.length ? `drew floor ${done.map(d => `${d.floor} (${d.seconds} s)`).join(', ')}` : 'every floor was up to date';
+console.log(`FLOWS_RESULT ${JSON.stringify({ status: 'ok', summary, output: { drawn: done, up_to_date: kept } })}`);
 process.exit(0);

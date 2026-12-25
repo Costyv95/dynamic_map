@@ -11,7 +11,7 @@ services:
       HA_URL: http://192.168.1.55:8123
       GATE_URL: http://gate:8117/check
       PAGE_ORIGIN: https://house.home.lan
-      FLOWS_SIGNAL_URL: http://flows.home.lan/v1/projects/ha_agent/signals/house.saved
+      FLOWS_SIGNAL_URL: http://flows.home.lan/v1/projects/dynamic_map/signals/house.saved
     env_file: /opt/secrets/house.env  # HOUSE_TOKEN, HA_TOKEN (Home Assistant's user "House app"), FLOWS_TOKEN, from Yale's project `house`
     # Outside the stack folder: deploy.sh's rsync --delete never touches it.
     volumes:
