@@ -1,0 +1,102 @@
+"""The house app: the one place the house is stored (docs/house_app.md).
+
+    GET  /api/house?since=REV     {revision, files: {name: sha256}, floors, names}; with `since`
+                                  it answers when there is a newer revision, or after WAIT_S
+    GET  /api/house/files/NAME    one file
+    POST /api/house/save          {files: {name: content | null}, base?: {name: sha256}, by}
+                                  -> {revision, changed}; 409 {conflicts} when `base` moved on
+    GET  /health
+"""
+import asyncio
+import hmac
+import logging
+import mimetypes
+import os
+
+from aiohttp import web
+
+import storage
+from store import Conflict, Invalid, Store
+
+WAIT_S = 25
+MAX_BODY = 8 * 1024 * 1024
+STORE = web.AppKey("store", Store)
+TOKEN = web.AppKey("token", str)
+CHANGED = web.AppKey("changed", asyncio.Condition)
+log = logging.getLogger("house")
+
+
+@web.middleware
+async def signed_in(request, handler):
+    if request.path != "/health":
+        given = request.headers.get("Authorization", "").removeprefix("Bearer ")
+        if not hmac.compare_digest(given.encode(), request.app[TOKEN].encode()):
+            return web.json_response({"error": "sign in first"}, status=401)
+    return await handler(request)
+
+
+def manifest(app):
+    store = app[STORE]
+    return {**store.manifest(), "floors": storage.discover_floors(store.files_dir),
+            "names": {str(n): name for n, name in storage.floor_names(store.files_dir).items()}}
+
+
+async def house(request):
+    app, since = request.app, request.query.get("since")
+    if since is not None:
+        async with app[CHANGED]:
+            try:
+                # Not `newer`: after a restore from backup the revision can be lower.
+                await asyncio.wait_for(app[CHANGED].wait_for(lambda: str(app[STORE].revision) != since), WAIT_S)
+            except TimeoutError:
+                pass
+    return web.json_response(await asyncio.to_thread(manifest, app))
+
+
+async def file(request):
+    path = storage.resolve_data_file(request.app[STORE].files_dir, request.match_info["name"])
+    if path is None:
+        return web.json_response({"error": "no such file"}, status=404)
+    body = await asyncio.to_thread(lambda: open(path, "rb").read())
+    return web.Response(body=body, content_type=mimetypes.guess_type(path)[0] or "application/octet-stream",
+                        headers={"Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff"})
+
+
+async def save(request):
+    app = request.app
+    try:
+        body = await request.json()
+        files, base, by = body["files"], body.get("base"), str(body.get("by") or "unknown")[:80]
+    except (ValueError, KeyError, TypeError, AttributeError):
+        return web.json_response({"error": "expected {files, base?, by}"}, status=400)
+    try:
+        changed = await asyncio.to_thread(app[STORE].save, files, by, base)
+    except Invalid as err:
+        return web.json_response({"error": str(err)}, status=400)
+    except Conflict as err:
+        return web.json_response({"error": str(err), "conflicts": err.names}, status=409)
+    if changed:
+        log.info("revision %s by %s: %s", app[STORE].revision, by, ", ".join(changed))
+        async with app[CHANGED]:
+            app[CHANGED].notify_all()
+    return web.json_response({"revision": app[STORE].revision, "changed": changed})
+
+
+async def health(request):
+    return web.json_response({"ok": True, "revision": request.app[STORE].revision})
+
+
+def make_app(root, token):
+    if len(token) < 24:
+        raise SystemExit("HOUSE_TOKEN is missing or too short")
+    app = web.Application(middlewares=[signed_in], client_max_size=MAX_BODY)
+    app[STORE], app[TOKEN], app[CHANGED] = Store(root), token, asyncio.Condition()
+    app.add_routes([web.get("/health", health), web.get("/api/house", house),
+                    web.get("/api/house/files/{name:.+}", file), web.post("/api/house/save", save)])
+    return app
+
+
+if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
+    web.run_app(make_app(os.environ.get("HOUSE_DATA", "/data"), os.environ.get("HOUSE_TOKEN", "")),
+                port=int(os.environ.get("PORT", "8160")), access_log=None)

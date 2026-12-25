@@ -5,30 +5,17 @@ admin user. Responses keep the legacy ``{"success": bool, ...}`` body shape
 the frontend expects, but now also carry meaningful HTTP status codes.
 """
 import logging
-import os
 
-import aiohttp
 from aiohttp import web
 
-from homeassistant.components.http import HomeAssistantView
-from homeassistant.helpers import area_registry, device_registry, entity_registry, floor_registry
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers import device_registry, entity_registry
 
-from .const import (
-    CONF_ANTHROPIC_API_KEY,
-    CONF_SIDECAR_URL,
-    CONF_TEXTURE_MODEL,
-    CONF_TEXTURE_SIDECAR_URL,
-    DATA_DIR,
-    DOMAIN,
-    URL_BASE_DATA,
-)
-from . import data_feed, storage, texture_gen
+from .const import DOMAIN, URL_BASE_DATA
+from . import storage
+from .house_link import HouseError
 from .panel_entry import PANEL_ENTRY_URL, panel_entry_js
 
 _LOGGER = logging.getLogger(__name__)
-
-TEXTURE_TIMEOUT = aiohttp.ClientTimeout(total=240)
 
 from .views_base import DynamicMapView  # noqa: F401  (re-exported)
 from .views_tools import (
@@ -60,8 +47,6 @@ class DynamicMapSaveView(DynamicMapView):
                 "config_floorN.json, outside.json or quick_actions.json."
             )
 
-        save_path = os.path.join(self.data_dir, filename)
-
         content = data.get("content")
         if content is None:
             return self.error("Missing content.")
@@ -69,11 +54,12 @@ class DynamicMapSaveView(DynamicMapView):
             return self.error(f"Content has the wrong shape for {filename}.")
 
         try:
-            await self.hass.async_add_executor_job(storage.write_json_atomic, save_path, content)
+            await self.house.async_save({filename: content}, by=request["hass_user"].name)
+        except HouseError as err:
+            return self.error(str(err), status=502)
         except OSError as err:
             _LOGGER.error("Failed to save %s: %s", filename, err)
             return self.error(str(err), status=500)
-        data_feed.changed(self.hass, filename)
         return self.json({"success": True})
 
 

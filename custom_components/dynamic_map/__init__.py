@@ -14,11 +14,14 @@ from homeassistant.helpers.start import async_at_started
 from homeassistant.loader import async_get_integration
 
 from . import data_feed, roborock_maps, storage
+from .house_link import HouseLink
 from .position import PositionManager
 from .shortcut_services import ShortcutServices
 from .vacuum_schedules import VacuumScheduler
 from .const import (
     CONF_ANTHROPIC_API_KEY,
+    CONF_HOUSE_TOKEN,
+    CONF_HOUSE_URL,
     CONF_SHORTCUT_WRITERS,
     CONF_SIDECAR_URL,
     CONF_TEXTURE_MODEL,
@@ -43,6 +46,8 @@ CONFIG_SCHEMA = vol.Schema(
                 # configuration.yaml keeps validating. Ignored.
                 vol.Optional(CONF_SIDECAR_URL): cv.url,
                 vol.Optional(CONF_ANTHROPIC_API_KEY): cv.string,
+                vol.Inclusive(CONF_HOUSE_URL, "house"): cv.url,
+                vol.Inclusive(CONF_HOUSE_TOKEN, "house"): cv.string,
                 vol.Optional(CONF_TEXTURE_MODEL): cv.string,
                 vol.Optional(CONF_TEXTURE_SIDECAR_URL): cv.url,
                 vol.Optional(CONF_TEXTURE_SIDECAR_TOKEN): cv.string,
@@ -71,6 +76,8 @@ async def async_setup(hass: HomeAssistant, config: dict):
         CONF_TEXTURE_SIDECAR_TOKEN: conf.get(CONF_TEXTURE_SIDECAR_TOKEN),
     }
 
+    house = hass.data[DOMAIN]["house"] = HouseLink(hass, conf.get(CONF_HOUSE_URL), conf.get(CONF_HOUSE_TOKEN))
+
     # Open cards reload when a data file changes; shortcuts can be edited one at a time.
     data_feed.async_setup(hass)
     ShortcutServices(hass, conf.get(CONF_SHORTCUT_WRITERS)).async_start()
@@ -84,6 +91,7 @@ async def async_setup(hass: HomeAssistant, config: dict):
         await hass.async_add_executor_job(os.makedirs, data_dir)
     if created := await hass.async_add_executor_job(storage.ensure_global_lists, data_dir):
         _LOGGER.debug("Dynamic Map: created empty %s", ", ".join(created))
+    house.async_start()
 
     await hass.http.async_register_static_paths(
         [

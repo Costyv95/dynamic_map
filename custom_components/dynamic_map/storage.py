@@ -1,7 +1,6 @@
 """Filesystem naming rules and helpers for Dynamic Map data files.
 
-This module is deliberately free of Home Assistant imports so it can be
-unit-tested outside a HA environment.
+Free of Home Assistant imports: the house app (house_app/) runs on it too.
 """
 import json
 import os
@@ -20,6 +19,7 @@ ALLOWED_SAVE_RE = re.compile(r"^(?:(?:rooms|shortcuts|config)_floor\d+\.json|out
 FLOOR_NUM_RE = re.compile(r"^(?:rooms|shortcuts|config|bg)_floor(\d+)\.(?:json|png)$")
 
 ICON_EXTENSIONS = (".png", ".jpg", ".jpeg", ".svg", ".webp")
+ICON_RE = re.compile(r"^icons/[A-Za-z0-9_-][A-Za-z0-9._-]*$")
 
 # Global list files the card asks for on every load. They are optional, so a
 # fresh install has none and every load logs a 404 in the browser console.
@@ -30,6 +30,24 @@ GLOBAL_LIST_FILES = ("outside.json", "quick_actions.json")
 def is_allowed_data_filename(filename):
     """Return True if filename is one of the per-floor data files we manage."""
     return bool(filename) and bool(ALLOWED_SAVE_RE.match(filename))
+
+
+def is_icon_name(filename):
+    """Return True for a custom icon, named as its path in the data dir."""
+    return bool(ICON_RE.match(filename or "")) and filename.lower().endswith(ICON_EXTENSIONS)
+
+
+def is_data_file(filename):
+    """Return True for every file that is part of the house: what the editor saves, floor pictures, icons."""
+    return is_allowed_data_filename(filename) or bool(FLOOR_NUM_RE.match(filename or "")) or is_icon_name(filename)
+
+
+def list_data_files(data_dir):
+    """Names of the house's files in data_dir; backups and leftovers are not part of it."""
+    names = os.listdir(data_dir) if os.path.isdir(data_dir) else []
+    icons = os.path.join(data_dir, "icons")
+    names += [f"icons/{n}" for n in os.listdir(icons)] if os.path.isdir(icons) else []
+    return sorted(n for n in names if is_data_file(n) and os.path.isfile(os.path.join(data_dir, n)))
 
 
 def resolve_data_file(data_dir, rel):
@@ -108,31 +126,41 @@ def _lock_for(path):
         return _path_locks.setdefault(os.path.abspath(path), threading.Lock())
 
 
-def write_json_atomic(path, content):
-    """Write content as JSON to path without ever leaving it half-written.
+def json_bytes(content):
+    """The bytes a JSON data file is stored as."""
+    return json.dumps(content, ensure_ascii=False, indent=2).encode()
 
-    The JSON goes to a temp file of its own in the same directory, is fsynced,
-    and then os.replace()s the old file, so a crash or full disk mid-write
-    leaves the previous version in place. The previous version is also kept as
-    ``<name>.bak``, one save deep, because config_floorN.json is the only copy
-    of a hand-drawn floor. Saves of one path run one at a time (#1739): two
-    editor tabs saving together each finish whole, the later one wins.
+
+def write_bytes_atomic(path, data, keep_previous=False):
+    """Write data to path without ever leaving it half-written.
+
+    The bytes go to a temp file of its own in the same directory, are fsynced,
+    and then os.replace() the old file, so a crash or full disk mid-write
+    leaves the previous version in place. keep_previous keeps that version as
+    ``<name>.bak``, one save deep. Saves of one path run one at a time
+    (#1739): two editor tabs saving together each finish whole, the later one wins.
     """
     with _lock_for(path):
-        fd, tmp_path = tempfile.mkstemp(dir=os.path.dirname(path) or ".",
-                                        prefix=os.path.basename(path) + ".", suffix=".tmp")
+        folder = os.path.dirname(path) or "."
+        os.makedirs(folder, exist_ok=True)
+        fd, tmp_path = tempfile.mkstemp(dir=folder, prefix=os.path.basename(path) + ".", suffix=".tmp")
         try:
-            with os.fdopen(fd, "w", encoding="utf-8") as handle:
-                json.dump(content, handle, ensure_ascii=False, indent=2)
+            with os.fdopen(fd, "wb") as handle:
+                handle.write(data)
                 handle.flush()
                 os.fsync(handle.fileno())
             os.chmod(tmp_path, 0o644)   # mkstemp makes 0600; the data dir is served read-only
-            if os.path.exists(path):
+            if keep_previous and os.path.exists(path):
                 shutil.copy2(path, f"{path}.bak")
             os.replace(tmp_path, path)
         finally:
             if os.path.exists(tmp_path):
                 os.remove(tmp_path)
+
+
+def write_json_atomic(path, content):
+    """Save JSON, keeping the previous version: without the house app this is the only copy."""
+    write_bytes_atomic(path, json_bytes(content), keep_previous=True)
 
 
 def ensure_global_lists(data_dir):

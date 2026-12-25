@@ -115,7 +115,11 @@ For agents and scripts that should change one object, not save the whole file (#
 | `dynamic_map.save_shortcut` | `floor`, `shortcut` | `{shortcut, created}` |
 | `dynamic_map.delete_shortcut` | `floor`, `id` | `{deleted}`: pass it back to save to undo |
 
-`save_shortcut` adds the object when its `id` is missing or unknown (it then needs `name`, `type` and `position`, given as `[x, y]` in map % for both layouts or as `{horizontal, vertical}`; `scaleX`/`scaleY` default to 1). Otherwise it changes only the keys given: `config` merges one level deep, `null` removes a key, and `_` runtime keys are dropped. A new `entity_id` must exist and a `parent` must be a room on that floor. Writes keep the one-deep `.bak` like the editor's, and open cards reload through the `dynamic_map/data/subscribe` feed. An editor tab still open on older data overwrites the change on its next Save.
+`save_shortcut` adds the object when its `id` is missing or unknown (it then needs `name`, `type` and `position`, given as `[x, y]` in map % for both layouts or as `{horizontal, vertical}`; `scaleX`/`scaleY` default to 1). Otherwise it changes only the keys given: `config` merges one level deep, `null` removes a key, and `_` runtime keys are dropped. A new `entity_id` must exist and a `parent` must be a room on that floor. Open cards reload through the `dynamic_map/data/subscribe` feed. An editor tab still open on older data overwrites the change on its next Save.
+
+### Where the files are kept
+
+Without further configuration, in `/config/dynamic_map_data`. With `house_url` and `house_token`, in the [house app](docs/house_app.md), and that folder is a copy of it.
 
 ## Security model
 
@@ -139,6 +143,6 @@ python -m pytest tests/
 
 Rules: every source and test file stays under 300 lines (`scratch/check_lines.sh`); new visuals go into `frontend/core/` or `frontend/shortcuts/` so the card and the editor both pick them up.
 
-Real-browser checks (card, standalone editor, and the panel inside a throwaway Home Assistant container) are scripted in `scratch/browser_check/` — see its README. Deployment to a live box: `scratch/deploy.sh` (stamps cache-busting versions into a temp build dir — the repo stays clean — then rsyncs and restarts HA core).
+Real-browser checks (card, standalone editor, and the panel inside a throwaway Home Assistant container) are scripted in `scratch/browser_check/` — see its README. Deployment to a live box: `scratch/deploy.sh` (builds the frontend into two files in a temp dir, rsyncs, and restarts HA core only when Python changed).
 
-Docs: [architecture](docs/project.md) · [module map](docs/map.md) · [decision records](docs/history.md) · [textures & style recipe](docs/textures.md) · [use cases & roadmap](docs/use_cases.md) · [sidecar](docs/server.md)
+Docs: [house app](docs/house_app.md) · [architecture](docs/project.md) · [module map](docs/map.md) · [decision records](docs/history.md) · [textures & style recipe](docs/textures.md) · [use cases & roadmap](docs/use_cases.md) · [sidecar](docs/server.md)
