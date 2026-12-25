@@ -12,10 +12,12 @@
   :root { --bg: #f4f5f7; --panel: #ffffff; --text: #1f2937; --muted: #5b6472; --line: #d9dde3; --primary-color: #0369a1; }
   @media (prefers-color-scheme: dark) {
     :root { --bg: #10151f; --panel: #1a2130; --text: #e6eaf1; --muted: #9aa5b6; --line: #2d3748; --primary-color: #38bdf8;
-      --dm-floor-paper: #121826; --dm-floor-ink: #8590a6; --dm-on-accent: #04130f; }
+      --page-paper: #121826; --page-ink: #8590a6; --page-on-accent: #04130f; }
   }
   :root { --card-background-color: var(--panel); --primary-background-color: var(--bg); --primary-text-color: var(--text);
     --secondary-text-color: var(--muted); --secondary-background-color: var(--bg); --divider-color: var(--line); --text-primary-color: #ffffff; }
+  /* On the elements: their own defaults beat what they inherit. */
+  custom-svg-map, dynamic-map-panel { --dm-floor-paper: var(--page-paper,); --dm-floor-ink: var(--page-ink,); --dm-on-accent: var(--page-on-accent, #ffffff); }
   [hidden] { display: none !important; }
   html, body { height: 100%; margin: 0; background: var(--bg); color: var(--text); font: 16px/1.4 system-ui, sans-serif; }
   #map, #editor { position: fixed; inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }

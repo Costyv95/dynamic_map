@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { readdirSync, readFileSync } from 'fs';
 import { join } from 'path';
 import { CARD_STYLES } from '../card/CardStyles.js';
+import { followFloorTone, readFloorTone, THEME_TOKENS } from '../shared/Theme.js';
 import { OverlayManager } from '../card/OverlayManager.js';
 
 const ROOT = join(__dirname, '..');
@@ -41,10 +42,40 @@ describe('theme tokens', () => {
 
     it('the floor filter reaches every floor surface; the object filter reaches decor only', () => {
         const rule = sel => CARD_STYLES.match(new RegExp(`([^{}]*${sel}[^{}]*)\\{([^}]*)\\}`));
-        for (const sel of ['\\.dm-bg-image', '\\.dm-bg-underlay', '\\.dm-room-plate']) {
+        for (const sel of ['\\.dm-bg-image', '\\.dm-bg-underlay', '\\.dm-room-plate', '\\.room-polygon']) {
             expect(rule(sel)[2]).toContain('var(--dm-floor-filter)');
         }
         expect(rule('\\.dm-decor-layer')[2]).toContain('var(--dm-object-filter)');
+    });
+});
+
+describe('one look for the map and the editor', () => {
+    const editorCss = readFileSync(join(ROOT, 'editor.css'), 'utf8');
+
+    it('the editor reads the shared tokens and declares only its own', () => {
+        const own = [...editorCss.matchAll(/(--dm-[a-z-]+):/g)].map(m => m[1]);
+        const shared = new Set([...THEME_TOKENS.matchAll(/(--dm-[a-z0-9-]+):/g)].map(m => m[1]));
+        expect(own.filter(t => shared.has(t))).toEqual(['--dm-tap']);
+        const optional = /^--dm-room-label/;
+        const used = [...editorCss.matchAll(/var\((--[a-z0-9-]+)/g)].map(m => m[1]).filter(t => t.startsWith('--dm-') && !optional.test(t));
+        expect([...new Set(used)].filter(t => !shared.has(t) && !own.includes(t))).toEqual([]);
+        expect(own.filter(t => t !== '--dm-inspector-w' && !THEME_DOC.includes('`' + t + '`'))).toEqual([]);
+    });
+
+    it('the map is redrawn when the host changes the floor colours, looking at most every few seconds', () => {
+        const host = document.body.appendChild(document.createElement('div'));
+        Object.assign(host, { svg: {}, floorTone: null, loadData: vi.fn() });
+        followFloorTone(host, 10000);
+        expect(host.loadData).not.toHaveBeenCalled();
+        host.style.cssText = '--dm-floor-paper: #0c111b; --dm-floor-ink: #7d879a';
+        followFloorTone(host, 12000);
+        expect(host.loadData).not.toHaveBeenCalled();
+        followFloorTone(host, 15000);
+        expect(host.loadData).toHaveBeenCalledTimes(1);
+        host.floorTone = readFloorTone(host);
+        followFloorTone(host, 25000);
+        expect(host.loadData).toHaveBeenCalledTimes(1);
+        host.remove();
     });
 });
 

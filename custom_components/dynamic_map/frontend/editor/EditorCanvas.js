@@ -6,6 +6,7 @@ import { Camera } from '../core/Camera.js';
 import { MapGeometry } from '../shared/MapGeometry.js';
 import { EditOverlay } from './EditOverlay.js';
 import { applyRoomLabel, roomBox } from '../core/RoomLabels.js';
+import { readFloorTone } from '../shared/Theme.js';
 
 /** A phone-sized screen (the editor's narrow layout). */
 export function isPhone() {
@@ -91,6 +92,7 @@ export class EditorCanvas {
         this.walls = this.state.walls;
         this.shortcuts = this.state.shortcuts;
         this.wallsLayer = null;
+        this.floorTone = readFloorTone(this.container);   // the host's colours, as on its map
         buildScene(this, { bgUrl: this.bgUrl });
         this._builtIds = this.shortcuts.map(s => s.id).join('|');
         this.layout();

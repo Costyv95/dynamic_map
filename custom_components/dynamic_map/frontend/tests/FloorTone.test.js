@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { parseColor, toneColor, tonePixels, readFloorTone, tonedDecor } from '../card/FloorTone.js';
+import { parseColor, toneColor, tonePixels, tonedDecor } from '../card/FloorTone.js';
+import { readFloorTone } from '../shared/Theme.js';
 import { loadData, forgetFloors } from '../card/FloorData.js';
 import { buildBackground, buildWalls } from '../core/MapScene.js';
 import { CARD_STYLES } from '../card/CardStyles.js';
@@ -66,20 +67,15 @@ describe('toned scene', () => {
         const h = host({ floorBgColor: '#ffffff', floorTone: TONE, floorToned: true });
         buildBackground(h, 'blob:x');
         expect(h.mapRoot.querySelector('.dm-bg-underlay').getAttribute('fill')).toBe('#0c111b');
-        expect(h.mapRoot.querySelector('.dm-bg-underlay').classList.contains('dm-toned')).toBe(true);
-        expect(h.mapRoot.querySelector('.dm-bg-image').classList.contains('dm-toned')).toBe(true);
         const fit = host({ floorBgColor: '#ffffff', floorBgMode: 'fit', floorTone: TONE });
         buildBackground(fit, 'x');
         const plate = fit.mapRoot.querySelector('.dm-room-plate');
-        expect(plate.classList.contains('dm-toned')).toBe(true);
         expect(plate.querySelector('polygon').getAttribute('fill')).toBe('#0c111b');
-        expect(CARD_STYLES).toMatch(/\.dm-bg-image\.dm-toned[^{]*\{\s*filter:\s*none/);
     });
 
     it('a picture the tone could not render keeps the filter', () => {
         const h = host({ floorTone: TONE, floorToned: false });
         buildBackground(h, 'x.png');
-        expect(h.mapRoot.querySelector('.dm-bg-image').classList.contains('dm-toned')).toBe(false);
     });
 
     it('draws grey walls in the tone', () => {

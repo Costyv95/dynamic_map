@@ -1,9 +1,10 @@
-/** Card stylesheet: theme tokens with HA fallbacks, glass chrome, rooms. THEME.md documents the tokens. */
+/** Card stylesheet: glass chrome and rooms, on the tokens of shared/Theme.js. */
 import { ROOM_PANEL_STYLES } from './RoomPanelStyles.js';
 import { OVERLAY_STYLES } from './OverlayStyles.js';
 import { TOUCH_STYLES } from './TouchStyles.js';
 import { SEARCH_STYLES } from './SearchStyles.js';
 import { CALIBRATE_STYLES } from './CalibrateStyles.js';
+import { THEME_TOKENS } from '../shared/Theme.js';
 
 export const CARD_STYLES = `
     :host {
@@ -12,55 +13,7 @@ export const CARD_STYLES = `
         height: 100%;
         min-height: 70vh; /* Fallback for non-panel views */
         position: relative;
-        /* Theme tokens. Defaults follow the HA theme; a host page (Portal)
-           overrides any --dm-* on the custom-svg-map element, which beats
-           these :host values. THEME.md lists the contract. */
-        --dm-accent: var(--primary-color, #0ea5e9);
-        --dm-on-accent: #ffffff;
-        --dm-surface: var(--card-background-color, #ffffff);
-        --dm-text: var(--primary-text-color, #1e293b);
-        --dm-muted: var(--secondary-text-color, #64748b);
-        --dm-border: var(--divider-color, #e2e8f0);
-        --dm-glass: color-mix(in srgb, var(--card-background-color, #ffffff) 72%, transparent);
-        --dm-glass-strong: color-mix(in srgb, var(--card-background-color, #ffffff) 94%, transparent);
-        --dm-glass-border: color-mix(in srgb, var(--divider-color, #94a3b8) 45%, transparent);
-        --dm-blur: blur(14px) saturate(1.4);
-        --dm-shadow: 0 8px 28px rgba(0, 0, 0, 0.18);
-        --dm-hover: rgba(127, 127, 127, 0.14);
-        --dm-fill: rgba(127, 127, 127, 0.16);
-        --dm-fill-strong: rgba(127, 127, 127, 0.3);
-        --dm-success: #10b981;
-        --dm-warning: #d97706;
-        --dm-danger: var(--error-color, #ef4444);
-        --dm-info: #0ea5e9;
-        --dm-radius-pill: 999px;
-        --dm-radius-lg: 18px;
-        --dm-radius-md: 12px;
-        --dm-radius-sm: 8px;
-        --dm-font: var(--primary-font-family, var(--paper-font-body1_-_font-family, Roboto, sans-serif));
-        --dm-font-size: 13px;
-        --dm-font-size-sm: 11px;
-        --dm-ease: ease;
-        --dm-duration: 0.2s;
-        /* Smallest tap target; raised on touch screens below. */
-        --dm-tap: 36px;
-        /* Long-press menus and the room-selection bar: a dark HUD by default. */
-        /* Filter on the floor itself: its picture, the colour under it, and the 'fit' room plate
-           (e.g. a dark host: invert(.9) hue-rotate(180deg)). */
-        --dm-floor-filter: none;
-        /* Filter on decor (furniture drawings). Device icons are left alone: their colours are state. */
-        --dm-object-filter: none;
-        /* The floor's own colours instead of a filter: white -> paper, black -> ink (FloorTone.js). */
-        --dm-floor-paper: ;
-        --dm-floor-ink: ;
-        --dm-hud-bg: rgba(15, 23, 42, 0.92);
-        --dm-hud-text: #ffffff;
-        --dm-hud-muted: #94a3b8;
-        --dm-hud-border: rgba(255, 255, 255, 0.15);
-        --dm-hud-fill: rgba(255, 255, 255, 0.1);
-        --dm-hud-fill-strong: rgba(255, 255, 255, 0.2);
-        --dm-hud-accent: #38bdf8;
-        --dm-hud-shadow: 0 16px 36px rgba(0, 0, 0, 0.5);
+        ${THEME_TOKENS}
         font-family: var(--dm-font);
     }
     @media (pointer: coarse) {
@@ -237,8 +190,13 @@ export const CARD_STYLES = `
         background: var(--dm-fill);
         transition: background var(--dm-duration) var(--dm-ease);
     }
-    .dm-bg-image, .dm-bg-underlay, .dm-room-plate { filter: var(--dm-floor-filter); }
-    .dm-bg-image.dm-toned, .dm-bg-underlay.dm-toned, .dm-room-plate.dm-toned { filter: none; }
+    .dm-bg-image, .dm-bg-underlay, .dm-room-plate, .room-polygon { filter: var(--dm-floor-filter); }
+    .dm-presence-dot :is(circle, text) { scale: var(--dm-pin-scale); }
+    .dm-presence-dot circle { filter: var(--dm-pin-filter); }
+    .dm-presence-dot text { filter: var(--dm-pin-ink-filter); }
+    .dm-light-glow { opacity: var(--dm-glow-opacity); }
+    .shortcut-group :is(text, line) { filter: var(--dm-reading-filter); }
+    .shortcut-group image, .dm-oi-icon { filter: var(--dm-picture-filter); }
     .dm-decor-layer { filter: var(--dm-object-filter); }
     .dm-decor-layer.dm-toned { filter: none; }
     .room-polygon {
