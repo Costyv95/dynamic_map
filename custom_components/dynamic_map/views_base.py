@@ -3,7 +3,7 @@ import logging
 
 from homeassistant.components.http import HomeAssistantView
 
-from .const import DATA_DIR, DOMAIN
+from .const import CONF_HOUSE_WRITERS, DATA_DIR, DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -27,10 +27,10 @@ class DynamicMapView(HomeAssistantView):
     def error(self, message, status=400):
         return self.json({"success": False, "error": message}, status_code=status)
 
-    def forbidden_unless_admin(self, request):
-        """Return an error response if the caller is not an admin, else None."""
+    def forbidden_unless_writer(self, request):
+        """An error response unless the caller is an admin or one of `house_writers`, else None."""
         user = request.get("hass_user")
-        if user is None or not user.is_admin:
-            return self.error("Admin privileges required.", status=403)
+        if user is None or not (user.is_admin or user.id in self.hass.data[DOMAIN][CONF_HOUSE_WRITERS]):
+            return self.error("Only who may edit the house can do this.", status=403)
         return None
 

@@ -63,7 +63,7 @@ class DynamicMapGenerateTextureView(DynamicMapView):
     name = "api:dynamic_map:generate_texture"
 
     async def post(self, request):
-        if (denied := self.forbidden_unless_admin(request)) is not None:
+        if (denied := self.forbidden_unless_writer(request)) is not None:
             return denied
         try:
             data = await request.json()

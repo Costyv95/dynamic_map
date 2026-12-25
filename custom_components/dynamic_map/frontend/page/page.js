@@ -1,4 +1,4 @@
-import { connectHass, dashboardCard, needsSignIn, signIn } from './hass.js';
+import { connectHass, dashboardCard, signedOut } from './hass.js';
 
 /**
  * The house app's own page: the map, and the editor for whoever may save. The
@@ -15,23 +15,26 @@ function say(text, retry) {
     $('retry').hidden = !retry;
 }
 
-/** The map follows the house; whoever may save gets the pencil, which opens the editor in the map's place. */
+/** The map follows the house; the pencil opens the editor in the map's place. */
 function showHass(hass) {
     card.hass = hass;
-    card.editorUrl = hass.user?.is_admin ? `${location.origin}/app/dynamic-map-panel.js${version}` : null;
+    card.editorUrl = `${location.origin}/app/dynamic-map-panel.js${version}`;
 }
 
 async function start() {
     say('Opening the house…');
     try {
-        const auth = await signIn();
-        const connection = await connectHass(auth, (next) => {
+        if (await signedOut()) return say('Your sign-in ended.', true);   // reloading goes by Yale
+        const connection = await connectHass((next) => {
             hass = next;
             if (card) showHass(next);
         });
-        connection.addEventListener('disconnected', () => say('Lost the house. Reconnecting…'));
+        connection.addEventListener('disconnected', async () => {
+            say('Lost the house. Reconnecting…');
+            if (await signedOut()) say('Your sign-in ended.', true);
+        });
         connection.addEventListener('ready', () => say(''));
-        connection.addEventListener('reconnect-error', () => { say('Your sign-in ended.', true); });
+        connection.addEventListener('reconnect-error', () => say('Home Assistant refused the house app.', true));
         await customElements.whenDefined('custom-svg-map');
         card = document.createElement('custom-svg-map');
         card.setConfig({ ...await dashboardCard(connection), type: 'custom:custom-svg-map' });
@@ -44,7 +47,7 @@ async function start() {
         say('');
     } catch (error) {
         console.error(error);
-        say(needsSignIn(error) ? 'Your sign-in ended.' : 'Home Assistant is not answering, so the map cannot open yet.', true);
+        say('Home Assistant is not answering, so the map cannot open yet.', true);
     }
 }
 

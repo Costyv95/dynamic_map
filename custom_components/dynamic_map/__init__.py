@@ -72,6 +72,7 @@ async def async_setup(hass: HomeAssistant, config: dict):
 
     hass.data[DOMAIN] = {
         "version": integration.version,
+        CONF_HOUSE_WRITERS: conf.get(CONF_HOUSE_WRITERS) or [],
         CONF_ANTHROPIC_API_KEY: conf.get(CONF_ANTHROPIC_API_KEY),
         CONF_TEXTURE_MODEL: conf.get(CONF_TEXTURE_MODEL),
         CONF_TEXTURE_SIDECAR_URL: conf.get(CONF_TEXTURE_SIDECAR_URL),
