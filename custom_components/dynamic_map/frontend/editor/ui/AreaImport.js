@@ -1,9 +1,9 @@
-import { el, section } from './dom.js?v=3.2.1';
-import { toast } from './Dialog.js?v=3.2.1';
-import { applyTypePreset } from './Presets.js?v=3.2.1';
-import { areaEntities, describeEntity } from '../../card/RoomEntities.js?v=3.2.1';
-import { MapGeometry } from '../../shared/MapGeometry.js?v=3.2.1';
-import { roomBox } from '../../core/RoomLabels.js?v=3.2.1';
+import { el, section } from './dom.js';
+import { toast } from './Dialog.js';
+import { applyTypePreset } from './Presets.js';
+import { areaEntities, describeEntity } from '../../card/RoomEntities.js';
+import { MapGeometry } from '../../shared/MapGeometry.js';
+import { roomBox } from '../../core/RoomLabels.js';
 
 /**
  * "Add this area's devices": one click places a badge for every device of

@@ -1,6 +1,6 @@
-import { el, textInput } from './dom.js?v=3.2.1';
-import { openDialog, toast } from './Dialog.js?v=3.2.1';
-import { ApiManager } from '../../shared/ApiManager.js?v=3.2.1';
+import { el, textInput } from './dom.js';
+import { openDialog, toast } from './Dialog.js';
+import { ApiManager } from '../../shared/ApiManager.js';
 
 /**
  * Outside dashboard: the global outside.json, a fixed info bar

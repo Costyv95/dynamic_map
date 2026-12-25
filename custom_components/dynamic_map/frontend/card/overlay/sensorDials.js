@@ -1,4 +1,4 @@
-import { clampAndPositionOverlay } from './common.js?v=3.2.1';
+import { clampAndPositionOverlay } from './common.js';
 
 /**
  * Sensor radial gauges popup: temperature and humidity rings with comfort

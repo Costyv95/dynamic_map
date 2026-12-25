@@ -1,12 +1,12 @@
-import { ShortcutFactory } from '../shortcuts/ShortcutFactory.js?v=3.2.1';
-import { MapGeometry } from '../shared/MapGeometry.js?v=3.2.1';
-import { labelTransform } from './Viewport.js?v=3.2.1';
-import { WALL_DEFAULT_THICKNESS, WALL_DEFAULT_COLOR } from '../shared/WallGeometry.js?v=3.2.1';
-import { applyRoomLabel, roomBox } from './RoomLabels.js?v=3.2.1';
-import { toneColor } from '../card/FloorTone.js?v=3.2.1';
-import { platePad } from '../shared/FloorPlan.js?v=3.2.1';
-import { setDataHref } from '../shared/DataUrl.js?v=3.2.1';
-import { shortcutFrame } from '../shared/ShortcutGeometry.js?v=3.2.1';
+import { ShortcutFactory } from '../shortcuts/ShortcutFactory.js';
+import { MapGeometry } from '../shared/MapGeometry.js';
+import { labelTransform } from './Viewport.js';
+import { WALL_DEFAULT_THICKNESS, WALL_DEFAULT_COLOR } from '../shared/WallGeometry.js';
+import { applyRoomLabel, roomBox } from './RoomLabels.js';
+import { toneColor } from '../card/FloorTone.js';
+import { platePad } from '../shared/FloorPlan.js';
+import { setDataHref } from '../shared/DataUrl.js';
+import { shortcutFrame } from '../shared/ShortcutGeometry.js';
 
 /**
  * The one SVG scene for a floor, built into a "scene host": an object (the

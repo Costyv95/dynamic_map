@@ -1,8 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
 import { readdirSync, readFileSync } from 'fs';
 import { join } from 'path';
-import { CARD_STYLES } from '../card/CardStyles.js?v=3.2.1';
-import { OverlayManager } from '../card/OverlayManager.js?v=3.2.1';
+import { CARD_STYLES } from '../card/CardStyles.js';
+import { OverlayManager } from '../card/OverlayManager.js';
 
 const ROOT = join(__dirname, '..');
 const THEME_DOC = readFileSync(join(ROOT, 'THEME.md'), 'utf8');

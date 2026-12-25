@@ -1,7 +1,7 @@
-import { shortcutFrame, badgeTransform, screenRotation } from '../shared/ShortcutGeometry.js?v=3.2.1';
-import { resizeCursorFor, HANDLE_DIRS } from './HitTest.js?v=3.2.1';
-import { WALL_DEFAULT_THICKNESS, WALL_DEFAULT_COLOR } from '../shared/WallGeometry.js?v=3.2.1';
-import { suggestedProxies } from './ProxySuggest.js?v=3.2.1';
+import { shortcutFrame, badgeTransform, screenRotation } from '../shared/ShortcutGeometry.js';
+import { resizeCursorFor, HANDLE_DIRS } from './HitTest.js';
+import { WALL_DEFAULT_THICKNESS, WALL_DEFAULT_COLOR } from '../shared/WallGeometry.js';
+import { suggestedProxies } from './ProxySuggest.js';
 
 const ACCENT = '#0ea5e9';
 // Handles grow on touch screens (coarse pointer) so fingers can grab them.

@@ -1,5 +1,5 @@
-import { el, section } from './dom.js?v=3.2.1';
-import { layerOf } from './binding.js?v=3.2.1';
+import { el, section } from './dom.js';
+import { layerOf } from './binding.js';
 
 /** Objects / decor layer with nothing selected: help plus a click-to-select list. */
 export function renderLayerList(ctx, layer) {

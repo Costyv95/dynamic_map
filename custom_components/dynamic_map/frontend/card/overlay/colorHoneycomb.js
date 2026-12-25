@@ -6,7 +6,7 @@
  * stays open so colours can be tried in sequence.
  */
 
-import { placeVisual } from './common.js?v=3.2.1';
+import { placeVisual } from './common.js';
 
 const RINGS = 4;                     // 1 + 6 + 12 + 18 + 24 = 61 cells
 const HEX_R = 11;                    // hexagon radius (px)

@@ -6,8 +6,8 @@
  * to the room, or the first temperature sensor in the room's HA area.
  */
 
-import { MapGeometry } from '../shared/MapGeometry.js?v=3.2.1';
-import { badgePercent } from './BadgeRoom.js?v=3.2.1';
+import { MapGeometry } from '../shared/MapGeometry.js';
+import { badgePercent } from './BadgeRoom.js';
 
 const COOL = [59, 130, 246];   // blue
 const MID = [16, 185, 129];    // green

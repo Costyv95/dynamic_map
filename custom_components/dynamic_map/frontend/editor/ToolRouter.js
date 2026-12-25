@@ -1,10 +1,10 @@
-import { describeTarget } from './HitTest.js?v=3.2.1';
-import { isTyping } from './Keys.js?v=3.2.1';
-import { openShortcutsHelp } from './ui/HelpDialog.js?v=3.2.1';
-import { ShortcutTool } from './tools/ShortcutTool.js?v=3.2.1';
-import { RoomTool } from './tools/RoomTool.js?v=3.2.1';
-import { WallTool } from './tools/WallTool.js?v=3.2.1';
-import { ProxyTool } from './tools/ProxyTool.js?v=3.2.1';
+import { describeTarget } from './HitTest.js';
+import { isTyping } from './Keys.js';
+import { openShortcutsHelp } from './ui/HelpDialog.js';
+import { ShortcutTool } from './tools/ShortcutTool.js';
+import { RoomTool } from './tools/RoomTool.js';
+import { WallTool } from './tools/WallTool.js';
+import { ProxyTool } from './tools/ProxyTool.js';
 
 const TAP_SLOP_PX = 5;
 

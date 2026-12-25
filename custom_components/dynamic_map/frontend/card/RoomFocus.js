@@ -1,6 +1,6 @@
-import { roomViewBox } from '../core/Viewport.js?v=3.2.1';
-import { showRoomPanel, hideRoomPanel } from './RoomPanel.js?v=3.2.1';
-import { choresDockWidth } from './Chores.js?v=3.2.1';
+import { roomViewBox } from '../core/Viewport.js';
+import { showRoomPanel, hideRoomPanel } from './RoomPanel.js';
+import { choresDockWidth } from './Chores.js';
 
 /**
  * Room tap behaviour and the zoom camera: `room_tap_action` / per-room

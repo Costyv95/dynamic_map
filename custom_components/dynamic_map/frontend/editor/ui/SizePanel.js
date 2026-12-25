@@ -1,7 +1,7 @@
-import { el, field, section, segmented, numberInput, checkbox } from './dom.js?v=3.2.1';
-import { shortcutFrame, writeFrame, BASE_SIZE } from '../../shared/ShortcutGeometry.js?v=3.2.1';
-import { readProp, writeProp, previewState, overrideBadge } from './binding.js?v=3.2.1';
-import { isOrientationObject } from '../../shared/OrientationProps.js?v=3.2.1';
+import { el, field, section, segmented, numberInput, checkbox } from './dom.js';
+import { shortcutFrame, writeFrame, BASE_SIZE } from '../../shared/ShortcutGeometry.js';
+import { readProp, writeProp, previewState, overrideBadge } from './binding.js';
+import { isOrientationObject } from '../../shared/OrientationProps.js';
 
 /**
  * Size, rotation and the two layouts, in plain words: width/height in map

@@ -12,8 +12,8 @@
 
 /** Up to this spread between channels (0-255) a colour counts as a grey of
  * the drawing, so near-black navy walls tone too; a purple divider does not. */
-import { parseColor } from '../shared/Color.js?v=3.2.1';
-import { dataFetch } from '../shared/DataUrl.js?v=3.2.1';
+import { parseColor } from '../shared/Color.js';
+import { dataFetch } from '../shared/DataUrl.js';
 
 const GREY_CHROMA = 40;
 

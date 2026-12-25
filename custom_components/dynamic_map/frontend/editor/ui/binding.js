@@ -1,4 +1,4 @@
-import { el } from './dom.js?v=3.2.1';
+import { el } from './dom.js';
 
 /**
  * Where a shortcut field reads from and writes to. With a state previewed

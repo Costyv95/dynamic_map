@@ -1,4 +1,4 @@
-import { zoomToRoom } from './RoomFocus.js?v=3.2.1';
+import { zoomToRoom } from './RoomFocus.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 

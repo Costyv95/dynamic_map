@@ -1,11 +1,9 @@
 """Tool views: floor deletion, HA registry, Roborock rooms, texture generation."""
-import json
 import logging
 import os
 
 import aiohttp
 
-from homeassistant.components.http import HomeAssistantView
 from homeassistant.helpers import area_registry, entity_registry, floor_registry
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
@@ -14,11 +12,11 @@ from .const import (
     CONF_TEXTURE_MODEL,
     CONF_TEXTURE_SIDECAR_TOKEN,
     CONF_TEXTURE_SIDECAR_URL,
-    DATA_DIR,
     DOMAIN,
     URL_BASE_DATA,
 )
 from . import storage, texture_gen
+from .house_link import HouseError
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -47,18 +45,16 @@ class DynamicMapDeleteFloorView(DynamicMapView):
 
         data_dir = self.data_dir
 
-        def delete_files():
-            deleted = False
-            for filename in storage.floor_filenames(floor_num):
-                file_path = os.path.join(data_dir, filename)
-                if os.path.exists(file_path):
-                    os.remove(file_path)
-                    deleted = True
-            return deleted
+        def present():
+            return [n for n in storage.floor_filenames(floor_num) if os.path.exists(os.path.join(data_dir, n))]
 
-        deleted = await self.hass.async_add_executor_job(delete_files)
-        if not deleted:
+        files = await self.hass.async_add_executor_job(present)
+        if not files:
             return self.error(f"No files found for floor {floor_num}.", status=404)
+        try:
+            await self.house.async_save(dict.fromkeys(files), by=request["hass_user"].name)
+        except HouseError as err:
+            return self.error(str(err), status=502)
         return self.json({"success": True, "message": f"Floor {floor_num} deleted."})
 
 
@@ -226,15 +222,10 @@ class DynamicMapGenerateTextureView(DynamicMapView):
         except ValueError as err:
             return self.error(f"Generated SVG rejected: {err}", status=502)
 
-        icons_dir = os.path.join(self.data_dir, "icons")
-        path = os.path.join(icons_dir, filename)
-
-        def _write():
-            os.makedirs(icons_dir, exist_ok=True)
-            with open(path, "w", encoding="utf-8") as fh:
-                fh.write(svg)
-
-        await self.hass.async_add_executor_job(_write)
+        try:
+            await self.house.async_save({f"icons/{filename}": svg}, by=request["hass_user"].name)
+        except HouseError as err:
+            return self.error(str(err), status=502)
         _LOGGER.info("Generated texture %s (%d bytes)", filename, len(svg))
         return self.json(
             {

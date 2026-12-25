@@ -1,14 +1,14 @@
-import { el, field, section, textInput, select, checkbox, colorInput, numberInput } from './dom.js?v=3.2.1';
-import { furnitureKinds } from '../../shared/Furniture.js?v=3.2.1';
-import { confirmDialog, toast } from './Dialog.js?v=3.2.1';
-import { readProp, writeProp, overrideBadge, previewState, layerOf } from './binding.js?v=3.2.1';
-import { applyTypePreset, SHORTCUT_TYPES } from './Presets.js?v=3.2.1';
-import { renderSizePanel } from './SizePanel.js?v=3.2.1';
-import { renderActionsPanel } from './ActionsPanel.js?v=3.2.1';
-import { renderStatesPanel } from './StatesPanel.js?v=3.2.1';
-import { renderVacuumPanel } from './VacuumPanel.js?v=3.2.1';
-import { ApiManager } from '../../shared/ApiManager.js?v=3.2.1';
-import { openRawJson } from './RawJsonDialog.js?v=3.2.1';
+import { el, field, section, textInput, select, checkbox, colorInput, numberInput } from './dom.js';
+import { furnitureKinds } from '../../shared/Furniture.js';
+import { confirmDialog, toast } from './Dialog.js';
+import { readProp, writeProp, overrideBadge, previewState, layerOf } from './binding.js';
+import { applyTypePreset, SHORTCUT_TYPES } from './Presets.js';
+import { renderSizePanel } from './SizePanel.js';
+import { renderActionsPanel } from './ActionsPanel.js';
+import { renderStatesPanel } from './StatesPanel.js';
+import { renderVacuumPanel } from './VacuumPanel.js';
+import { ApiManager } from '../../shared/ApiManager.js';
+import { openRawJson } from './RawJsonDialog.js';
 
 /** The inspector for a selected object or decor item. */
 export function renderShortcutPanel(ctx, sc) {

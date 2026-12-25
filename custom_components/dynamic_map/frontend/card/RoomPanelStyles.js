@@ -1,5 +1,5 @@
 /** Room panel (glass sheet listing the area's devices) — appended to CARD_STYLES. */
-import { CHORES_STYLES } from './ChoresStyles.js?v=3.2.1';
+import { CHORES_STYLES } from './ChoresStyles.js';
 export const ROOM_PANEL_STYLES = `
     /* Room panel: opens with a room's zoom, lists the area's devices. */
     .dm-room-panel {

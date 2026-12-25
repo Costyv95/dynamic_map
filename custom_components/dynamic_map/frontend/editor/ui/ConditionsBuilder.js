@@ -1,4 +1,4 @@
-import { el, textInput, select } from './dom.js?v=3.2.1';
+import { el, textInput, select } from './dom.js';
 
 const OPS = ['==', '!=', '<', '<=', '>', '>=', 'between'].map(v => ({ value: v, label: v }));
 

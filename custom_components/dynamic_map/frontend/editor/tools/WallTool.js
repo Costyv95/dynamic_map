@@ -1,4 +1,4 @@
-import { snapWallPoint, WALL_DEFAULT_THICKNESS, WALL_DEFAULT_COLOR } from '../../shared/WallGeometry.js?v=3.2.1';
+import { snapWallPoint, WALL_DEFAULT_THICKNESS, WALL_DEFAULT_COLOR } from '../../shared/WallGeometry.js';
 
 /**
  * Walls layer: click to drop corners while drawing (axis-snapped unless

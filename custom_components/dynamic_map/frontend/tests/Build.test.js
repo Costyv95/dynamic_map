@@ -1,0 +1,25 @@
+// @vitest-environment node
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { buildFrontend, ENTRIES } from '../build.mjs';
+
+describe('the built frontend (#7662)', () => {
+    let dir;
+    beforeAll(async () => { dir = mkdtempSync(join(tmpdir(), 'dm-build-')); await buildFrontend(dir, '1.2.3-abc'); });
+    afterAll(() => rmSync(dir, { recursive: true, force: true }));
+
+    it('is the entries and the files the panel loads by URL, nothing else', () => {
+        expect(readdirSync(dir).sort()).toEqual([...ENTRIES, 'editor.css', 'polybool.min.js'].sort());
+    });
+
+    it('needs no other module and says its version', () => {
+        for (const entry of ENTRIES) {
+            const code = readFileSync(join(dir, entry), 'utf8');
+            expect(code.startsWith('/* dynamic_map 1.2.3-abc */')).toBe(true);
+            expect(code).not.toMatch(/(^|[;}])\s*import\s*[\w{*'"]|\bimport\(/m);
+        }
+        expect(readFileSync(join(dir, 'custom-svg-map.js'), 'utf8')).toContain('custom-svg-map');
+    });
+});

@@ -1,11 +1,11 @@
-import { floorCanvas, floorBackgroundMode } from '../shared/FloorPlan.js?v=3.2.1';
-import { SVG_NS, buildScene, buildWalls, applyViewport } from '../core/MapScene.js?v=3.2.1';
-import { computeViewport, viewPointToMap, labelTransform, DEFAULT_FLIPS } from '../core/Viewport.js?v=3.2.1';
-import { updateRoomStyles } from '../core/RoomStyles.js?v=3.2.1';
-import { Camera } from '../core/Camera.js?v=3.2.1';
-import { MapGeometry } from '../shared/MapGeometry.js?v=3.2.1';
-import { EditOverlay } from './EditOverlay.js?v=3.2.1';
-import { applyRoomLabel, roomBox } from '../core/RoomLabels.js?v=3.2.1';
+import { floorCanvas, floorBackgroundMode } from '../shared/FloorPlan.js';
+import { SVG_NS, buildScene, buildWalls, applyViewport } from '../core/MapScene.js';
+import { computeViewport, viewPointToMap, labelTransform, DEFAULT_FLIPS } from '../core/Viewport.js';
+import { updateRoomStyles } from '../core/RoomStyles.js';
+import { Camera } from '../core/Camera.js';
+import { MapGeometry } from '../shared/MapGeometry.js';
+import { EditOverlay } from './EditOverlay.js';
+import { applyRoomLabel, roomBox } from '../core/RoomLabels.js';
 
 /** A phone-sized screen (the editor's narrow layout). */
 export function isPhone() {

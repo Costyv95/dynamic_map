@@ -3,7 +3,7 @@
  * Client-side template evaluation: each expression wrapped in {...} is parsed by TemplateExpression.js
  * (no eval, so the card runs under a CSP without 'unsafe-eval') and compiled once per text.
  */
-import { compileExpression } from './TemplateExpression.js?v=3.2.1';
+import { compileExpression } from './TemplateExpression.js';
 
 const compiled = new Map();
 const MAX_COMPILED = 500;

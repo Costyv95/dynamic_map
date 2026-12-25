@@ -1,5 +1,5 @@
-import { isTransparentFill } from '../shared/Color.js?v=3.2.1';
-import { resolveDataUrl, setDataHref } from '../shared/DataUrl.js?v=3.2.1';
+import { isTransparentFill } from '../shared/Color.js';
+import { resolveDataUrl, setDataHref } from '../shared/DataUrl.js';
 
 /**
  * Per-shortcut SVG <defs>: the badge gloss/shadow look and tiled image

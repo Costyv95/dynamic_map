@@ -1,5 +1,5 @@
-import { el, clear, segmented, iconButton } from './dom.js?v=3.2.1';
-import { openOverflowMenu } from './OverflowMenu.js?v=3.2.1';
+import { el, clear, segmented, iconButton } from './dom.js';
+import { openOverflowMenu } from './OverflowMenu.js';
 
 /**
  * Top toolbar: floors, layer, simulated layout + link, add menu, undo/redo,

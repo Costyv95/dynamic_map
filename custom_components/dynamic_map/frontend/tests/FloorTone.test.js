@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { parseColor, toneColor, tonePixels, readFloorTone, tonedDecor } from '../card/FloorTone.js?v=3.2.1';
-import { loadData, forgetFloors } from '../card/FloorData.js?v=3.2.1';
-import { buildBackground, buildWalls } from '../core/MapScene.js?v=3.2.1';
-import { CARD_STYLES } from '../card/CardStyles.js?v=3.2.1';
+import { parseColor, toneColor, tonePixels, readFloorTone, tonedDecor } from '../card/FloorTone.js';
+import { loadData, forgetFloors } from '../card/FloorData.js';
+import { buildBackground, buildWalls } from '../core/MapScene.js';
+import { CARD_STYLES } from '../card/CardStyles.js';
 
 const TONE = { paper: [12, 17, 27], ink: [125, 135, 154] };
 

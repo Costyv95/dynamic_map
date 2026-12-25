@@ -3,8 +3,8 @@
 # core only when something outside frontend/ changed (scratch/deploy_plan.py);
 # DYNAMIC_MAP_FORCE_RESTART=1 forces it.
 #
-# Version stamping happens in a temporary build directory so the repository
-# sources stay clean; only the deployed copy carries the cache-busting ?v= strings.
+# The frontend is built into two files (frontend/build.mjs) in a temporary
+# directory; the sources stay in the repository.
 #
 # Overridable via env:
 #   DYNAMIC_MAP_REMOTE       (default ghemo_smoto@192.168.1.55)
@@ -23,23 +23,18 @@ SSH=(ssh)
 [ -f "$HOME/.ssh/config" ] && SSH=(ssh -F "$HOME/.ssh/config")
 export RSYNC_RSH="${RSYNC_RSH:-${SSH[*]}}"
 
-# 0. Build: copy sources to a temp dir and stamp cache-busting versions there
+# 0. Build: the integration as it is, the frontend as two built files
 BUILD_DIR="$(mktemp -d)"
 trap 'rm -rf "$BUILD_DIR"' EXIT
 
-echo "Building deploy copy in $BUILD_DIR..."
-rsync -a \
-      --exclude="node_modules" \
-      --exclude="__pycache__" \
-      --exclude=".pytest_cache" \
-      --exclude="tests" \
-      --exclude="package-lock.json" \
-      --exclude="*.log" \
-      "$SRC/" "$BUILD_DIR/dynamic_map/"
+VERSION_STR="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["version"])' "$SRC/manifest.json")-$(git -C "$REPO_ROOT" log -1 --format=%h)"
+# Uncommitted edits: the time, so a second try reaches the browser too.
+[ -z "$(git -C "$REPO_ROOT" status --porcelain)" ] || VERSION_STR="$VERSION_STR-dev-$(date +%H%M%S)"
 
-echo "Stamping cache-busting version..."
-python3 "$REPO_ROOT/scratch/auto_version.py" "$BUILD_DIR/dynamic_map/frontend"
-VERSION_STR=$(cat "$REPO_ROOT/scratch/current_version.txt")
+echo "Building deploy copy in $BUILD_DIR..."
+rsync -a --exclude="__pycache__" --exclude="/frontend" "$SRC/" "$BUILD_DIR/dynamic_map/"
+[ -e "$SRC/frontend/node_modules" ] || (cd "$SRC/frontend" && npm ci --silent)
+node "$SRC/frontend/build.mjs" "$BUILD_DIR/dynamic_map/frontend" "$VERSION_STR"
 echo "Resolved version string: $VERSION_STR"
 echo ""
 

@@ -1,8 +1,8 @@
 import {
     getPosition, setPosition, getScale, setScale,
     getRotation, setRotation, isProportional
-} from './OrientationProps.js?v=3.2.1';
-import { computeSensorPill } from './SensorPill.js?v=3.2.1';
+} from './OrientationProps.js';
+import { computeSensorPill } from './SensorPill.js';
 
 /**
  * The one place that turns a shortcut's stored keys into a frame on the

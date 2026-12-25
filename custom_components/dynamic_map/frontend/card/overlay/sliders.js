@@ -1,4 +1,4 @@
-import { placeVisual, iconHtml } from './common.js?v=3.2.1';
+import { placeVisual, iconHtml } from './common.js';
 
 /** SLIDER and VALUE_SLIDER overlay items. */
 

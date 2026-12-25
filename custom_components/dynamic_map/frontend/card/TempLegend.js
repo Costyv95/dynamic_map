@@ -1,4 +1,4 @@
-import { tempColor } from './RoomTemperature.js?v=3.2.1';
+import { tempColor } from './RoomTemperature.js';
 
 /** Small gradient scale shown while `room_temperature` is on. */
 export function buildTempLegend(host) {

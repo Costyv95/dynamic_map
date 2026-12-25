@@ -1,4 +1,4 @@
-import { stripRuntimeKeys } from '../shared/ApiManager.js?v=3.2.1';
+import { stripRuntimeKeys } from '../shared/ApiManager.js';
 
 /**
  * Unsaved-changes safety: a per-floor draft in localStorage written on

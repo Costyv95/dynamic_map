@@ -1,4 +1,4 @@
-import { KINDS } from './FurnitureKinds.js?v=3.2.1';
+import { KINDS } from './FurnitureKinds.js';
 
 /**
  * Parametric furniture, doors and windows: drawn from a kind and a size,

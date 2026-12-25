@@ -10,6 +10,9 @@ URL_BASE_UI = "/dynamic_map_ui"
 URL_BASE_DATA = "/dynamic_map_data"
 
 # configuration.yaml options
+# The house app that owns the map's files (house_link.py); absent: DATA_DIR itself is the house.
+CONF_HOUSE_URL = "house_url"
+CONF_HOUSE_TOKEN = "house_token"
 # Obsolete (DXF scan import, removed); accepted and ignored.
 CONF_SIDECAR_URL = "sidecar_url"
 # Anthropic key for editor-triggered texture generation. Reference a !secret in

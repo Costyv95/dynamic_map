@@ -1,4 +1,4 @@
-import { shortcutFrame, writeFrame } from '../shared/ShortcutGeometry.js?v=3.2.1';
+import { shortcutFrame, writeFrame } from '../shared/ShortcutGeometry.js';
 
 /**
  * Alignment and distribution for several selected badges. Works on frames

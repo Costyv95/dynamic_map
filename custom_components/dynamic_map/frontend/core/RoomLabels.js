@@ -1,4 +1,4 @@
-import { estimateTextWidth } from '../shared/SensorPill.js?v=3.2.1';
+import { estimateTextWidth } from '../shared/SensorPill.js';
 
 /**
  * Room name labels that stay inside their room: shrink the font towards a

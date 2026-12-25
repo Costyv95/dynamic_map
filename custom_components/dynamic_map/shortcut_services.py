@@ -9,6 +9,7 @@ a user (automation, system) is refused too: these writes always name a user.
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 import logging
 import os
@@ -19,9 +20,10 @@ from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse
 from homeassistant.exceptions import ServiceValidationError, Unauthorized
 from homeassistant.helpers import config_validation as cv
 
-from . import data_feed, storage
 from . import shortcut_edit as se
+from . import storage
 from .const import DATA_DIR, DOMAIN
+from .house_link import HouseConflict, HouseError
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -32,11 +34,13 @@ SAVE_SCHEMA = vol.Schema({vol.Required("floor"): FLOOR, vol.Required("shortcut")
 
 
 def _read_list(path):
+    """(the file's list, its sha256); ([], None) when there is no file."""
     if not os.path.exists(path):
-        return []
-    with open(path, encoding="utf-8") as fh:
-        content = json.load(fh)
-    return content if isinstance(content, list) else []
+        return [], None
+    with open(path, "rb") as fh:
+        data = fh.read()
+    content = json.loads(data)
+    return content if isinstance(content, list) else [], hashlib.sha256(data).hexdigest()
 
 
 class ShortcutServices:
@@ -67,7 +71,7 @@ class ShortcutServices:
     def _path(self, kind: str, floor: int) -> str:
         return os.path.join(self.data_dir, f"{kind}_floor{floor}.json")
 
-    async def _load(self, floor: int) -> list[dict]:
+    async def _load(self, floor: int) -> tuple[list[dict], str | None]:
         floors = await self.hass.async_add_executor_job(storage.discover_floors, self.data_dir)
         if floor not in floors:
             raise ServiceValidationError(f"No floor {floor} (floors: {floors})")
@@ -78,64 +82,72 @@ class ShortcutServices:
 
     async def _room_ids(self, floor: int) -> set[str]:
         try:
-            rooms = await self.hass.async_add_executor_job(_read_list, self._path("rooms", floor))
+            rooms, _ = await self.hass.async_add_executor_job(_read_list, self._path("rooms", floor))
         except (OSError, ValueError):
             return set()
         return {r["id"] for r in rooms if isinstance(r, dict) and isinstance(r.get("id"), str)}
 
-    async def _check_writer(self, call: ServiceCall, what: str):
+    async def _check_writer(self, call: ServiceCall, what: str) -> str:
+        """The writer's name; Unauthorized for anyone else."""
         uid = call.context.user_id
         user = await self.hass.auth.async_get_user(uid) if uid else None
         if user is None or not (user.is_admin or uid in self.writers):
             _LOGGER.warning("dynamic_map.%s refused for user %s", what, uid or "(none)")
             raise Unauthorized(context=call.context)
+        return user.name or uid
 
-    async def _write(self, floor: int, items: list[dict]):
+    async def _edit(self, floor: int, by: str, change):
+        """Save change(items) -> (new items, result) for one floor and return the result.
+
+        Redone once on the fresh list when an editor saved the floor in between.
+        """
         name = f"shortcuts_floor{floor}.json"
-        if not storage.validate_save_content(name, items):
-            raise ServiceValidationError(f"Content has the wrong shape for {name}")
-        await self.hass.async_add_executor_job(
-            storage.write_json_atomic, os.path.join(self.data_dir, name), items)
-        data_feed.changed(self.hass, name)
+        async with self.locks.setdefault(floor, asyncio.Lock()):
+            for last in (False, True):
+                items, sha = await self._load(floor)
+                try:
+                    items, result = change(items)
+                    if not storage.validate_save_content(name, items):
+                        raise ServiceValidationError(f"Content has the wrong shape for {name}")
+                    await self.hass.data[DOMAIN]["house"].async_save(
+                        {name: items}, by=by, base={name: sha} if sha else None)
+                    return result
+                except HouseConflict as err:
+                    if last:
+                        raise ServiceValidationError(str(err)) from err
+                except (se.ShortcutError, HouseError) as err:
+                    raise ServiceValidationError(str(err)) from err
 
     # --- services --------------------------------------------------------------
 
     async def async_list(self, call: ServiceCall):
         floor = call.data["floor"]
-        return {"floor": floor, "shortcuts": se.summarize(await self._load(floor))}
+        return {"floor": floor, "shortcuts": se.summarize((await self._load(floor))[0])}
 
     async def async_get(self, call: ServiceCall):
         try:
-            return {"shortcut": se.find(await self._load(call.data["floor"]), call.data["id"])}
+            return {"shortcut": se.find((await self._load(call.data["floor"]))[0], call.data["id"])}
         except se.ShortcutError as err:
             raise ServiceValidationError(str(err)) from err
 
     async def async_save(self, call: ServiceCall):
-        await self._check_writer(call, "save_shortcut")
+        by = await self._check_writer(call, "save_shortcut")
         floor = call.data["floor"]
-        async with self.locks.setdefault(floor, asyncio.Lock()):
-            items = await self._load(floor)
-            rooms = await self._room_ids(floor)
-            try:
-                items, saved, created = se.upsert(
-                    items, call.data["shortcut"], rooms,
-                    lambda eid: self.hass.states.get(eid) is not None)
-            except se.ShortcutError as err:
-                raise ServiceValidationError(str(err)) from err
-            await self._write(floor, items)
-        _LOGGER.info("dynamic_map: %s shortcut %s on floor %s (user %s)",
-                     "added" if created else "changed", saved["id"], floor, call.context.user_id)
+        rooms = await self._room_ids(floor)
+
+        def change(items):
+            items, saved, created = se.upsert(
+                items, call.data["shortcut"], rooms, lambda eid: self.hass.states.get(eid) is not None)
+            return items, (saved, created)
+
+        saved, created = await self._edit(floor, by, change)
+        _LOGGER.info("dynamic_map: %s shortcut %s on floor %s (%s)",
+                     "added" if created else "changed", saved["id"], floor, by)
         return {"shortcut": saved, "created": created}
 
     async def async_delete(self, call: ServiceCall):
-        await self._check_writer(call, "delete_shortcut")
+        by = await self._check_writer(call, "delete_shortcut")
         floor = call.data["floor"]
-        async with self.locks.setdefault(floor, asyncio.Lock()):
-            try:
-                items, removed = se.delete(await self._load(floor), call.data["id"])
-            except se.ShortcutError as err:
-                raise ServiceValidationError(str(err)) from err
-            await self._write(floor, items)
-        _LOGGER.info("dynamic_map: deleted shortcut %s on floor %s (user %s)",
-                     removed["id"], floor, call.context.user_id)
+        removed = await self._edit(floor, by, lambda items: se.delete(items, call.data["id"]))
+        _LOGGER.info("dynamic_map: deleted shortcut %s on floor %s (%s)", removed["id"], floor, by)
         return {"deleted": removed}

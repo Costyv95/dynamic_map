@@ -1,7 +1,7 @@
-import { ComponentRegistry } from './ComponentRegistry.js?v=3.2.1';
-import { evaluateTemplate } from './TemplateEvaluator.js?v=3.2.1';
-import { buildTiledImage, applyBadgeDepth } from './ShortcutDefs.js?v=3.2.1';
-import { resolveDataUrl, dataImageUrl } from '../shared/DataUrl.js?v=3.2.1';
+import { ComponentRegistry } from './ComponentRegistry.js';
+import { evaluateTemplate } from './TemplateEvaluator.js';
+import { buildTiledImage, applyBadgeDepth } from './ShortcutDefs.js';
+import { resolveDataUrl, dataImageUrl } from '../shared/DataUrl.js';
 
 const IMAGE_RETRY_MS = 15000;
 

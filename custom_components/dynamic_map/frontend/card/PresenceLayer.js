@@ -1,4 +1,4 @@
-import { MapGeometry } from '../shared/MapGeometry.js?v=3.2.1';
+import { MapGeometry } from '../shared/MapGeometry.js';
 
 /**
  * Presence dots: card config `presence: [{entity, name?, color?}]` where

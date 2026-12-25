@@ -1,8 +1,8 @@
-import { el, field, numberInput, colorInput } from './dom.js?v=3.2.1';
-import { openDialog, confirmDialog, toast } from './Dialog.js?v=3.2.1';
-import { ApiManager } from '../../shared/ApiManager.js?v=3.2.1';
-import { DEFAULT_FLIPS } from '../../core/Viewport.js?v=3.2.1';
-import { DEFAULT_CANVAS } from '../../shared/FloorPlan.js?v=3.2.1';
+import { el, field, numberInput, colorInput } from './dom.js';
+import { openDialog, confirmDialog, toast } from './Dialog.js';
+import { ApiManager } from '../../shared/ApiManager.js';
+import { DEFAULT_FLIPS } from '../../core/Viewport.js';
+import { DEFAULT_CANVAS } from '../../shared/FloorPlan.js';
 
 const DEFAULT_FLOOR_COLOR = '#eeeeee';
 

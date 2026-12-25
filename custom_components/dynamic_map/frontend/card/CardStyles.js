@@ -1,9 +1,9 @@
 /** Card stylesheet: theme tokens with HA fallbacks, glass chrome, rooms. THEME.md documents the tokens. */
-import { ROOM_PANEL_STYLES } from './RoomPanelStyles.js?v=3.2.1';
-import { OVERLAY_STYLES } from './OverlayStyles.js?v=3.2.1';
-import { TOUCH_STYLES } from './TouchStyles.js?v=3.2.1';
-import { SEARCH_STYLES } from './SearchStyles.js?v=3.2.1';
-import { CALIBRATE_STYLES } from './CalibrateStyles.js?v=3.2.1';
+import { ROOM_PANEL_STYLES } from './RoomPanelStyles.js';
+import { OVERLAY_STYLES } from './OverlayStyles.js';
+import { TOUCH_STYLES } from './TouchStyles.js';
+import { SEARCH_STYLES } from './SearchStyles.js';
+import { CALIBRATE_STYLES } from './CalibrateStyles.js';
 
 export const CARD_STYLES = `
     :host {

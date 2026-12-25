@@ -1,7 +1,7 @@
-import { Toolbar } from './ui/Toolbar.js?v=3.2.1';
-import { Inspector } from './ui/Inspector.js?v=3.2.1';
-import { toast } from './ui/Dialog.js?v=3.2.1';
-import { el } from './ui/dom.js?v=3.2.1';
+import { Toolbar } from './ui/Toolbar.js';
+import { Inspector } from './ui/Inspector.js';
+import { toast } from './ui/Dialog.js';
+import { el } from './ui/dom.js';
 
 /**
  * Owns the toolbar and the inspector and keeps them in step with the

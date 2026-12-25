@@ -1,5 +1,5 @@
-import { DEFAULT_DATA_BASE } from '../../shared/DataUrl.js?v=3.2.1';
-import { furnitureKinds } from '../../shared/Furniture.js?v=3.2.1';
+import { DEFAULT_DATA_BASE } from '../../shared/DataUrl.js';
+import { furnitureKinds } from '../../shared/Furniture.js';
 /**
  * Default states and actions applied when a shortcut's type changes and
  * the shortcut has none yet. Kept as data so the panel stays small.

@@ -3,7 +3,7 @@ import logging
 
 from homeassistant.components.http import HomeAssistantView
 
-from .const import DATA_DIR
+from .const import DATA_DIR, DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -19,6 +19,10 @@ class DynamicMapView(HomeAssistantView):
     @property
     def data_dir(self):
         return self.hass.config.path(DATA_DIR)
+
+    @property
+    def house(self):
+        return self.hass.data[DOMAIN]["house"]
 
     def error(self, message, status=400):
         return self.json({"success": False, "error": message}, status_code=status)

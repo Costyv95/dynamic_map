@@ -1,5 +1,5 @@
-import { EditorApp } from './editor.js?v=3.2.1';
-import { ApiManager } from './shared/ApiManager.js?v=3.2.1';
+import { EditorApp } from './editor.js';
+import { ApiManager } from './shared/ApiManager.js';
 
 /**
  * Home Assistant custom panel (`component_name: custom`). HA hands us
@@ -100,7 +100,7 @@ function reloadBar(panel) {
     bar.className = 'dm-reload-bar';
     bar.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:9999;display:flex;gap:12px;align-items:center;justify-content:center;padding:8px 12px;background:#f59e0b;color:#111;font:600 14px/1.3 system-ui,sans-serif;';
     bar.innerHTML = '<span></span><button style="font:inherit;padding:4px 12px;border-radius:999px;border:0;background:#111;color:#fff;cursor:pointer">Reload</button>';
-    bar.querySelector('span').textContent = `Map Editor ${VERSION} is installed but this page still runs an older version.`;
+    bar.querySelector('span').textContent = 'A newer Map Editor is installed, but this page still runs the older one.';
     bar.querySelector('button').addEventListener('click', () => location.reload());
     panel.shadowRoot.appendChild(bar);
 }

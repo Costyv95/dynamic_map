@@ -1,6 +1,6 @@
-import { el, section } from './dom.js?v=3.2.1';
-import { confirmDialog } from './Dialog.js?v=3.2.1';
-import { framesOf, alignTargets, distributeTargets, applyTargets, matchSizeTargets, applySizes } from '../Align.js?v=3.2.1';
+import { el, section } from './dom.js';
+import { confirmDialog } from './Dialog.js';
+import { framesOf, alignTargets, distributeTargets, applyTargets, matchSizeTargets, applySizes } from '../Align.js';
 
 /** Inspector for two or more selected badges: align, distribute, match, delete. */
 export function renderMultiPanel(ctx) {

@@ -1,5 +1,5 @@
-import { MapGeometry } from '../../shared/MapGeometry.js?v=3.2.1';
-import { polygonArea, projectOnSegment } from '../HitTest.js?v=3.2.1';
+import { MapGeometry } from '../../shared/MapGeometry.js';
+import { polygonArea, projectOnSegment } from '../HitTest.js';
 
 /**
  * Rooms: select (Ctrl for multi), drag corners, insert a corner on an

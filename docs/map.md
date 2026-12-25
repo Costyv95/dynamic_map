@@ -12,9 +12,12 @@ scene code; the editor is a native HA custom panel.
 - **`custom_components/dynamic_map/`** - the integration package
   - `__init__.py` - views, static paths, custom panel registration.
   - `views.py` - authenticated REST API (`/api/dynamic_map/*`, writes need admin).
-  - `storage.py` - filename rules, floor discovery, payload validation (tested in `tests/`).
+  - `storage.py` - filename rules, floor discovery, payload validation (tested in `tests/`; the house app uses it too).
+  - `house_link.py` - where a save goes, and how Home Assistant follows the house app.
   - `texture_gen.py` - Claude-drawn object artwork.
+- **`house_app/`** - the service that owns the house's files (`docs/house_app.md`).
 - **`frontend/`**
+  - `build.mjs` - builds the card and the editor panel into one file each; what is deployed.
   - `custom-svg-map.js` - the Lovelace card element (composition only).
   - `dynamic-map-panel.js` - the HA custom panel element (shadow root, `hass` in).
   - `editor.html` / `editor.js` - standalone editor page and `EditorApp`.
@@ -24,7 +27,7 @@ scene code; the editor is a native HA custom panel.
   - **`editor/`** - `EditorCanvas.js`, `EditOverlay.js`, `ToolRouter.js`, `tools/` (Shortcut / Room / Wall), `HitTest.js`, `EditorStateManager.js`, `HistoryManager.js`, `HassBridge.js`, `EditorUI.js`, `ui/` (toolbar, inspector, panels, dialogs, dom helpers).
   - **`shared/`** - `FloorPlan.js` (a floor's canvas and plate), `Furniture.js` (parametric furniture, doors, windows), `ShortcutGeometry.js` (badge frame per orientation), `OrientationProps.js`, `SensorPill.js`, `WallGeometry.js`, `ProgressBar.js`, `Color.js`, `MapGeometry.js`, `ActionRunner.js`, `ApiManager.js` (token path for the iframe, `setHass` for the panel).
   - **`tests/`** - vitest + jsdom; `EditorBoot.test.js` and `Panel.test.js` boot the real entries.
-- **`scratch/`** - `deploy.sh`, `auto_version.py`, `check_lines.sh` (300-line rule), `browser_check/` (headless Chrome harness, see its README).
+- **`scratch/`** - `deploy.sh`, `check_lines.sh` (300-line rule), `browser_check/` (headless Chrome harness, see its README).
 - **`docs/`** - `project.md` (architecture), `history.md` (ADRs), `plan_unification.md`, `todo.md`.
 
 ## Key entry points

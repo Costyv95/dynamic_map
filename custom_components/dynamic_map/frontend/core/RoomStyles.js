@@ -1,4 +1,4 @@
-import { MapGeometry } from '../shared/MapGeometry.js?v=3.2.1';
+import { MapGeometry } from '../shared/MapGeometry.js';
 
 /**
  * Room polygon styling: base colour (or golden-angle auto hue), "on"

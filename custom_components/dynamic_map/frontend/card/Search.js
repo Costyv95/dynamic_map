@@ -1,7 +1,7 @@
-import { indexFloor, matchIndex } from './SearchIndex.js?v=3.2.1';
-import { shortcutFrame } from '../shared/ShortcutGeometry.js?v=3.2.1';
-import { showRoomPanel } from './RoomPanel.js?v=3.2.1';
-import { dataUrl, dataFetch } from '../shared/DataUrl.js?v=3.2.1';
+import { indexFloor, matchIndex } from './SearchIndex.js';
+import { shortcutFrame } from '../shared/ShortcutGeometry.js';
+import { showRoomPanel } from './RoomPanel.js';
+import { dataUrl, dataFetch } from '../shared/DataUrl.js';
 
 /**
  * Find a device or room across floors: 🔍 next to the floor chips opens a

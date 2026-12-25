@@ -1,6 +1,6 @@
-import { el, field, section, textInput, select, numberInput } from './dom.js?v=3.2.1';
-import { ApiManager } from '../../shared/ApiManager.js?v=3.2.1';
-import { toast } from './Dialog.js?v=3.2.1';
+import { el, field, section, textInput, select, numberInput } from './dom.js';
+import { ApiManager } from '../../shared/ApiManager.js';
+import { toast } from './Dialog.js';
 
 /**
  * Vacuum specifics: room-sensor override and the mapping from the
