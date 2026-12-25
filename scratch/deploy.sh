@@ -1,7 +1,9 @@
 #!/bin/bash
 # deploy.sh — Deploys custom_components/dynamic_map to a remote HAOS box. Restarts
 # core only when something outside frontend/ changed (scratch/deploy_plan.py);
-# DYNAMIC_MAP_FORCE_RESTART=1 forces it.
+# DYNAMIC_MAP_FORCE_RESTART=1 forces it. DYNAMIC_MAP_FRONTEND_ONLY=1 ships frontend/
+# alone and leaves changed Python for a later deploy, so HA stays up; use it only
+# when the new frontend does not need that Python.
 #
 # The frontend is built into two files (frontend/build.mjs) in a temporary
 # directory; the sources stay in the repository.
@@ -40,13 +42,15 @@ echo ""
 
 # 1. Sync build to remote (sudo rsync overrides root permission barriers)
 echo "Syncing code files to $REMOTE_HOST..."
+ONLY=()
+[ -n "$DYNAMIC_MAP_FRONTEND_ONLY" ] && ONLY=(--include='/frontend/' --include='/frontend/**' --exclude='*')
 # Checksums, not mtimes: every clone has fresh mtimes, so all files look changed.
-PLAN=$(rsync -anc --delete --itemize-changes \
+PLAN=$(rsync -anc --delete --itemize-changes "${ONLY[@]}" \
       --rsync-path="sudo rsync" \
       "$BUILD_DIR/dynamic_map/" "$REMOTE_HOST:$REMOTE_PATH" | python3 "$REPO_ROOT/scratch/deploy_plan.py")
 [ -n "$DYNAMIC_MAP_FORCE_RESTART" ] && PLAN=restart
 echo "Deploy plan: $PLAN"
-rsync -avzc --delete \
+rsync -avzc --delete "${ONLY[@]}" \
       --rsync-path="sudo rsync" \
       "$BUILD_DIR/dynamic_map/" "$REMOTE_HOST:$REMOTE_PATH"
 
