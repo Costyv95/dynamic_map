@@ -3,7 +3,7 @@
 The same call from every host: Home Assistant's panel, the house app's page and
 Portal. It names the version each file was read at, so two edits at once never
 overwrite each other. An admin may call it, or a user id listed in
-`dynamic_map: house_writers:` (Portal's, whose core checks the person first).
+`dynamic_map: house_writers:` (the house app's and Portal's, which check the person first).
 """
 from __future__ import annotations
 

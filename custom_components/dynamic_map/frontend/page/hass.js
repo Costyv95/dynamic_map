@@ -1,31 +1,15 @@
-import {
-    callService, createConnection, ERR_HASS_HOST_REQUIRED, ERR_INVALID_AUTH, getAuth, getUser, subscribeEntities,
-} from 'home-assistant-js-websocket';
+import { callService, createConnection, createLongLivedTokenAuth, getUser, subscribeEntities } from 'home-assistant-js-websocket';
 
 /**
- * The `hass` the card and the editor get on the house app's own page, over the
- * person's own Home Assistant sign-in. Home Assistant answers under this page's
- * address (home_net's Caddyfile sends its paths there), so the sign-in, live
- * states and switching never pass through the house app.
+ * The `hass` the card and the editor get on the house app's own page. The
+ * person signs in with Yale; the house app (house_app/ha_proxy.py) passes Home
+ * Assistant on under /ha and keeps the token to itself.
  */
-const STORE = 'house_ha_tokens';
+const HA = `${location.origin}/ha`;
 const REGISTRY_EVENTS = ['entity_registry_updated', 'device_registry_updated', 'area_registry_updated'];
 
-const tokens = {
-    loadTokens: async () => { try { return JSON.parse(localStorage.getItem(STORE)); } catch { return null; } },
-    saveTokens: (data) => { if (data) localStorage.setItem(STORE, JSON.stringify(data)); else localStorage.removeItem(STORE); },
-};
-
-/** The signed-in auth; leaves for Home Assistant's sign-in when there is none. */
-export async function signIn() {
-    const auth = await getAuth({ hassUrl: location.origin, ...tokens }).catch((error) => {
-        if (error !== ERR_HASS_HOST_REQUIRED && error !== ERR_INVALID_AUTH) throw error;
-        tokens.saveTokens(null);
-        return getAuth({ hassUrl: location.origin, ...tokens, loadTokens: async () => null });
-    });
-    if (location.search.includes('auth_callback')) history.replaceState(null, '', location.pathname);
-    return auth;
-}
+/** Whether the browser's Yale session still holds; only a clear no counts as signed out. */
+export const signedOut = async () => (await fetch('/me', { cache: 'no-store' }).catch(() => null))?.status === 401;
 
 /** The registries as Home Assistant's own page keeps them: objects by id. */
 export function registries(display, devices, areas) {
@@ -39,17 +23,12 @@ export function registries(display, devices, areas) {
     };
 }
 
-/** A person's token expired or was revoked: true when signing in again is the way on. */
-export const needsSignIn = (error) => error === ERR_INVALID_AUTH;
-
 /** Connect and call `onHass(hass)` with a new object at every change. */
-export async function connectHass(auth, onHass) {
+export async function connectHass(onHass) {
+    const auth = createLongLivedTokenAuth(HA, 'the house app has it');
     const connection = await createConnection({ auth });
     const ws = (type, extra) => connection.sendMessagePromise({ type, ...extra });
-    const fetchWithAuth = async (path, init = {}) => {
-        if (auth.expired) await auth.refreshAccessToken();
-        return fetch(path, { ...init, headers: { ...init.headers, Authorization: `Bearer ${auth.accessToken}` } });
-    };
+    const fetchWithAuth = (path, init = {}) => fetch(HA + path, init);
     const callApi = async (method, path, body) => {
         const res = await fetchWithAuth(`/api/${path}`, body === undefined ? { method }
             : { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -61,7 +40,8 @@ export async function connectHass(auth, onHass) {
 
     const [user, first] = await Promise.all([getUser(connection), readRegistries()]);
     let hass = {
-        states: {}, ...first, user, auth, connection, fetchWithAuth, callApi,
+        // Whoever Yale lets in here runs the house: the card's own admin tools show.
+        states: {}, ...first, user: { ...user, is_admin: true }, auth, connection, fetchWithAuth, callApi,
         callWS: (message) => connection.sendMessagePromise(message),
         callService: (domain, service, data, target, _notify, returnResponse) => callService(connection, domain, service, data, target, returnResponse),
         language: navigator.language, locale: { language: navigator.language },

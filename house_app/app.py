@@ -5,8 +5,8 @@
     GET  /api/house/files/NAME    one file
     POST /api/house/save          {files: {name: content | null}, base?: {name: sha256}, by}
                                   -> {revision, changed}; 409 {conflicts} when `base` moved on
-    GET  /, /app/FILE             the app's own page (frontend/page/, built); its data comes from
-                                  Home Assistant with the person's sign-in, never from /api/house
+    GET  /, /app/FILE             the app's own page (frontend/page/, built)
+    /me, /ha/...                  who is signed in, and Home Assistant for that page (ha_proxy.py)
     GET  /health
 """
 import asyncio
@@ -18,6 +18,7 @@ import os
 from aiohttp import web
 
 import storage
+from ha_proxy import HomeAssistant
 from store import Conflict, Invalid, Store
 
 WAIT_S = 25
@@ -99,7 +100,7 @@ async def health(request):
     return web.json_response({"ok": True, "revision": request.app[STORE].revision})
 
 
-def make_app(root, token):
+def make_app(root, token, home_assistant=None):
     if len(token) < 24:
         raise SystemExit("HOUSE_TOKEN is missing or too short")
     app = web.Application(middlewares=[signed_in], client_max_size=MAX_BODY)
@@ -107,10 +108,14 @@ def make_app(root, token):
     app.add_routes([web.get("/health", health), web.get("/", page), web.get("/app/{name}", page),
                     web.get("/api/house", house),
                     web.get("/api/house/files/{name:.+}", file), web.post("/api/house/save", save)])
+    if home_assistant:
+        home_assistant.add_to(app)
     return app
 
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
-    web.run_app(make_app(os.environ.get("HOUSE_DATA", "/data"), os.environ.get("HOUSE_TOKEN", "")),
+    env = os.environ
+    home_assistant = HomeAssistant(env["HA_URL"], env["HA_TOKEN"], env["GATE_URL"], env["PAGE_ORIGIN"])
+    web.run_app(make_app(env.get("HOUSE_DATA", "/data"), env.get("HOUSE_TOKEN", ""), home_assistant),
                 port=int(os.environ.get("PORT", "8160")), access_log=None)

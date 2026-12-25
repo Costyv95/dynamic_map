@@ -15,8 +15,8 @@ the same house.
 
 1. Every editor, in Home Assistant, on the app's page or in Portal, calls the service
    `dynamic_map.save` with the files that changed and the version (sha256) each was read at. The
-   integration checks who may write: an administrator, or Portal's user (`house_writers`), whose core
-   checked the person and names them in `by`. Generated drawings and `save_shortcut` take the same way.
+   integration checks who may write: an administrator, or a user in `house_writers` (the house app's, and
+   Portal's), which checked the person first and names them in `by`. Generated drawings and `save_shortcut` take the same way.
 2. `house_link.py` sends the save to the app. All files of a save are written, or none. A save that
    names the version it started from (`base`) is refused when someone else saved in between. The editor then
    offers their version and keeps the refused edits as a draft on that device.
@@ -30,10 +30,14 @@ down; only saving fails, and says so. An app that has no floors (a lost disk) is
 ## Its own page
 
 `https://house.home.lan` is the map and the editor without Home Assistant's interface or Portal:
-`frontend/page/`, built into `house_app/web` by `deploy.sh`. You sign in with your Home Assistant
-account; the page never sees `HOUSE_TOKEN`. Caddy passes Home Assistant's paths (sign-in, websocket,
-`/api/dynamic_map`, the map's files) to Home Assistant under the same address, so an edit takes the
-way above and only administrators get the pencil that opens the editor.
+`frontend/page/`, built into `house_app/web` by `deploy.sh`. You sign in with Yale: home_net's gate stands in
+front, and Yale decides who may use it (Access, People: tick House map). Whoever may open it may edit.
+
+Home Assistant knows the page as one user, **House app** (not an admin, listed in `house_writers`). Its token,
+`HA_TOKEN`, stays in the app. `ha_proxy.py` passes the websocket and the few paths the card needs on under `/ha`,
+after asking the gate whose session the browser's cookie is (port 8160 is open on the LAN, so a header proves
+nothing), and only for requests from the page itself. It writes the person's address into every save, so the history
+says who. An open page is asked again every 10 minutes and closes when the sign-in has ended.
 
 ## One map, three hosts
 
@@ -42,7 +46,7 @@ takes it away again (`card/EditButton.js`). A host gives them:
 
 | | Home Assistant | The app's page | Portal |
 |---|---|---|---|
-| `hass` (states, services, `fetchWithAuth`, `callApi`) | its own | `page/hass.js` | its map program's adapter |
+| `hass` (states, services, `fetchWithAuth`, `callApi`) | its own | `page/hass.js`, over `/ha` | its map program's adapter |
 | Colours | Home Assistant's theme | `page/index.html` | its theme, mapped to `--dm-*` (`THEME.md`) |
 | `card.editorUrl`, the editor's file, for a person who may edit | not set: the sidebar has the editor | `/app/dynamic-map-panel.js` | not set yet (#7665) |
 | `hass.saveHint`, shown while a save waits | not set | not set | that an admin must approve it on their phone (#7671) |
@@ -53,7 +57,7 @@ Anything else a host would need to know about the map belongs in the card or the
 ## Operate
 
 - Deploy the app: `house_app/deploy.sh`, from a clean checkout of `origin/main`. Home Assistant: `scratch/deploy.sh`.
-- Home Assistant's configuration: `dynamic_map: {house_url: "http://192.168.1.202:8160", house_token: !secret house_token, house_writers: [<Portal's user id>]}`.
+- Home Assistant's configuration: `dynamic_map: {house_url: "http://192.168.1.202:8160", house_token: !secret house_token, house_writers: [<user ids of House app and, once its check is live, Portal>]}`.
 - Go back to files in Home Assistant: remove those two lines and restart. The copy is complete.
 - Bring back an old version: copy it from `history/<revision>/` to `files/` and restart the container.
 - Backup: the flow `ha_agent/map-snapshot` commits the files to git every night.
