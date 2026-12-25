@@ -93,7 +93,7 @@ def make_coordinator(image=b"PNG", flags=(0,), rooms=None, broken=False, name="S
     return types.SimpleNamespace(
         duid="zDoziiJh",
         duid_slug="saros_20x",
-        device_info={"name": name},
+        device_info=types.SimpleNamespace(name=name),
         properties_api=types.SimpleNamespace(home=Home()),
         last_home_update=None,
     )
