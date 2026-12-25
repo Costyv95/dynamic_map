@@ -43,18 +43,44 @@ async def send(w, data, offset, piece, headers=PAGE, name="my scan.zip"):
     return status, json.loads(text) if text.startswith("{") else text
 
 
+def whole(data):
+    return {"have": len(data), "got": [[0, len(data)]], "done": True}
+
+
 def test_a_recording_arrives_in_pieces_and_goes_on_after_a_break(mods, tmp_path):  # noqa: F811
     async def scenario(w):
         data = recording()
-        assert await send(w, data, 0, data[:100]) == (200, {"have": 100})
-        assert await send(w, data, 0, data[:100]) == (409, {"have": 100})     # its answer was lost: nothing doubles
+        first = (200, {"have": 100, "got": [[0, 100]]})
+        assert await send(w, data, 0, data[:100]) == first
+        assert await send(w, data, 0, data[:100]) == first     # its answer was lost: nothing doubles
         status, text, _ = await w.ask(f"/scans/my scan.zip?size={len(data)}", SESSION)
-        assert (status, json.loads(text)) == (200, {"have": 100})
+        assert (status, json.loads(text)) == first
         about = {"seconds": 10, "frames": 3, "depth_frames": 3}
-        assert await send(w, data, 100, data[100:]) == (200, {"have": len(data), "scan": about})
+        assert await send(w, data, 100, data[100:]) == (200, {**whole(data), "scan": about})
         (stored,) = os.listdir(w.dir)
         assert (w.dir / stored).read_bytes() == data
         assert w.told == [{"scan": stored, "bytes": len(data), **about}]
+    run(mods, tmp_path, scenario)
+
+
+def test_pieces_come_in_any_order_together_and_twice(mods, tmp_path):  # noqa: F811
+    async def scenario(w):
+        data = recording(frames=40)
+        at = list(range(0, len(data), 500))
+        assert await send(w, data, at[2], data[at[2]:at[3]]) == (200, {"have": 0, "got": [[1000, 1500]]})
+        answers = await asyncio.gather(*(send(w, data, start, data[start:start + 500]) for start in [*reversed(at), *at[:3]]))
+        assert {status for status, _ in answers} == {200} and sum("scan" in answer for _, answer in answers) == 1
+        kept = [n for n in os.listdir(w.dir) if n.endswith(".zip")]
+        assert len(kept) == len(w.told) == 1 and (w.dir / kept[0]).read_bytes() == data
+    run(mods, tmp_path, scenario)
+
+
+def test_a_piece_outside_the_file_is_refused(mods, tmp_path):  # noqa: F811
+    async def scenario(w):
+        data = recording()
+        for offset, piece in ((len(data) - 1, b"ab"), (-1, b"a"), ("x", b"a"), (0, b"")):
+            assert (await send(w, data, offset, piece))[0] == 400
+        assert os.listdir(w.dir) == []
     run(mods, tmp_path, scenario)
 
 
@@ -101,13 +127,13 @@ def test_a_phone_sends_one_recording_with_a_pass_and_no_sign_in(mods, tmp_path):
     async def scenario(w):
         data = recording()
         _, p = await scan_pass(w)
-        assert await send(w, data, 0, data[:100], p["headers"], p["name"]) == (200, {"have": 100})
+        assert await send(w, data, 0, data[:100], p["headers"], p["name"]) == (200, {"have": 100, "got": [[0, 100]]})
         status, answer = await send(w, data, 100, data[100:], p["headers"], p["name"])
         assert status == 200 and answer["scan"]["frames"] == 3
         (stored,) = os.listdir(w.dir)
         assert stored.endswith("-" + p["name"]) and (w.told[0]["scan"], w.told[0]["floor"]) == (stored, 2)
         # The last answer was lost: asking or sending again changes nothing.
-        done = {"have": len(data), "done": True}
+        done = whole(data)
         status, text, _ = await w.ask(f"/scans/{p['name']}?size={len(data)}", p["headers"])
         assert (status, json.loads(text)) == (200, done)
         assert await send(w, data, 0, data, p["headers"], p["name"]) == (200, done)

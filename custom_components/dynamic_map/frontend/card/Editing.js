@@ -4,6 +4,7 @@
  * otherwise; the menu then offers it (chrome/MenuItems.js) and the file loads at
  * the first tap. The card fires `dm-editing` ({open}) as the editor opens and
  * closes, for a host that asks for the right to edit, or reads more, only then.
+ * A host whose device can film in 3D sets `card.scan` (editor/ui/ScanDialog.js).
  */
 const NARROW_PX = 870;
 
@@ -24,6 +25,7 @@ export async function openEditor(host) {
     editor.floor = host.activeFloor;
     editor.narrow = host.clientWidth < NARROW_PX;
     editor.hass = host._hass;
+    editor.scan = host.scan;
     editor.addEventListener('dm-close', () => closeEditor(host));
     host._editor = editor;
     host.after(editor);

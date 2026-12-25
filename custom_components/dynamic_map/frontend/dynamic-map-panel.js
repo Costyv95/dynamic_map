@@ -7,7 +7,7 @@ import { THEME_TOKENS } from './shared/Theme.js';
 /**
  * The editor as an element. Home Assistant shows it as a custom panel; elsewhere
  * the map card opens it in its own place (card/EditButton.js), with `hosted` and
- * `floor` (the one to open on) set before it is attached. It mounts the editor shell
+ * `floor` (the one to open on) and `scan` (ui/ScanDialog.js) set before it is attached. It mounts the editor shell
  * in a shadow root and feeds the live hass into the preview and the API.
  */
 const BASE = new URL('.', import.meta.url).pathname.replace(/\/$/, '');
@@ -46,6 +46,7 @@ class DynamicMapPanel extends HTMLElement {
         this.app = new EditorApp(this.shadowRoot);
         if (this.hosted) this.app.ui.toolbar.addMenuButton(() => this.leave(), { back: true });
         else this.app.ui.toolbar.addMenuButton(() => this.dispatchEvent(new CustomEvent('hass-toggle-menu', { bubbles: true, composed: true })));
+        if (this.scan) { this.app.scan = this.scan; this.app.ui.toolbar.addScanButton(); }
         this.app.openOn = this.floor;
         this.app.start();
         if (this._hass) this.app.setHass(this._hass);
