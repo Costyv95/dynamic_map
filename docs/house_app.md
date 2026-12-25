@@ -48,7 +48,8 @@ takes it away again (`card/EditButton.js`). A host gives them:
 |---|---|---|---|
 | `hass` (states, services, `fetchWithAuth`, `callApi`) | its own | `page/hass.js`, over `/ha` | its map program's adapter |
 | Colours | Home Assistant's theme | `page/index.html` | its theme, mapped to `--dm-*` (`THEME.md`) |
-| `card.editorUrl`, the editor's file, for a person who may edit | not set: the sidebar has the editor | `/app/dynamic-map-panel.js` | not set yet (#7665) |
+| `card.editorUrl`, the editor's file, for a person who may edit | not set: the sidebar has the editor | `/app/dynamic-map-panel.js` | when its core says this screen may, or may ask (#7671) |
+| `dm-editing` (`{open}`), the card's event as the editor opens and closes | not used | not used | asks an admin's phone, reads the entity list, and gives the right back |
 | `hass.saveHint`, shown while a save waits | not set | not set | that an admin must approve it on their phone (#7671) |
 | `hass.entityList`, `[{id, name}]` to pick from, when `states` has only some | not set | not set | from its core, after its check (#7671) |
 

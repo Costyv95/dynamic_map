@@ -23,6 +23,8 @@ describe('the edit button', () => {
         card._editorUrl = 'data:text/javascript,';
         buildEditButton(card);
         vi.spyOn(document, 'createElement').mockImplementation(tag => (tag === 'dynamic-map-panel' ? made : create(tag)));
+        const told = [];
+        card.addEventListener('dm-editing', e => told.push(e.detail.open));
         pencil().click(); pencil().click();
         await vi.waitFor(() => expect(card.nextSibling).toBe(made));
         expect(made).toMatchObject({ floor: 2, hosted: true, hass: card._hass, className: 'themed' });
@@ -30,6 +32,7 @@ describe('the edit button', () => {
         made.dispatchEvent(new CustomEvent('dm-close'));
         expect([card.style.display, made.isConnected]).toEqual(['', false]);
         closeEditor(card);
+        expect(told).toEqual([true, false]);
     });
 
     it('says so when the editor did not load, and can be tapped again', async () => {
