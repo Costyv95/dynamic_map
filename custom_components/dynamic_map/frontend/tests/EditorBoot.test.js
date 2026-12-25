@@ -212,6 +212,17 @@ describe('editor boot through the real entry point', () => {
         expect(document.querySelector('.dm-toast').textContent).toContain('Someone else');
     });
 
+    it('offers the host\'s own list of entities as soon as it comes, and the map\'s again without it (#7665)', () => {
+        const hass = { states: { 'light.a': { entity_id: 'light.a', attributes: {} } }, areas: {}, fetchWithAuth: vi.fn() };
+        const ids = () => app.state.allEntities.map(({ id }) => id);
+        app.setHass(hass);
+        expect(ids()).toEqual(['light.a']);
+        app.setHass({ ...hass, entityList: [{ id: 'light.a', name: 'A' }, { id: 'light.b', name: 'B' }] });
+        expect(ids()).toEqual(['light.a', 'light.b']);
+        app.setHass(hass);
+        expect(ids()).toEqual(['light.a']);
+    });
+
     it('a save that waits for an approval says so, and one that is refused keeps the edits (#7665)', async () => {
         vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
         try {

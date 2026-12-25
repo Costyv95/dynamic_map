@@ -255,12 +255,13 @@ export class EditorApp {
         this.ui.refresh();
     }
 
-    /** The host's live hass, for the preview: drawn again only when a state changed. */
+    /** The host's live hass, for the preview: taken again only when a state changed, or the host's own list of entities came. */
     setHass(hass) {
-        if (!hass || hass.states === this._states) return;
+        if (!hass || (hass.states === this._states && hass.entityList === this._entityList)) return;
         watchData(this, hass);
         loadLists(this, hass);
         this._states = hass.states;
+        this._entityList = hass.entityList;
         this.canvas.setHass(hass);
     }
 
