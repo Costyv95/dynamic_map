@@ -123,7 +123,7 @@ Without further configuration, in `/config/dynamic_map_data`. With `house_url` a
 
 ## Security model
 
-All `/api/dynamic_map/*` endpoints require Home Assistant authentication. The editor saves with the service `dynamic_map.save`, open to **admins** and to the user ids listed in `dynamic_map: house_writers:` (Portal's, whose core checks the person first). It only accepts the known file names — it cannot write arbitrary files — and refuses a save based on a version that is no longer current. `save_shortcut` and `delete_shortcut` are open to admins and to the user ids listed in `dynamic_map: shortcut_writers:` (for a non-admin agent such as Niffty Core); a call without a user is refused.
+All `/api/dynamic_map/*` endpoints require Home Assistant authentication. The editor saves with the service `dynamic_map.save`, and a host that shows its page only some entities gets the list to pick from (names and areas, no states) from `dynamic_map.list_entities`. Both are open to **admins** and to the user ids listed in `dynamic_map: house_writers:` (the house app's and Portal's, which check the person first). `save` only accepts the known file names — it cannot write arbitrary files — and refuses a save based on a version that is no longer current. `save_shortcut` and `delete_shortcut` are open to admins and to the user ids listed in `dynamic_map: shortcut_writers:` (for a non-admin agent such as Niffty Core); a call without a user is refused.
 
 ## Development
 

@@ -13,6 +13,7 @@ from homeassistant.helpers import device_registry, entity_registry
 from .const import DOMAIN, URL_BASE_DATA
 from . import storage
 from .panel_entry import PANEL_ENTRY_URL, panel_entry_js
+from .proxy_health import proxy_device
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -93,7 +94,7 @@ class DynamicMapFingerprintsView(DynamicMapView):
                 st = self.hass.states.get(entity_id)
                 if mac not in out:
                     # The proxy's own device area: the editor shows an unplaced proxy in that room to drag from.
-                    dev = dev_reg.async_get_device(connections={(device_registry.CONNECTION_NETWORK_MAC, mac)})
+                    dev = proxy_device(dev_reg, mac)
                     out[mac] = {"id": mac, "name": name or mac, "online": False, "area": dev.area_id if dev else None}
                 p = out[mac]
                 p["online"] = p["online"] or (st is not None and st.state != "unavailable")

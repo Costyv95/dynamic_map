@@ -75,7 +75,8 @@ def discover(hass: Any) -> list[RobotMap]:
             try:
                 content = _home(coordinator).home_map_content or {}
                 info = _home(coordinator).home_map_info or {}
-                robot = (coordinator.device_info or {}).get("name") or coordinator.duid_slug
+                name = getattr(coordinator.device_info, "name", None)
+                robot = name if name and isinstance(name, str) else coordinator.duid_slug
                 duid = coordinator.duid
             except Exception as err:  # another integration's internals
                 _LOGGER.debug("Roborock coordinator not readable: %s", err)

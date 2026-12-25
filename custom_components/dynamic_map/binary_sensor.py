@@ -18,16 +18,10 @@ from homeassistant.helpers.event import async_track_time_interval
 
 from .const import DOMAIN
 from .position import SIGNAL_TRACKERS, PositionManager
-from .proxy_health import Debounce, device_down
+from .proxy_health import Debounce, device_down, proxy_device
 
 CHECK = timedelta(seconds=30)
 PREFIX = "proxy_offline_"
-
-
-def _proxy_device(dev_reg, mac: str):
-    """The device a proxy's MAC belongs to (async_get_device is deprecated in HA 2026.x)."""
-    devices = dev_reg.async_get_devices(connections={(dr.CONNECTION_NETWORK_MAC, mac)})
-    return devices[0] if devices else None
 
 
 async def async_setup_platform(hass: HomeAssistant, config: dict, async_add_entities: AddEntitiesCallback,
@@ -45,7 +39,7 @@ async def async_setup_platform(hass: HomeAssistant, config: dict, async_add_enti
         macs |= {e.unique_id.removeprefix(PREFIX) for e in er.async_get(hass).entities.values()
                  if e.platform == DOMAIN and e.unique_id.startswith(PREFIX)}
         for mac in sorted(macs):
-            device = _proxy_device(dev_reg, mac)
+            device = proxy_device(dev_reg, mac)
             if mac in known or device is None:
                 continue        # a proxy HA has no device for (the host's own adapter) has nothing to watch
             known.add(mac)

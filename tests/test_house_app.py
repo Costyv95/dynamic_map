@@ -261,6 +261,33 @@ def test_the_save_service_takes_an_admin_or_portal_and_never_an_old_version(mods
     run(mods, tmp_path, scenario)
 
 
+def test_the_entity_list_is_for_editors_only_and_tells_no_states(mods, tmp_path, monkeypatch):
+    ns = types.SimpleNamespace
+    entries = {"light.desk": ns(area_id=None, device_id="d1"), "light.hall": ns(area_id="hall", device_id="d1"), "sensor.lost": ns(area_id=None, device_id="gone")}
+    registry = lambda **methods: ns(async_get=lambda hass: ns(**methods))
+    monkeypatch.setattr(mods.service, "er", registry(async_get=entries.get))
+    monkeypatch.setattr(mods.service, "dr", registry(async_get={"d1": ns(area_id="office")}.get))
+    monkeypatch.setattr(mods.service, "ar", registry(async_list_areas=lambda: [ns(id="office", name="Office"), ns(id="hall", name="Hall")]))
+
+    async def scenario(w):
+        async def user(uid):
+            return ns(name=uid, is_admin=False)
+        registered = {}
+        w.hass.auth = ns(async_get_user=user)
+        w.hass.services = ns(async_register=lambda domain, name, fn, *_, **__: registered.update({name: fn}))
+        w.hass.states = ns(async_all=lambda: [ns(entity_id=i, name=n, state="secret") for i, n in
+                                              (("sensor.lost", "Lost"), ("light.hall", "Hall"), ("light.desk", "Desk"), ("sun.sun", "Sun"))])
+        mods.service.async_setup(w.hass, ["portal"])
+        ask = lambda uid: registered["list_entities"](ns(service="list_entities", data={}, context=ns(user_id=uid)))
+        with pytest.raises(mods.service.Unauthorized):
+            await ask("guest")
+        assert await ask("portal") == {
+            "entities": [{"id": "light.desk", "name": "Desk", "area": "office"}, {"id": "light.hall", "name": "Hall", "area": "hall"},
+                         {"id": "sensor.lost", "name": "Lost", "area": None}, {"id": "sun.sun", "name": "Sun", "area": None}],
+            "areas": [{"id": "hall", "name": "Hall"}, {"id": "office", "name": "Office"}]}
+    run(mods, tmp_path, scenario)
+
+
 def test_the_page_is_open_and_the_house_behind_it_is_not(mods, tmp_path, monkeypatch):
     web_dir = tmp_path / "web"
     write(str(web_dir), {"index.html": "<html>", "page.js": "1"})

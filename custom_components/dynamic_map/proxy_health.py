@@ -8,6 +8,12 @@ reboot doesn't raise an alert.
 OFFLINE_AFTER = 120
 
 
+def proxy_device(dev_reg, mac):
+    """The device registry's entry for a proxy's MAC, or None (the host's own adapter has none)."""
+    devices = dev_reg.async_get_devices(connections={("mac", mac)})
+    return devices[0] if devices else None
+
+
 def device_down(states):
     """True when the device has entities and none of them is available."""
     states = list(states)
