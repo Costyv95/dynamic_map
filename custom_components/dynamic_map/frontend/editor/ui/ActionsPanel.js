@@ -1,4 +1,5 @@
 import { el, field, section, textInput, select, checkbox, numberInput } from './dom.js';
+import { hasFace } from '../../shared/DeviceFace.js';
 import { openMenuLayoutEditor } from './MenuLayoutEditor.js';
 
 const TYPES = [
@@ -20,7 +21,7 @@ export function renderActionsPanel(ctx, sc) {
     const hasMenu = cfg.actions.some(isMenu);
     return section('Actions', [
         el('div.dm-hint', {}, 'Tap actions run on a tap; long-press actions appear in a menu.'),
-        cards.length ? cards : el('div.dm-empty', {}, 'No actions. Tapping does nothing yet.'),
+        cards.length ? cards : el('div.dm-empty', {}, hasFace(sc) ? 'The usual ones of its device. Add an action to choose your own.' : 'No actions. Tapping does nothing yet.'),
         el('div.dm-row', {},
             el('button', { type: 'button', onClick: () => {
                 cfg.actions.push({ id: `act_${Date.now()}`, name: '', trigger: 'tap', type: 'TOGGLE', action_entity: sc.entity_id || '', _expanded: true });

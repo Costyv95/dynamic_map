@@ -9,7 +9,9 @@ export function indexFloor(floor, { rooms = [], shortcuts = [] }, hass, floorLab
     const out = [];
     const seen = new Set();
     const label = floorLabel(floor);
+    const faced = new Set(shortcuts.map(sc => sc.face_of));   // a drawing whose device is listed (shared/DeviceFace.js)
     shortcuts.forEach(sc => {
+        if (faced.has(sc.id)) return;
         const st = sc.entity_id && hass && hass.states ? hass.states[sc.entity_id] : null;
         const friendly = st && st.attributes && st.attributes.friendly_name;
         const name = sc.name || friendly || (sc.entity_id ? sc.entity_id.split('.')[1].replace(/_/g, ' ') : '');

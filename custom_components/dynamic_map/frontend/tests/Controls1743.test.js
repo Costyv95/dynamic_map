@@ -4,7 +4,7 @@ import { OverlayManager } from '../card/OverlayManager.js';
 import { showRoomSelectionUI } from '../card/overlay/roomSelection.js';
 import { onClick } from '../shortcuts/ShortcutInteractions.js';
 import { describeEntity, controlCall } from '../card/RoomEntities.js';
-import { applyTypePreset } from '../editor/ui/Presets.js';
+import { applyTypePreset } from '../shared/DeviceBadge.js';
 
 const preset = (type, entity_id) => { const sc = { entity_id, config: {} }; applyTypePreset(sc, type); return sc.config; };
 

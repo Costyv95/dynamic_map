@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import json
 import logging
 import os
 
@@ -111,11 +112,11 @@ class HouseLink:
 
     # --- saving -----------------------------------------------------------------
 
-    async def async_save(self, files: dict, by: str, base: dict | None = None):
+    async def async_save(self, files: dict, by: str, base: dict | None = None, how: str = "hand"):
         """Save {name: content, or None to delete}, all or none; returns when DATA_DIR has it.
 
         `base` is {name: sha256 the edit started from, or None for no file}; HouseConflict
-        when one moved on. Returns {name: sha256 as saved, None when deleted}.
+        when one moved on. `how` (hand, agent, scan) goes into the objects' history. Returns {name: sha256 as saved, None when deleted}.
         """
         saved = {n: None if c is None else hashlib.sha256(storage.file_bytes(c)).hexdigest() for n, c in files.items()}
         if not self.url:
@@ -124,13 +125,20 @@ class HouseLink:
             for name in files:
                 data_feed.changed(self.hass, name)
             return saved
-        body = {"files": files, "by": by, **({"base": base} if base else {})}
+        body = {"files": files, "by": by, "how": how, **({"base": base} if base else {})}
+        status, _ = await self._write("save", body)
+        if status == 409:
+            raise HouseConflict(CONFLICT)
+        return saved
+
+    async def _write(self, what, body):
+        """Post to the app and bring the copy here up to date; (200 or 409, its answer)."""
         try:
             async with async_get_clientsession(self.hass).post(
-                    f"{self.url}/api/house/save", json=body, headers=self.headers, timeout=SAVE) as resp:
+                    f"{self.url}/api/house/{what}", json=body, headers=self.headers, timeout=SAVE) as resp:
                 status, answer = resp.status, await resp.json()
         except (aiohttp.ClientError, TimeoutError, ValueError) as err:
-            _LOGGER.warning("Save by %s failed: %s", by, err or type(err).__name__)
+            _LOGGER.warning("%s by %s failed: %s", what, body["by"], err or type(err).__name__)
             raise HouseError("The house app is not answering, so this was not saved. Try again in a minute.") from err
         if status not in (200, 409):
             raise HouseError(answer.get("error") or f"The house app answered {status}")
@@ -138,9 +146,25 @@ class HouseLink:
             await self._sync()
         except (aiohttp.ClientError, TimeoutError, OSError, ValueError, KeyError) as err:
             _LOGGER.warning("Saved, but the copy here is behind until the house app answers: %s", err)
+        return status, answer
+
+    async def async_object_changes(self, oid: str | None, limit: int):
+        """{changes: [...]} from the app's object log, the newest first."""
+        if not self.url:
+            raise HouseError("Only the house app keeps a history of the objects")
+        try:
+            return json.loads(await self._get("/objects/changes", {"limit": limit, **({"id": oid} if oid else {})}))
+        except (aiohttp.ClientError, TimeoutError, ValueError) as err:
+            raise HouseError("The house app is not answering. Try again in a minute.") from err
+
+    async def async_undo(self, revision: int, oid: str | None, by: str):
+        """Take back what one save did to the objects, or to one of them."""
+        if not self.url:
+            raise HouseError("Only the house app can take a change back")
+        status, answer = await self._write("objects/undo", {"revision": revision, "by": by, **({"id": oid} if oid else {})})
         if status == 409:
-            raise HouseConflict(CONFLICT)
-        return saved
+            raise HouseConflict(answer.get("error") or CONFLICT)
+        return answer
 
     def _save_here(self, files, base):
         now = local_shas(self.data_dir) if base else {}

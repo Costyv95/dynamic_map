@@ -21,8 +21,8 @@ export class Toolbar {
         this.floorRow = el('div.dm-chip-row.dm-floors');
         this.layerSeg = segmented([
             { value: 'rooms', label: '🏠 Rooms', title: 'Draw and reshape rooms' },
-            { value: 'objects', label: '📍 Objects', title: 'Interactive badges (lights, sensors, vacuum)' },
-            { value: 'decor', label: '🪴 Decor', title: 'Scenery: furniture, plants (never clickable on the dashboard)' },
+            { value: 'objects', label: '📍 Devices', title: 'Badges of devices (lights, sensors, vacuum)' },
+            { value: 'decor', label: '🛋 Furniture', title: 'Furniture, plants, doors and windows; a device can belong to one' },
             { value: 'walls', label: '🧱 Walls', title: 'Architectural walls' },
             { value: 'proxies', label: '📡 Proxies', title: 'Where each Bluetooth proxy sits (for room positioning)' }
         ], state.activeLayer, (v) => {
@@ -64,7 +64,7 @@ export class Toolbar {
             case 'decor': app.addDecor(); break;
             case 'proxies': app.ui.toast('Pick a proxy in the panel, then tap where it sits on the map.'); break;
             case 'walls': state.drawingWall = []; state.selectedWallIdx = -1; app.ui.refresh(); state.requestDrawCallback(); break;
-            default: app.addObject();
+            default: app.addDevice();
         }
     }
 
@@ -98,7 +98,7 @@ export class Toolbar {
         this.saveBtn.disabled = !!this.app.saving;
         this.saveBtn.textContent = this.app.saving ? 'Saving…' : dirty ? '💾 Save •' : '💾 Save';
         this.saveBtn.title = dirty ? 'Unsaved changes (Ctrl+S). A local draft is kept until you save.' : 'Save this floor';
-        const addLabel = { rooms: '＋ Room', objects: '＋ Object', decor: '＋ Decor', walls: '＋ Wall', proxies: '＋ Proxy' };
+        const addLabel = { rooms: '＋ Room', objects: '＋ Device', decor: '＋ Furniture', walls: '＋ Wall', proxies: '＋ Proxy' };
         this.addBtn.textContent = addLabel[state.activeLayer] || '＋ Add';
     }
 }

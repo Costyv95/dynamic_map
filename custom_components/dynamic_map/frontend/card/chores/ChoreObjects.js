@@ -1,5 +1,6 @@
 import { roomChores, sortedChores, choreState, CHORE_MARKS } from './Chores.js';
 import { roomBox } from '../../core/RoomLabels.js';
+import { drawnKind } from '../../shared/ObjectKinds.js';
 import { chorePeople, selectedPerson } from './ChoreWho.js';
 import { choreBusy, completeChore } from './ChoresPanel.js';
 import { uprightTransform } from '../RoomAlerts.js';
@@ -75,7 +76,7 @@ export function roomFurniture(host, room) {
     if (!room || !Array.isArray(room.polygon) || room.polygon.length < 3) return [];
     const poly = room.polygon.map(([px, py]) => [px / 100 * host.imgW, py / 100 * host.imgH]);
     return (host.shortcuts || []).flatMap(sc => {
-        const kind = sc && sc.config && sc.config.furniture;
+        const kind = drawnKind(sc);
         const el = kind && host.shortcutElements ? host.shortcutElements[sc.id] : null;
         if (!el || !Number.isFinite(el.px) || !Number.isFinite(el.py)) return [];
         const inside = inPolygon(el.px, el.py, poly)

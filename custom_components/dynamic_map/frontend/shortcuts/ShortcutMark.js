@@ -37,7 +37,7 @@ function build(host) {
     if (host.hitbox) { host.hitbox.setAttribute('r', TAP_R); host.hitbox.classList.add('dm-mark-hit'); }
     if (isSensor(host.sc)) return { text: el(host, 'text', { 'text-anchor': 'middle', 'dominant-baseline': 'central' }, g) };
     el(host, 'circle', { r: MARK_R }, g);
-    const glyph = glyphFor(host.config.image, markEntity(host.sc), isLamp(host.sc));
+    const glyph = glyphFor(host.config.image || `obj_${host.sc.kind}`, markEntity(host.sc), isLamp(host.sc));
     el(host, 'path', { d: glyph.d, transform: 'translate(-9.6 -9.6) scale(.8)' }, g);
     el(host, 'line', { x1: -10, y1: 10, x2: 10, y2: -10, class: 'dm-mark-gone' }, g);
     return { glyph };

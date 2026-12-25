@@ -4,6 +4,8 @@
  * y becomes z, and y is height above the floor.
  */
 import { shortcutFrame } from '/fe/shared/ShortcutGeometry.js';
+import { withFaces } from '/fe/shared/DeviceFace.js';
+import { drawnKind } from '/fe/shared/ObjectKinds.js';
 import { platePad } from '/fe/shared/FloorPlan.js';
 import { WALL_DEFAULT_THICKNESS } from '/fe/shared/WallGeometry.js';
 
@@ -30,9 +32,9 @@ export function readPlan({ config, rooms, shortcuts }) {
     const polygons = rooms.map(r => ({ room: r, points: r.polygon.map(pt) })), mode = flatMode(polygons.flatMap(p => p.points));
     const frame = (sc) => {
         const f = shortcutFrame(sc, { mode, imgW: W, imgH: H });
-        return { sc, kind: sc.config?.furniture, opts: sc.config?.furniture_opts || {}, x: f.x, y: f.y, w: f.w, d: f.h, turn: f.rotation || 0 };
+        return { sc, kind: drawnKind(sc), opts: sc.config?.furniture_opts || {}, x: f.x, y: f.y, w: f.w, d: f.h, turn: f.rotation || 0 };
     };
-    const frames = shortcuts.map(frame), scale = metresPerUnit(config, frames), pad = platePad(config.walls, W, H);
+    const frames = withFaces(shortcuts).map(frame), scale = metresPerUnit(config, frames), pad = platePad(config.walls, W, H);
     const walls = (config.walls || []).map(w => ({ id: w.id, points: w.points.map(pt), thickness: Number(w.thickness) || WALL_DEFAULT_THICKNESS }));
     const xs = polygons.flatMap(p => p.points.map(q => q[0])), ys = polygons.flatMap(p => p.points.map(q => q[1])), out = pad * 2 + EDGE;
     const x0 = Math.floor(Math.min(...xs) - out), y0 = Math.floor(Math.min(...ys) - out);

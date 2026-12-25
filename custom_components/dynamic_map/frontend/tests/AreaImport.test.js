@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
-import { unplacedAreaEntities, gridInRoom, badgeFor, importArea, importOne, selectBadge, renderAreaImport, placedEntities } from '../editor/ui/AreaImport.js';
+import { unplacedAreaEntities, gridInRoom, importArea, selectBadge, renderAreaImport, placedEntities } from '../editor/ui/AreaImport.js';
+import { badgeFor } from '../shared/DeviceBadge.js';
 
 const room = { id: 'r1', name: 'Office', area_id: 'office', polygon: [[10, 10], [50, 10], [50, 40], [10, 40]] };
 function makeHass() {
@@ -53,8 +54,8 @@ describe('area import', () => {
         expect(importArea(ctx, room)).toBe(0);
     });
 
-    it('lists every device of the area; ＋ places one badge and jumps to it, placed rows select their badge', () => {
-        const state = { shortcuts: [{ id: 'sc1', entity_id: 'light.desk', position: [20, 20], config: {} }], activeLayer: 'rooms', selectedShortcutIdx: -1, selectedExtra: [],
+    it('lists every device of the area, asks for ＋ where it goes and jumps to it; placed rows select their badge', async () => {
+        const state = { rooms: [room], shortcuts: [{ id: 'sc1', entity_id: 'light.desk', position: [20, 20], config: {} }], activeLayer: 'rooms', selectedShortcutIdx: -1, selectedExtra: [],
             saveState: vi.fn(), requestDrawCallback: vi.fn(), setActiveLayer(l) { this.activeLayer = l; } };
         const ctx = { state, canvas: { _hass: makeHass(), imgW: 1000, imgH: 1000 }, refresh: vi.fn(), select: vi.fn() };
         const sec = renderAreaImport(ctx, room);
@@ -63,6 +64,8 @@ describe('area import', () => {
         expect(rows[0].textContent).toContain('on map');
         expect(rows[2].querySelector('button')).toBeNull();          // plain sensors stay in the card's room panel
         rows[1].querySelector('button').click();                     // add the fan
+        [...document.querySelectorAll('.dm-dialog-foot button')].find(b => b.textContent === 'Add').click();
+        await vi.waitFor(() => expect(state.shortcuts).toHaveLength(2));
         expect(state.shortcuts.map(s => s.entity_id)).toEqual(['light.desk', 'switch.fan']);
         expect(state.activeLayer).toBe('objects');
         expect(state.selectedShortcutIdx).toBe(1);

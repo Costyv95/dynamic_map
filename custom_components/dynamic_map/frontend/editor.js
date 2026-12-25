@@ -9,6 +9,7 @@ import { openAddFloorDialog } from './editor/ui/FloorDialogs.js';
 import { floorCanvas } from './shared/FloorPlan.js';
 import { loadIconList } from './editor/ui/FloorDialogs.js';
 import { newObject, newDecor } from './editor/ui/Presets.js';
+import { openAddDevice } from './editor/ui/LinkDevice.js';
 import { setUiRoot, confirmDialog } from './editor/ui/Dialog.js';
 import { DirtyTracker, writeDraft, readDraft, clearDraft, draftDiffers } from './editor/Drafts.js';
 import { askDraft, followHouse, saveWithFeedback } from './editor/HouseSync.js';
@@ -207,7 +208,8 @@ export class EditorApp {
     }
 
     addObject() { this.addShortcut(newObject(localStorage.getItem('lastShortcutColor')), 'objects'); }
-    addDecor() { this.addShortcut(newDecor(), 'decor'); }
+    addDevice() { return openAddDevice(this.ctx()); }
+    addDecor() { this.addShortcut(newDecor(this.canvas.floorConfig), 'decor'); }
 
     /** Wraps `input` with an entity dropdown; returns the element to place. */
     attachAutocomplete(input) {

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { drawFurniture, furnitureKinds, FURNITURE_COLORS } from '../shared/Furniture.js';
+import { drawFurniture, FURNITURE_COLORS } from '../shared/Furniture.js';
+import { OBJECT_KINDS, isDrawnKind } from '../shared/ObjectKinds.js';
 import { floorCanvas, floorBackgroundMode, platePad } from '../shared/FloorPlan.js';
 import { MapShortcut } from '../shortcuts/MapShortcut.js';
 import { forgetFloors } from '../card/FloorData.js';
@@ -10,7 +11,7 @@ const NUMERIC = ['x', 'y', 'width', 'height', 'cx', 'cy', 'r', 'rx', 'ry', 'x1',
 
 describe('parametric furniture', () => {
     it('every kind draws real, finite geometry at its usual size and at odd sizes', () => {
-        for (const { value, size } of furnitureKinds()) {
+        for (const [value, { size }] of Object.entries(OBJECT_KINDS).filter(([k]) => isDrawnKind(k))) {
             for (const [w, h] of [size, [size[0] * 3, size[1] * 0.5], [12, 300]]) {
                 const g = drawFurniture(svgNS, { kind: value, width: w, height: h });
                 expect(g.childNodes.length, value).toBeGreaterThan(0);

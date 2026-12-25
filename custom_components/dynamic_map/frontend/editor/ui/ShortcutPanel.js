@@ -1,12 +1,15 @@
 import { el, field, section, textInput, select, checkbox, colorInput, numberInput } from './dom.js';
-import { furnitureKinds } from '../../shared/Furniture.js';
+import { OBJECT_KINDS, drawnKind, isDrawnKind, kindOf } from '../../shared/ObjectKinds.js';
+import { withParts } from '../../shared/ObjectParts.js';
 import { confirmDialog, toast } from './Dialog.js';
 import { readProp, writeProp, overrideBadge, previewState, layerOf } from './binding.js';
-import { applyTypePreset, SHORTCUT_TYPES } from './Presets.js';
+import { SHORTCUT_TYPES } from './Presets.js';
+import { applyTypePreset } from '../../shared/DeviceBadge.js';
 import { renderSizePanel } from './SizePanel.js';
 import { renderActionsPanel } from './ActionsPanel.js';
 import { renderStatesPanel } from './StatesPanel.js';
 import { renderVacuumPanel } from './VacuumPanel.js';
+import { unitsFor } from '../../shared/FloorPlan.js';
 import { ApiManager } from '../../shared/ApiManager.js';
 import { openRawJson } from './RawJsonDialog.js';
 
@@ -21,15 +24,23 @@ export function renderShortcutPanel(ctx, sc) {
             el('button', { type: 'button', onClick: () => { state.togglePreviewState(state.previewStateIdx); ctx.refresh(); } }, '× stop')) : null,
         renderIdentity(ctx, sc, decor),
         decor ? renderFurniture(ctx, sc) : null,
-        decor && sc.config.furniture ? null : renderLook(ctx, sc),
+        decor && drawnKind(sc) ? null : renderLook(ctx, sc),
         renderSizePanel(ctx, sc),
         sc.type === 'sensor' && !decor ? renderSensorFields(ctx, sc) : null,
         sc.type === 'vacuum' && !decor ? renderVacuumPanel(ctx, sc) : null,
-        !decor ? renderActionsPanel(ctx, sc) : null,
-        !decor ? renderStatesPanel(ctx, sc) : null,
+        !decor || sc.entity_id ? renderActionsPanel(ctx, sc) : null,
+        !decor || sc.entity_id ? renderStatesPanel(ctx, sc) : null,
         renderFooter(ctx, sc)
     ];
     return parts;
+}
+
+const kindOptions = (keep) => Object.entries(OBJECT_KINDS).filter(([k, v]) => keep(k) && v.group !== 'clutter').map(([value, { label }]) => ({ value, label }));
+
+/** What an object can be a part of: every object but itself and its own parts. */
+function wholes(state, sc) {
+    const own = withParts(state.shortcuts, [sc.id]);
+    return [{ value: '', label: 'Nothing' }, ...state.shortcuts.filter(o => !own.has(o.id)).map(o => ({ value: o.id, label: o.name || o.id })).sort((a, b) => a.label.localeCompare(b.label))];
 }
 
 function renderIdentity(ctx, sc, decor) {
@@ -40,9 +51,11 @@ function renderIdentity(ctx, sc, decor) {
     const entityField = app.attachAutocomplete(entity);
     const parents = [{ value: 'home', label: 'Home (global)' }, { value: `floor_${state.activeFloor}`, label: `This floor (Floor ${state.activeFloor})` },
         ...state.rooms.map(r => ({ value: r.id, label: `Room: ${r.name || 'Unnamed'}` }))];
-    return section(decor ? 'Decor item' : 'Object', [
+    return section('Object', [
         field('Name', textInput({ value: sc.name || '', placeholder: 'e.g. Desk lamp', onInput: (v) => { sc.name = v; state.requestDrawCallback(); }, onChange: () => { commit(); ctx.syncLists(); } })),
-        decor ? null : field('Entity', entityField, { hint: 'The Home Assistant entity this badge shows and controls.' }),
+        field('Entity', entityField, { hint: decor ? 'A Home Assistant device that belongs to this: its state then shows on it, and a tap works what is safe to tap (never a lock or a valve).' : 'The Home Assistant entity this badge shows and controls.' }),
+        decor ? null : field('What it is', select([{ value: '', label: 'Not said' }, ...kindOptions(k => !isDrawnKind(k))], sc.kind || '', (v) => { if (v) sc.kind = v; else delete sc.kind; commit(); ctx.refresh(); })),
+        field('Part of', select(wholes(state, sc), sc.part_of || '', (v) => { if (v) sc.part_of = v; else delete sc.part_of; commit(); }), { hint: 'A part moves and turns with what it belongs to.' }),
         decor ? null : field('Type', select(SHORTCUT_TYPES, sc.type || 'generic', (v) => { applyTypePreset(sc, v); commit(); ctx.refresh(); }),
             { hint: 'Picking a type fills in sensible states and actions once; you can change them below.' }),
         decor ? null : field('Belongs to', select(parents, sc.parent || 'home', (v) => { sc.parent = v; commit(); })),
@@ -60,7 +73,6 @@ function renderIdentity(ctx, sc, decor) {
 function renderFurniture(ctx, sc) {
     const { state } = ctx;
     const cfg = sc.config;
-    const kinds = furnitureKinds();
     const opts = () => (cfg.furniture_opts = cfg.furniture_opts || {});
     const setOpt = (key, value) => {
         if (value === undefined || value === false || value === '' || Number.isNaN(value)) delete opts()[key];
@@ -69,26 +81,26 @@ function renderFurniture(ctx, sc) {
         state.saveState(); state.requestDrawCallback();
     };
     const pick = (v) => {
-        const kind = kinds.find(k => k.value === v);
-        if (kind) {
+        const usual = (k) => OBJECT_KINDS[k].size.map(cm => unitsFor(cm, ctx.canvas.floorConfig));
+        if (v) {
             // Still at the previous kind's usual size (never resized): take the new one's.
-            const prev = kinds.find(k => k.value === cfg.furniture);
+            const prev = drawnKind(sc);
             const near = (scale, px) => typeof scale === 'number' && Math.abs(scale * 24 - px) < 0.5;
-            const untouched = prev ? near(sc.scaleX, prev.size[0]) && near(sc.scaleY, prev.size[1]) : !cfg.image;
-            cfg.furniture = v;
+            const untouched = prev ? near(sc.scaleX, usual(prev)[0]) && near(sc.scaleY, usual(prev)[1]) : !cfg.image;
+            sc.kind = v;
             cfg.shape = 'rect'; cfg.transparent = true; cfg.proportional = false;
-            if (untouched) { sc.scaleX = kind.size[0] / 24; sc.scaleY = kind.size[1] / 24; }
-            if (sc.name === 'New decor' || !sc.name || (prev && sc.name === prev.label)) sc.name = kind.label;
+            if (untouched) { [sc.scaleX, sc.scaleY] = usual(v).map(u => u / 24); }
+            if (sc.name === 'New decor' || !sc.name || (prev && sc.name === OBJECT_KINDS[prev].label)) sc.name = OBJECT_KINDS[v].label;
         } else {
-            delete cfg.furniture; delete cfg.furniture_opts;
+            delete sc.kind; delete cfg.furniture_opts;
         }
         state.saveState(); state.requestDrawCallback(); ctx.refresh();
     };
-    const kind = cfg.furniture || '';
+    const kind = drawnKind(sc) || '';
     const o = cfg.furniture_opts || {};
     const isDoor = kind === 'door' || kind === 'double_door';
     return section('Drawing', [
-        field('Draw as', select([{ value: '', label: 'Picture / texture' }, ...kinds.map(k => ({ value: k.value, label: k.label }))], kind, pick),
+        field('Draw as', select([{ value: '', label: 'Picture / texture' }, ...kindOptions(isDrawnKind)], kind, pick),
             { hint: 'Furniture, doors and windows are drawn from their size, in the floor\'s colours. Rotate them with the size handles.' }),
         kind ? checkbox(isDoor ? 'Hinge on the right' : 'Mirror', !!o.mirror, (on) => setOpt('mirror', on || undefined)) : null,
         isDoor ? field('Cut the wall (thickness)', numberInput({ value: o.cut, min: 0, step: 1, placeholder: '0 = the wall already has a gap', onChange: (v) => setOpt('cut', v > 0 ? v : undefined) }),
@@ -104,7 +116,7 @@ function renderFurniture(ctx, sc) {
 /** Changing the entity also re-points states/actions that followed the old one. */
 function retargetEntity(sc, newId) {
     const old = sc.entity_id;
-    sc.entity_id = newId;
+    if (newId) sc.entity_id = newId; else delete sc.entity_id;
     (sc.config.states || []).forEach(st => { if (!st.state_entity || st.state_entity === old) st.state_entity = newId; });
     (sc.config.actions || []).forEach(a => { if (!a.action_entity || a.action_entity === old) a.action_entity = newId; });
 }
@@ -181,13 +193,11 @@ function renderSensorFields(ctx, sc) {
 function renderFooter(ctx, sc) {
     const { state } = ctx;
     return el('div.dm-row', {},
-        el('button', { type: 'button', title: 'Duplicate next to the original', onClick: () => { state.duplicateSelectedShortcut(); ctx.select(); } }, '⧉ Duplicate'),
+        el('button', { type: 'button', title: 'Duplicate next to the original', onClick: () => { state.duplicateSelection(); ctx.select(); } }, '⧉ Duplicate'),
         el('button', { type: 'button', onClick: () => openRawJson(ctx, sc) }, '{ } JSON'),
         el('button.danger', { type: 'button', onClick: async () => {
             if (!(await confirmDialog('Delete object', `Delete "${sc.name || 'this object'}"? Undo is available afterwards.`, { okLabel: 'Delete', danger: true }))) return;
-            state.shortcuts.splice(state.selectedShortcutIdx, 1);
-            state.selectedShortcutIdx = -1;
-            state.saveState();
+            state.deleteSelection();
             ctx.select();
         } }, '🗑 Delete'));
 }

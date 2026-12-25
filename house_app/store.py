@@ -5,6 +5,7 @@ gives them (storage.py, shared with the Home Assistant integration). A save
 writes all its files or none, adds one line to `history.jsonl` and keeps each
 new version under `history/<revision>/`. The last KEEP revisions stay. Pictures
 drawn from a floor (render/) are kept in one version: they can be drawn again.
+What happened to each object of a floor is in object_log.py.
 """
 import base64
 import binascii
@@ -16,6 +17,7 @@ import threading
 import time
 
 import storage
+from object_log import ObjectLog, floor_of
 
 KEEP = 500
 
@@ -70,6 +72,7 @@ class Store:
         self.files_dir = os.path.join(root, "files")
         self.history_dir = os.path.join(root, "history")
         self.log = os.path.join(root, "history.jsonl")
+        self.objects = ObjectLog(os.path.join(root, "objects.jsonl"))
         self._lock = threading.Lock()
         os.makedirs(self.files_dir, exist_ok=True)
         os.makedirs(self.history_dir, exist_ok=True)
@@ -95,10 +98,11 @@ class Store:
         with self._lock:
             return {"revision": self.revision, "files": dict(self.shas)}
 
-    def save(self, files, by, base=None):
+    def save(self, files, by, base=None, how="hand"):
         """Write {name: content, or None to delete}; returns the names that changed.
 
         `base` is {name: sha256 the edit started from}: Conflict when one moved on.
+        `how` says whose work it is (object_log.HOW).
         """
         if not isinstance(files, dict) or not files:
             raise Invalid("a save needs files")
@@ -110,7 +114,7 @@ class Store:
                 new[name] = None
             else:
                 new[name] = encode(name, content)
-        return self._write(new, by, base)
+        return self._write(new, by, base, how)
 
     def save_pictures(self, floor, files, by):
         """Write the pictures drawn of one floor ({name: base64}); returns the names that changed."""
@@ -118,18 +122,27 @@ class Store:
             raise Invalid("a save needs files")
         return self._write({name: picture(name, floor, text) for name, text in files.items()}, by)
 
-    def _write(self, new, by, base=None):
+    def undo(self, revision, oid, by):
+        """Take back what one save did to the objects (or to object `oid` only); returns the names that changed."""
+        with self._lock:
+            now = {name: json.loads(self.read(name)) for name in self.shas if floor_of(name) is not None}
+            files = self.objects.undone(revision, oid, now)
+            base = {name: self.shas[name] for name in files}
+        return self.save(files, by, base, "undo")
+
+    def _write(self, new, by, base=None, how="system"):
         with self._lock:
             moved = sorted(n for n, seen in (base or {}).items() if self.shas.get(n) != seen)
             if moved:
                 raise Conflict(moved)
             changed = {n: d for n, d in new.items() if self.shas.get(n) != (sha(d) if d is not None else None)}
             if changed:
-                self._commit(changed, by)
+                self._commit(changed, by, how)
             return sorted(changed)
 
-    def _commit(self, changed, by):
+    def _commit(self, changed, by, how):
         revision = self.revision + 1
+        before = {name: self.read(name) for name in changed if floor_of(name) is not None and name in self.shas}
         kept = os.path.join(self.history_dir, str(revision))
         for name, data in changed.items():
             if data is not None and storage.picture_floor(name) is None:   # the version kept first: a full disk then changes nothing current
@@ -144,5 +157,6 @@ class Store:
         with open(self.log, "a", encoding="utf-8") as fh:
             fh.write(json.dumps({"revision": revision, "at": int(time.time()), "by": by,
                                  "files": {n: self.shas.get(n) for n in changed}}) + "\n")
+        self.objects.saved(revision, by, how, before, changed)
         self.revision = revision
         shutil.rmtree(os.path.join(self.history_dir, str(revision - KEEP)), ignore_errors=True)

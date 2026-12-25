@@ -5,6 +5,7 @@
     GET  /api/house/files/NAME    one file
     POST /api/house/save          {files: {name: content | null}, base?: {name: sha256}, by}
                                   -> {revision, changed}; 409 {conflicts} when `base` moved on
+    /api/house/objects...         what happened to each object, and undo (object_views.py)
     POST /api/house/pictures/N    {files: {name: base64}}: what render/ drew of floor N
     /api/house/models...          the floors as 3D files (models.py)
     GET  /, /app/FILE             the app's own page (frontend/page/, built)
@@ -27,6 +28,7 @@ from draw_flow import DrawFlow
 from flow_signal import signal
 from ha_proxy import HomeAssistant
 from models import Models
+from object_views import ObjectViews
 from scans import Scans
 from store import Conflict, Invalid, Store
 
@@ -83,10 +85,15 @@ async def save(request):
     app = request.app
     try:
         body = await request.json()
-        files, base, by = body["files"], body.get("base"), str(body.get("by") or "unknown")[:80]
+        files, base, by, how = body["files"], body.get("base"), str(body.get("by") or "unknown")[:80], body.get("how", "hand")
     except (ValueError, KeyError, TypeError, AttributeError):
-        return web.json_response({"error": "expected {files, base?, by}"}, status=400)
-    answer = await store_and_tell(app, by, app[STORE].save, files, by, base)
+        return web.json_response({"error": "expected {files, base?, by, how?}"}, status=400)
+    return await save_and_draw(app, by, app[STORE].save, files, by, base, how)
+
+
+async def save_and_draw(app, by, write, *args):
+    """A write that may move something: the floor's pictures are drawn again after it."""
+    answer = await store_and_tell(app, by, write, *args)
     if answer.status == 200 and app[ON_SAVE]:
         app[ON_SAVE](app[STORE].revision)
     return answer
@@ -145,6 +152,7 @@ def make_app(root, token, home_assistant=None, on_save=None, models_token=None, 
                     web.get("/api/house", house),
                     web.get("/api/house/files/{name:.+}", file), web.post("/api/house/save", save),
                     web.post(r"/api/house/pictures/{floor:\d+}", pictures)])
+    ObjectViews(app[STORE], lambda by, *args: save_and_draw(app, by, app[STORE].undo, *args, by)).add_to(app)
     models = Models(root)
     models.add_to(app)
     app[READ_ONLY] = {models.index: models_token, models.get: models_token}

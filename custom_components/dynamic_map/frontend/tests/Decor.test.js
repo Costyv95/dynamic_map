@@ -94,7 +94,7 @@ describe('decor layer (editor state)', () => {
         expect(draw).toHaveBeenCalled();
     });
 
-    it('duplicateSelectedShortcut deep-copies, nudges, renames, and selects the copy', () => {
+    it('duplicateSelection deep-copies, nudges, renames, and selects the copy', () => {
         const state = new EditorStateManager(vi.fn(), vi.fn());
         state.shortcuts = [{
             id: 'sc_pot', name: 'Pot west', type: 'generic',
@@ -104,7 +104,7 @@ describe('decor layer (editor state)', () => {
             _imgCache: { junk: true },
         }];
         state.selectedShortcutIdx = 0;
-        const copy = state.duplicateSelectedShortcut();
+        const copy = state.duplicateSelection();
 
         expect(state.shortcuts.length).toBe(2);
         expect(state.selectedShortcutIdx).toBe(1);
@@ -123,7 +123,7 @@ describe('decor layer (editor state)', () => {
         const state = new EditorStateManager(vi.fn(), vi.fn());
         state.shortcuts = [{ id: 'a', name: 'Edge', position: [99.5, 50], config: {} }];
         state.selectedShortcutIdx = 0;
-        const copy = state.duplicateSelectedShortcut();
+        const copy = state.duplicateSelection();
         expect(copy.position).toEqual([100, 52]);
     });
 
@@ -131,7 +131,7 @@ describe('decor layer (editor state)', () => {
         const state = new EditorStateManager(vi.fn(), vi.fn());
         state.shortcuts = [];
         state.selectedShortcutIdx = -1;
-        expect(state.duplicateSelectedShortcut()).toBeNull();
+        expect(state.duplicateSelection()).toBeNull();
         expect(state.shortcuts.length).toBe(0);
     });
 

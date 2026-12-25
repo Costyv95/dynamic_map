@@ -2,8 +2,8 @@ import { KINDS } from './FurnitureKinds.js';
 
 /**
  * Parametric furniture, doors and windows: drawn from a kind and a size,
- * so a sofa of any length still reads as a sofa. A decor object picks one
- * with `config.furniture` (and optional `config.furniture_opts`); the card,
+ * so a sofa of any length still reads as a sofa. An object's `kind` (ObjectKinds.js)
+ * says which (`config.furniture_opts` its options); the card,
  * the editor and Portal all draw it through this one module.
  *
  * Every kind draws into a local box of w × h map units centred on 0,0, its
@@ -21,13 +21,6 @@ import { KINDS } from './FurnitureKinds.js';
  */
 
 export const FURNITURE_COLORS = { fill: '#ffffff', line: '#64748b', soft: '#e2e8f0', floor: '#eeeeee' };
-
-/** Kinds for the editor's picker: [{ value, label, size: [w, h] }]. */
-export function furnitureKinds() {
-    return Object.values(KINDS).map(k => ({ value: k.kind, label: k.label, size: k.size }));
-}
-
-export function isFurnitureKind(kind) { return !!KINDS[kind]; }
 
 const n = (v) => Math.round(v * 10) / 10;
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));

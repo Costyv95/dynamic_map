@@ -100,10 +100,16 @@ Everything lives in `<config>/dynamic_map_data/`:
 | File | Content |
 |---|---|
 | `rooms_floorN.json` | Room polygons (percent coordinates), names, colors, HA `area_id`/`entity_id` links |
-| `shortcuts_floorN.json` | Shortcut objects: type, entity, per-orientation position/scale, states, actions |
+| `shortcuts_floorN.json` | The things in the house, one record each: `kind`, linked entity or `entities`, `part_of`, per-orientation position and scale, states, actions (`docs/house_app.md`, "The things in the house") |
 | `config_floorN.json` | Per-floor `canvas` {w, h} (map units), floor colour, rotation mode, flips, and the `walls` array (polylines: `points` in percent of the canvas, `thickness` in map units, `color`) |
 | `bg_floorN.png` | Only on floors made before floors were drawn (no `canvas`): read as the background, never written. The editor's 🎨 dialog can retire it. |
 | `icons/` | Custom icon images offered in the editor |
+
+### Reading and changing the things in the house (services)
+
+`dynamic_map.list_objects`, `change_objects`, `object_history` and `undo_object_change` work in metres and
+by room, kind or name, and log who did what (`docs/house_app.md`). Use these for new work; the four
+below change a badge's stored record as it is.
 
 ### Editing one shortcut (services)
 

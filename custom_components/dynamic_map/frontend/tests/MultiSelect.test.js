@@ -40,7 +40,7 @@ describe('multi-selection state', () => {
         expect(st.selectionIndices()).toEqual([2]);
         st.toggleExtraSelection(1);
         st.saveState();
-        expect(st.duplicateSelection()).toBe(2);                 // Ctrl+D: copies become the selection
+        expect(st.duplicateSelection()).toBe(st.shortcuts[3]);               // Ctrl+D: copies become the selection
         expect(st.shortcuts.length).toBe(5);
         expect(st.selectionIndices()).toEqual([3, 4]);
         expect(st.shortcuts[3].name).toBe('Shortcut copy');

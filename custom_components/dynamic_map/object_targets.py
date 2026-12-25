@@ -1,0 +1,78 @@
+"""What an operation on the house's objects is about (object_ops.py): the objects it names, and checked numbers."""
+from __future__ import annotations
+
+from .objects import ObjectError, room_named
+
+TARGETS = ("id", "ids", "room", "floor")
+
+
+def number(value, what, low=None):
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or value != value or abs(value) > 1000 or (low is not None and value < low):
+        raise ObjectError(f"{what} must be a number{'' if low is None else f' of at least {low}'}, in metres")
+    return float(value)
+
+
+def pair(value, what, low=None):
+    if not isinstance(value, (list, tuple)) or len(value) != 2:
+        raise ObjectError(f"{what} must be two numbers in metres")
+    return [number(v, what, low) for v in value]
+
+
+def degrees(value):
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or abs(value) > 3600:
+        raise ObjectError("turn is in degrees")
+    return float(value)
+
+
+class Targets:
+    """The floors, and the objects on them that an operation names."""
+
+    def __init__(self, floors):
+        self.floors = floors
+
+    def floor(self, number):
+        for f in self.floors:
+            if f.number == number:
+                return f
+        raise ObjectError(f"No floor {number} (floors: {[f.number for f in self.floors]})")
+
+    def one(self, oid):
+        for f in self.floors:
+            if obj := f.find(oid):
+                return f, obj
+        raise ObjectError(f"No object {oid!r}")
+
+    def chosen(self, op):
+        """(floor, objects) the operation names, all on one floor."""
+        given = [k for k in TARGETS if op.get(k) is not None]
+        if len(given) != 1:
+            raise ObjectError("Say what to change with one of id, ids, room or floor")
+        if given[0] == "floor":
+            f = self.floor(op["floor"])
+            return f, list(f.items)
+        if given[0] == "room":
+            f, room = room_named(self.floors, op["room"])
+            objs = [o for o in f.items if (r := f.room_of(o)) and r["id"] == room["id"]]
+        else:
+            ids = [op["id"]] if given[0] == "id" else op["ids"]
+            if not isinstance(ids, list) or not ids:
+                raise ObjectError("ids must be a list of object ids")
+            found = [self.one(oid) for oid in dict.fromkeys(ids)]
+            f, objs = found[0][0], [o for _, o in found]
+            if any(g is not f for g, _ in found):
+                raise ObjectError("These objects are on different floors: change them one floor at a time")
+        if not objs:
+            raise ObjectError("There is nothing there")
+        return f, objs
+
+    def moving(self, op):
+        """Like chosen, with the parts that come along."""
+        f, objs = self.chosen(op)
+        ids = f.with_parts([o["id"] for o in objs])
+        return f, [f.find(i) for i in ids]
+
+    def single(self, op):
+        f, objs = self.chosen(op)
+        if len(objs) != 1:
+            raise ObjectError(f"{op['do']} is for one object at a time")
+        return f, objs[0]

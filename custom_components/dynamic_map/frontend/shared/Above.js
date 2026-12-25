@@ -1,6 +1,8 @@
 import { dataFetch, dataUrl } from './DataUrl.js';
 import { sha256 } from './Sha256.js';
 import { isLamp } from '../shortcuts/ShortcutMark.js';
+import { withFaces } from './DeviceFace.js';
+import { drawnKind } from './ObjectKinds.js';
 
 /**
  * The From above look's pictures of a floor, drawn by render/ and kept with the
@@ -23,8 +25,8 @@ export function aboveKey({ config, rooms, shortcuts }) {
         config.canvas, config.metres_per_unit || 0,
         (config.walls || []).map(w => pick(w, ['points', 'thickness'])),
         (rooms || []).map(r => pick(r, ['polygon', 'color'])),
-        (shortcuts || []).filter(s => s.config?.furniture || isLamp(s))
-            .map(s => ({ ...pick(s, place), ...pick(s.config || {}, ['furniture', 'furniture_opts', 'image', 'lamp_height']) }))
+        withFaces(shortcuts).filter(s => drawnKind(s) || isLamp(s))
+            .map(s => ({ ...pick(s, place), ...pick({ ...s.config, furniture: drawnKind(s), above: s.above }, ['furniture', 'furniture_opts', 'image', 'above']) }))
     ])));
 }
 

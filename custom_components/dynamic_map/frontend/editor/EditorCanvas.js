@@ -6,6 +6,7 @@ import { Camera } from '../core/Camera.js';
 import { MapGeometry } from '../shared/MapGeometry.js';
 import { EditOverlay } from './EditOverlay.js';
 import { applyRoomLabel, roomBox } from '../core/RoomLabels.js';
+import { deviceFace, faceId, hasFace } from '../shared/DeviceFace.js';
 import { readFloorTone } from '../shared/Theme.js';
 
 /** A phone-sized screen (the editor's narrow layout). */
@@ -90,13 +91,16 @@ export class EditorCanvas {
         while (this.mapRoot.firstChild) this.mapRoot.removeChild(this.mapRoot.firstChild);
         this.rooms = this.state.rooms;
         this.walls = this.state.walls;
-        this.shortcuts = this.state.shortcuts;
+        this.shortcuts = this.state.shortcuts.flatMap(sc => (hasFace(sc) ? [sc, deviceFace(sc, this._hass)] : [sc]));
         this.wallsLayer = null;
         this.floorTone = readFloorTone(this.container);   // the host's colours, as on its map
         buildScene(this, { bgUrl: this.bgUrl });
-        this._builtIds = this.shortcuts.map(s => s.id).join('|');
+        this._builtIds = this.builtIds();
         this.layout();
     }
+
+    /** What the scene is made of: another one needs a rebuild. */
+    builtIds() { return this.state.shortcuts.map(sc => (hasFace(sc) ? `${sc.id}+${sc.entity_id}` : sc.id)).join('|'); }
 
     /**
      * Size the SVG like the screen being simulated (a phone-shaped frame
@@ -164,8 +168,7 @@ export class EditorCanvas {
      */
     refresh() {
         if (!this.viewport) return;
-        const ids = this.state.shortcuts.map(s => s.id).join('|');
-        if (ids !== this._builtIds || this.state.rooms !== this.rooms || this.state.walls !== this.walls) {
+        if (this.builtIds() !== this._builtIds || this.state.rooms !== this.rooms || this.state.walls !== this.walls) {
             this.rebuild();
             return;
         }
@@ -223,6 +226,8 @@ export class EditorCanvas {
             obj.forcedState = st || null;
             obj.invalidate();
             obj.updateState(this._hass || {});
+            const face = this.shortcutElements[faceId(sc)];
+            if (face) { Object.assign(face.sc, deviceFace(sc, this._hass)); face.config = face.sc.config; face.invalidate(); face.updateState(this._hass || {}); }
         }
         applyViewport(this, this.viewport);
     }
@@ -242,10 +247,10 @@ export class EditorCanvas {
         const active = this.state.activeLayer || 'objects';
         const editing = this.state.isEditMode;
         Object.values(this.shortcutElements).forEach(obj => {
-            const layer = (obj.sc.config && obj.sc.config.decor) ? 'decor' : 'objects';
+            const layer = obj.sc.face_of || (obj.sc.config && obj.sc.config.decor) ? 'decor' : 'objects';
             const on = layer === active;
             obj.group.style.opacity = (editing && !on) ? '0.35' : '';
-            obj.group.style.pointerEvents = on ? 'all' : 'none';
+            obj.group.style.pointerEvents = on && !obj.sc.face_of ? 'all' : 'none';   // a tap on the device picks its object
         });
         if (this.wallsLayer) {
             const on = active === 'walls';
