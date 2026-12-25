@@ -32,5 +32,8 @@ CONF_VACUUM_MAP_ASPECT = "vacuum_map_aspect"
 # User ids (besides admins) that may call change_objects/undo_object_change (#4873),
 # e.g. the non-admin Niffty Core user.
 CONF_SHORTCUT_WRITERS = "shortcut_writers"
+# Phones that are told about a new device on the map, or asked which thing it is (device_pickup.py):
+# notify services, e.g. notify.mobile_app_my_phone. Empty: nothing is linked or asked by itself.
+CONF_ASK = "ask"
 # User ids (besides admins) that may call dynamic_map.save: Portal's, whose core checks the person (#7665).
 CONF_HOUSE_WRITERS = "house_writers"

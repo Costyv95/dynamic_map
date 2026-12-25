@@ -10,7 +10,7 @@ what it is done to: `id`, `ids`, `room` or `floor`, big or small. Parts always c
     turn     by: degrees clockwise, around their common middle; to: degrees, one object
     resize   size: [width, depth], tall
     rename   name        replace  kind (keep_size: false takes the new kind's usual size)
-    link     entity_id   unlink   entity_id, or all
+    link     entity_id; why: the reason, when a rule and not a person decided it        unlink   entity_id, or all
     attach   part_of (null: stands on its own)
     copy     by: [dx, dy]         confirm           remove
 
@@ -20,14 +20,15 @@ from __future__ import annotations
 
 import copy
 
-from .object_targets import TARGETS, Targets, degrees, number, pair
+from .object_links import Links
+from .object_targets import TARGETS, degrees, number, pair
 from .objects import ObjectError, middle, new_id, rotate
 from .placing import find_place, size_of
 
 NOT_SHARED = ("id", "entity_id", "entities")   # what a copy does not take along
 
 
-class Change(Targets):
+class Change(Links):
     """Operations applied one after the other to the same floors; `touched` collects the ids they changed.
     `own_only` refuses to change what a person placed or agreed to: only what an agent added and nobody confirmed."""
 
@@ -56,11 +57,6 @@ class Change(Targets):
         if kind not in kinds:
             raise ObjectError(f"No kind {kind!r}. Kinds: {', '.join(kinds)}")
         return kinds[kind]
-
-    def _entity(self, eid):
-        if not isinstance(eid, str) or not self.entity_exists(eid):
-            raise ObjectError(f"No entity {eid} in Home Assistant")
-        return eid
 
     def add(self, op):
         about = self._kind(op.get("kind"))
@@ -215,35 +211,6 @@ class Change(Targets):
             floor.set_size(obj, *size)
         self.touch([obj])
 
-    def link(self, op):
-        floor, obj = self.single(op)
-        eid = self._entity(op.get("entity_id"))
-        for f in self.floors:
-            for other in f.items:
-                if other is not obj and eid in f.entities(other):
-                    raise ObjectError(f"{eid} already belongs to {other.get('name') or other['id']} ({other['id']}): unlink it there first")
-        if eid in floor.entities(obj):
-            return
-        if obj.get("entity_id"):
-            obj["entities"] = [*(obj.get("entities") or ()), eid]
-        else:
-            obj["entity_id"] = eid
-        self.touch([obj])
-
-    def unlink(self, op):
-        _, obj = self.single(op)
-        eid, more = op.get("entity_id"), obj.get("entities") or []
-        if eid and eid != obj.get("entity_id") and eid not in more:
-            raise ObjectError(f"{eid} is not linked to {obj.get('name') or obj['id']}")
-        left = [e for e in [obj.get("entity_id"), *more] if e and eid and e != eid]
-        obj.pop("entity_id", None)
-        obj.pop("entities", None)
-        if left:
-            obj["entity_id"] = left[0]
-        if left[1:]:
-            obj["entities"] = left[1:]
-        self.touch([obj])
-
     def attach(self, op):
         floor, obj = self.single(op)
         whole = op.get("part_of")
@@ -283,6 +250,7 @@ class Change(Targets):
         _, objs = self.chosen(op)
         for obj in objs:
             obj.pop("unconfirmed", None)
+            (obj.get("matched") or {}).pop("unconfirmed", None)
         self.touch(objs)
 
     def remove(self, op):

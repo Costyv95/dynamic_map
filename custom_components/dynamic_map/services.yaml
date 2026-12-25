@@ -265,3 +265,26 @@ undo_object_change:
       name: By
       selector:
         text:
+new_devices:
+  name: New devices
+  description: Devices that are new in Home Assistant and wait for an answer about which thing on the map they are, each with its possible answers; and the things on the map that look like a device and have none.
+answer_device:
+  name: Answer about a new device
+  description: Say which thing on the map a new device is (dynamic_map.new_devices lists them).
+  fields:
+    device_id:
+      name: Device
+      required: true
+      selector:
+        text:
+    answer:
+      name: Answer
+      description: The id of a thing on the map, new (put it on the map) or none (not on the map); ok or undo when it was linked by itself.
+      required: true
+      selector:
+        text:
+    by:
+      name: By
+      description: The person this is said for, when an agent says it.
+      selector:
+        text:

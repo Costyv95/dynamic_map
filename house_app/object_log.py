@@ -17,7 +17,7 @@ HOW = ("hand", "agent", "scan", "system", "undo")
 FLOOR = re.compile(r"^shortcuts_floor(\d+)\.json$")
 # Which fields say what about an object; `kind` and the drawing settings count as its look.
 ASPECTS = {"place": ("position", "rotation", "above", "part_of", "parent"), "size": ("scale", "scaleX", "scaleY", "size", "tall"),
-           "name": ("name",), "device": ("entity_id", "entities")}
+           "name": ("name",), "device": ("entity_id", "entities", "matched")}
 
 
 class Undone(ValueError):

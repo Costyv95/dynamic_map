@@ -14,11 +14,13 @@ from homeassistant.helpers.start import async_at_started
 from homeassistant.loader import async_get_integration
 
 from . import data_feed, house_service, roborock_maps, storage
+from .device_pickup import DevicePickup
 from .house_link import HouseLink
 from .object_services import ObjectServices
 from .position import PositionManager
 from .vacuum_schedules import VacuumScheduler
 from .const import (
+    CONF_ASK,
     CONF_ANTHROPIC_API_KEY,
     CONF_HOUSE_TOKEN,
     CONF_HOUSE_URL,
@@ -54,6 +56,7 @@ CONFIG_SCHEMA = vol.Schema(
                 vol.Optional(CONF_TEXTURE_SIDECAR_TOKEN): cv.string,
                 vol.Optional(CONF_VACUUM_MAPS): cv.boolean,
                 vol.Optional(CONF_SHORTCUT_WRITERS, default=[]): vol.All(cv.ensure_list, [cv.string]),
+                vol.Optional(CONF_ASK, default=[]): vol.All(cv.ensure_list, [cv.service]),
                 vol.Optional(CONF_HOUSE_WRITERS, default=[]): vol.All(cv.ensure_list, [cv.string]),
                 vol.Optional(CONF_VACUUM_MAP_ASPECT): vol.Any(
                     vol.All(vol.Coerce(float), vol.Range(min=0.2, max=5)), False
@@ -83,7 +86,9 @@ async def async_setup(hass: HomeAssistant, config: dict):
 
     # Open cards reload when a data file changes; agents change one object at a time.
     data_feed.async_setup(hass)
-    ObjectServices(hass, conf.get(CONF_SHORTCUT_WRITERS)).async_start()
+    objects = ObjectServices(hass, conf.get(CONF_SHORTCUT_WRITERS))
+    objects.async_start()
+    DevicePickup(hass, objects, conf.get(CONF_ASK), conf.get(CONF_HOUSE_WRITERS)).async_start()
     house_service.async_setup(hass, conf.get(CONF_HOUSE_WRITERS))
 
     for view_cls in ALL_VIEWS:

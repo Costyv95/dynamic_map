@@ -59,14 +59,20 @@ def entity_list(hass: HomeAssistant) -> dict:
     }
 
 
-async def check_writer(hass: HomeAssistant, call: ServiceCall, writers) -> str:
-    """The writer's name; Unauthorized unless an admin or one of `writers` (user ids)."""
-    uid = call.context.user_id
+async def writer(hass: HomeAssistant, uid, writers) -> str | None:
+    """The name of user `uid` when they may write: an admin, or one of `writers` (user ids)."""
     user = await hass.auth.async_get_user(uid) if uid else None
-    if user is None or not (user.is_admin or uid in writers):
+    return (user.name or uid) if user and (user.is_admin or uid in writers) else None
+
+
+async def check_writer(hass: HomeAssistant, call: ServiceCall, writers) -> str:
+    """The writer's name, or Unauthorized."""
+    uid = call.context.user_id
+    name = await writer(hass, uid, writers)
+    if name is None:
         _LOGGER.warning("%s.%s refused for user %s", DOMAIN, call.service, uid or "(none)")
         raise Unauthorized(context=call.context)
-    return user.name or uid
+    return name
 
 
 def named(call: ServiceCall, user: str) -> str:

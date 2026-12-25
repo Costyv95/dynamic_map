@@ -104,6 +104,7 @@ def test_an_agent_changes_one_object_through_home_assistant(mods, services, tmp_
                         "rooms_floor2.json": [{"id": "r", "name": "Living", "polygon": [[0, 0], [100, 0], [100, 100], [0, 100]]}]})
         w.hass.data["dynamic_map"]["house"] = w.link
         w.hass.states = types.SimpleNamespace(get={"light.new": 1}.get)
+        services.er.async_get.return_value.async_get = {}.get
         await w.link._sync()
         s = services.ObjectServices(w.hass, ["niffty"])
         with pytest.raises(Refused):
