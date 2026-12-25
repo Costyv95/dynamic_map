@@ -15,7 +15,7 @@ import { aboveFiles, aboveKey } from '../custom_components/dynamic_map/frontend/
 import { withPage } from './browser.mjs';
 import { folderHouse, houseApp } from './house.mjs';
 
-const FLOOR_LIMIT_MS = 20 * 60 * 1000;
+const STUCK_MS = 10 * 60 * 1000;   // without one more light drawn: a busy machine is slow, not stuck
 
 /** The drawing code itself: changed code draws every floor again. */
 function drawnBy() {
@@ -42,9 +42,17 @@ for (const floor of await house.floors()) {
 }
 for (const { floor, files, key } of todo) {
     const start = Date.now(), names = aboveFiles(floor);
-    const drawing = withPage(page => page.evaluate(f => window.renderFloor(f), files), m => /^(page error|\w+ \d+ s$)/.test(m) && console.error(`floor ${floor}: ${m}`));
-    const late = new Promise((_, no) => setTimeout(() => no(new Error(`floor ${floor} took over ${FLOOR_LIMIT_MS / 60000} minutes`)), FLOOR_LIMIT_MS).unref());
-    const { about, color, light } = await Promise.race([drawing, late]);
+    let timer, stuck;
+    const late = new Promise((_, no) => { stuck = () => no(new Error(`floor ${floor}: nothing drawn for ${STUCK_MS / 60000} minutes`)); });
+    const alive = () => { clearTimeout(timer); timer = setTimeout(stuck, STUCK_MS); };
+    const drawing = withPage(page => page.evaluate(f => window.renderFloor(f), files), m => {
+        if (/^page error/.test(m)) return console.error(`floor ${floor}: ${m}`);
+        if (!/^\w+ \d+ s$/.test(m)) return;
+        alive();
+        console.log(`FLOWS_PROGRESS ${JSON.stringify({ summary: `floor ${floor}: ${m}` })}`);
+    });
+    alive();
+    const { about, color, light } = await Promise.race([drawing, late]).finally(() => clearTimeout(timer));
     await house.publish(floor, { [names.about]: Buffer.from(JSON.stringify({ key, made_by, ...about })), [names.color]: Buffer.from(color, 'base64'), [names.light]: Buffer.from(light, 'base64') });
     done.push({ floor, seconds: Math.round((Date.now() - start) / 1000) });
 }

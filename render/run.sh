@@ -6,4 +6,4 @@ if ! cmp -s package-lock.json node_modules/.lock-installed; then
     npm ci --silent --no-audit --no-fund
     cp package-lock.json node_modules/.lock-installed
 fi
-exec nice -n 15 "$HOME/.local/bin/yale" run house -- node render.mjs --house "${HOUSE_URL:-http://192.168.1.202:8160}"
+exec nice -n 10 "$HOME/.local/bin/yale" run house -- node render.mjs --house "${HOUSE_URL:-http://192.168.1.202:8160}"
