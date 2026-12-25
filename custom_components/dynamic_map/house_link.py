@@ -25,6 +25,7 @@ _LOGGER = logging.getLogger(__name__)
 WAIT = aiohttp.ClientTimeout(total=60, connect=5)    # the app holds a waiting read for 25 s
 SAVE = aiohttp.ClientTimeout(total=15, connect=5)
 RETRY_S = (2, 5, 15, 30, 60)
+CONFLICT = "Someone else saved this since you opened it, so nothing was saved. Load their version first."
 
 
 class HouseError(Exception):
@@ -113,13 +114,16 @@ class HouseLink:
     async def async_save(self, files: dict, by: str, base: dict | None = None):
         """Save {name: content, or None to delete}, all or none; returns when DATA_DIR has it.
 
-        `base` is {name: sha256 the edit started from}; HouseConflict when one moved on.
+        `base` is {name: sha256 the edit started from, or None for no file}; HouseConflict
+        when one moved on. Returns {name: sha256 as saved, None when deleted}.
         """
+        saved = {n: None if c is None else hashlib.sha256(storage.file_bytes(c)).hexdigest() for n, c in files.items()}
         if not self.url:
-            await self.hass.async_add_executor_job(self._save_here, files)
+            async with self._sync_lock:
+                await self.hass.async_add_executor_job(self._save_here, files, base or {})
             for name in files:
                 data_feed.changed(self.hass, name)
-            return
+            return saved
         body = {"files": files, "by": by, **({"base": base} if base else {})}
         try:
             async with async_get_clientsession(self.hass).post(
@@ -135,14 +139,16 @@ class HouseLink:
         except (aiohttp.ClientError, TimeoutError, OSError, ValueError, KeyError) as err:
             _LOGGER.warning("Saved, but the copy here is behind until the house app answers: %s", err)
         if status == 409:
-            raise HouseConflict(answer["error"])
+            raise HouseConflict(CONFLICT)
+        return saved
 
-    def _save_here(self, files):
+    def _save_here(self, files, base):
+        now = local_shas(self.data_dir) if base else {}
+        if any(now.get(name) != seen for name, seen in base.items()):
+            raise HouseConflict(CONFLICT)
         for name, content in files.items():
             path = os.path.join(self.data_dir, name)
-            if content is None:
+            if content is not None:   # the version before is kept: without the house app this is the only copy
+                storage.write_bytes_atomic(path, storage.file_bytes(content), keep_previous=not isinstance(content, str))
+            elif os.path.exists(path):
                 os.remove(path)
-            elif isinstance(content, str):
-                storage.write_bytes_atomic(path, content.encode())
-            else:
-                storage.write_json_atomic(path, content)

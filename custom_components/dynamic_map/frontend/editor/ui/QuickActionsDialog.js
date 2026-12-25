@@ -41,7 +41,7 @@ export function collectQuickActions(rows) {
 export async function openQuickActionsDialog() {
     const rows = el('div', { style: { display: 'flex', flexDirection: 'column', gap: '8px' } });
     let items = [];
-    try { items = (await ApiManager.fetchQuickActions()) || []; } catch (e) { /* empty is fine */ }
+    try { items = await ApiManager.fetchQuickActions(); } catch (e) { toast(e.message, 'error', 5000); return; }
     items.forEach(it => rows.appendChild(row(it)));
     if (!items.length) rows.appendChild(row());
     const v = await openDialog({ title: 'Quick actions', width: 640, body: [

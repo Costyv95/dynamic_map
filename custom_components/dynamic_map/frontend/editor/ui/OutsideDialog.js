@@ -43,7 +43,7 @@ export function collectRows(root) {
 export async function openOutsideDialog() {
     const rows = el('div', { style: { display: 'flex', flexDirection: 'column', gap: '6px' } });
     let items = [];
-    try { items = (await ApiManager.fetchOutside()) || []; } catch (e) { /* empty is fine */ }
+    try { items = await ApiManager.fetchOutside(); } catch (e) { toast(e.message, 'error', 5000); return; }
     items.forEach(it => rows.appendChild(row(it)));
     if (!items.length) rows.appendChild(row());
     const v = await openDialog({ title: 'Outside dashboard', width: 720, body: [

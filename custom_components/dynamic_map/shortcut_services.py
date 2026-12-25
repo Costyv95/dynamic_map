@@ -17,13 +17,14 @@ import os
 import voluptuous as vol
 
 from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse
-from homeassistant.exceptions import ServiceValidationError, Unauthorized
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 
 from . import shortcut_edit as se
 from . import storage
 from .const import DATA_DIR, DOMAIN
 from .house_link import HouseConflict, HouseError
+from .house_service import check_writer
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -87,15 +88,6 @@ class ShortcutServices:
             return set()
         return {r["id"] for r in rooms if isinstance(r, dict) and isinstance(r.get("id"), str)}
 
-    async def _check_writer(self, call: ServiceCall, what: str) -> str:
-        """The writer's name; Unauthorized for anyone else."""
-        uid = call.context.user_id
-        user = await self.hass.auth.async_get_user(uid) if uid else None
-        if user is None or not (user.is_admin or uid in self.writers):
-            _LOGGER.warning("dynamic_map.%s refused for user %s", what, uid or "(none)")
-            raise Unauthorized(context=call.context)
-        return user.name or uid
-
     async def _edit(self, floor: int, by: str, change):
         """Save change(items) -> (new items, result) for one floor and return the result.
 
@@ -131,7 +123,7 @@ class ShortcutServices:
             raise ServiceValidationError(str(err)) from err
 
     async def async_save(self, call: ServiceCall):
-        by = await self._check_writer(call, "save_shortcut")
+        by = await check_writer(self.hass, call, self.writers)
         floor = call.data["floor"]
         rooms = await self._room_ids(floor)
 
@@ -146,7 +138,7 @@ class ShortcutServices:
         return {"shortcut": saved, "created": created}
 
     async def async_delete(self, call: ServiceCall):
-        by = await self._check_writer(call, "delete_shortcut")
+        by = await check_writer(self.hass, call, self.writers)
         floor = call.data["floor"]
         removed = await self._edit(floor, by, lambda items: se.delete(items, call.data["id"]))
         _LOGGER.info("dynamic_map: deleted shortcut %s on floor %s (%s)", removed["id"], floor, by)

@@ -27,7 +27,7 @@ describe('the built frontend (#7662)', () => {
         for (const entry of ENTRIES) {
             const code = readFileSync(join(dir, entry), 'utf8');
             expect(code.startsWith('/* dynamic_map 1.2.3-abc */')).toBe(true);
-            expect(code).not.toMatch(/(^|[;}])\s*import\s*[\w{*'"]|\bimport\(/m);
+            expect(code).not.toMatch(/(^|[;}])\s*import\s*[\w{*'"]|\bimport\(\s*['"`]/m);   // the editor's own file is named by the host
         }
         expect(readFileSync(join(dir, 'custom-svg-map.js'), 'utf8')).toContain('custom-svg-map');
     });

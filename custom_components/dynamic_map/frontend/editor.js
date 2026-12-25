@@ -4,15 +4,17 @@ import { EditorStateManager } from './editor/EditorStateManager.js';
 import { ToolRouter } from './editor/ToolRouter.js';
 import { EditorUI } from './editor/EditorUI.js';
 import { setupAutocomplete } from './editor/ui/EntityAutocomplete.js';
-import { discoverFloors, loadRegistry, loadEntities } from './editor/Discovery.js';
+import { discoverFloors, loadLists } from './editor/Discovery.js';
 import { openAddFloorDialog } from './editor/ui/FloorDialogs.js';
 import { floorCanvas } from './shared/FloorPlan.js';
 import { loadIconList } from './editor/ui/FloorDialogs.js';
 import { newObject, newDecor } from './editor/ui/Presets.js';
 import { setUiRoot, confirmDialog } from './editor/ui/Dialog.js';
-import { DirtyTracker, writeDraft, readDraft, clearDraft, draftDiffers, formatAge } from './editor/Drafts.js';
+import { DirtyTracker, writeDraft, readDraft, clearDraft, draftDiffers } from './editor/Drafts.js';
+import { askDraft, followHouse, saveFailed } from './editor/HouseSync.js';
 import { isTyping } from './editor/Keys.js';
 import { dataUrl, dataImageUrl, setDataFetch } from './shared/DataUrl.js';
+import { watchData, unwatchData } from './shared/DataWatch.js';
 import { apiFetch } from './shared/HassApi.js';
 
 /**
@@ -44,10 +46,13 @@ export class EditorApp {
     /** Write the floor draft shortly after the last change. */
     scheduleDraft() {
         clearTimeout(this._draftTimer);
-        this._draftTimer = setTimeout(() => {
-            if (!this.dirty.dirty) return;
-            writeDraft(this.state.activeFloor, { rooms: this.state.rooms, shortcuts: this.state.shortcuts, walls: this.state.walls, config: this.floorConfig() });
-        }, 400);
+        this._draftTimer = setTimeout(() => this.writeDraftNow(), 400);
+    }
+
+    writeDraftNow() {
+        clearTimeout(this._draftTimer);
+        const { activeFloor, rooms, shortcuts, walls } = this.state;
+        if (this.dirty.dirty) writeDraft(activeFloor, { rooms, shortcuts, walls, config: this.floorConfig(), base: ApiManager.floorVersions(activeFloor) });
     }
 
     /** What the inspector panels get. */
@@ -81,7 +86,7 @@ export class EditorApp {
         // Edits made while the request is in flight are not in it: only the
         // revision captured here counts as saved, and their draft stays (#1738).
         const floor = this.state.activeFloor, rev = this.dirty.revision;
-        await ApiManager.saveToHA(floor, this.state.rooms, this.state.shortcuts, this.floorConfig(extra));
+        await ApiManager.saveFloor(floor, this.state.rooms, this.state.shortcuts, this.floorConfig(extra));
         this.dirty.markSaved(rev);
         if (!this.dirty.dirty) clearDraft(floor);
     }
@@ -91,9 +96,9 @@ export class EditorApp {
         this._saving = true;
         try {
             await this.save();
-            this.ui.toast('Saved to Home Assistant.', 'ok');
+            this.ui.toast('Saved.', 'ok');
         } catch (err) {
-            this.ui.toast(`Save failed: ${err.message}`, 'error');
+            await saveFailed(this, err);
         } finally {
             this._saving = false;
         }
@@ -138,7 +143,9 @@ export class EditorApp {
         const state = this.state;
         state.activeFloor = floorNum;
         localStorage.setItem('dm_editor_last_floor', String(floorNum));
-        const data = await this.loadFloorJson(floorNum);
+        let data;
+        try { data = await ApiManager.fetchFloorData(floorNum); }
+        catch (err) { this.ui.toast(`This floor did not load: ${err.message}`, 'error', 8000); return; }
         // A vector floor has a canvas; a legacy one takes its size from its picture.
         const canvasSize = floorCanvas(data.config);
         const bgUrl = canvasSize ? null : dataUrl(`bg_floor${floorNum}.png?t=${Date.now()}`);
@@ -146,7 +153,7 @@ export class EditorApp {
         const draft = readDraft(floorNum);
         let restored = false;
         if (draftDiffers(draft, data)) {
-            restored = await confirmDialog('Unsaved changes found', `This floor has unsaved edits from ${formatAge(draft.ts)}. Restore them?`, { okLabel: 'Restore' });
+            restored = await askDraft(draft, ApiManager.floorVersions(floorNum));
             if (!restored) clearDraft(floorNum);
         }
         const src = restored ? draft : data;
@@ -167,6 +174,7 @@ export class EditorApp {
         if (restored) this.dirty.bump(); else this.dirty.markSaved();
         this.canvas.loadFloor({ bgUrl, imgW: dims.w, imgH: dims.h, config: restored ? { ...(data.config || {}), ...(draft.config || {}) } : data.config });
         this.loadedFloor = floorNum;
+        this._toldMoved = null;
         this.ui.toolbar.setActiveFloor(floorNum);
         this.ui.refresh();
     }
@@ -181,14 +189,8 @@ export class EditorApp {
         });
     }
 
-    async loadFloorJson(floorNum) {
-        try {
-            return await ApiManager.fetchFloorData(floorNum);
-        } catch (err) {
-            console.error('[DynamicMapDebug] Failed to load floor JSON', err);
-            return { rooms: [], shortcuts: [], config: null };
-        }
-    }
+    /** A house file changed (shared/DataWatch.js). */
+    loadData() { return followHouse(this); }
 
     /** Simulated layout being edited: 'horizontal' | 'vertical'. */
     setLayout(mode) {
@@ -247,6 +249,8 @@ export class EditorApp {
 
     /** Unmount: stop polling and remove every document/window listener. */
     destroy() {
+        this.writeDraftNow();
+        unwatchData(this);
         this.router.destroy();
         this.canvas.destroy();
         document.removeEventListener('keydown', this._onKey);
@@ -254,8 +258,6 @@ export class EditorApp {
     }
 
     discoverFloors() { return discoverFloors(this); }
-    loadRegistry() { return loadRegistry(this); }
-    loadEntities() { return loadEntities(this); }
 
     /** Bermuda's proxies for the Proxies layer; none (and a quiet log) when Bermuda isn't there. */
     async loadProxies() {
@@ -267,15 +269,15 @@ export class EditorApp {
     /** The host's live hass, for the preview: drawn again only when a state changed. */
     setHass(hass) {
         if (!hass || hass.states === this._states) return;
+        watchData(this, hass);
+        loadLists(this, hass);
         this._states = hass.states;
         this.canvas.setHass(hass);
     }
 
     start() {
-        this.loadRegistry();
         loadIconList(this.root);
         this.discoverFloors();
-        this.loadEntities();
         this.loadProxies();
         return this;
     }

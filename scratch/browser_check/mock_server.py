@@ -7,6 +7,7 @@ Serves:
   /api/dynamic_map/*    -> canned JSON (save writes into ./data)
   /card.html, /editor.html -> test pages
 """
+import hashlib
 import json
 import os
 import sys
@@ -48,10 +49,9 @@ class Handler(SimpleHTTPRequestHandler):
         if p == "/api/dynamic_map/floors":
             floors = sorted({int(f.split("_floor")[1].split(".")[0]) for f in os.listdir(DATA) if f.startswith("rooms_floor")})
             return self._json({"success": True, "floors": floors, "version": "test"})
-        if p == "/api/dynamic_map/registry":
-            return self._json({"success": True, "areas": [{"id": "living", "name": "Living", "default_light": "light.desk_lamp"}], "floors": []})
-        if p == "/api/dynamic_map/entities":
-            return self._json({"success": True, "entities": ENTITIES})
+        if p == "/api/test/hass":
+            return self._json({"areas": {"living": {"area_id": "living", "name": "Living"}}, "states": {
+                e["id"]: {"entity_id": e["id"], "state": "off", "attributes": {"friendly_name": e["name"]}} for e in ENTITIES}})
         if p == "/api/dynamic_map/files":
             return self._json({"success": True, "files": [], "icons": []})
         if p.startswith("/api/dynamic_map/"):
@@ -65,13 +65,19 @@ class Handler(SimpleHTTPRequestHandler):
         p = self.path.split("?", 1)[0]
         n = int(self.headers.get("Content-Length") or 0)
         raw = self.rfile.read(n) if n else b"{}"
-        if p == "/api/dynamic_map/save":
-            body = json.loads(raw or b"{}")
-            name = body.get("filename", "")
-            if name.endswith(".json"):
-                with open(os.path.join(DATA, name), "w") as f:
-                    json.dump(body.get("content"), f)
-            return self._json({"success": True})
+        if p == "/api/services/dynamic_map/save":
+            body = json.loads(raw)
+            path = lambda name: os.path.join(DATA, os.path.basename(name))
+            sha = lambda name: hashlib.sha256(open(path(name), "rb").read()).hexdigest() if os.path.exists(path(name)) else None
+            if any(sha(name) != seen for name, seen in body["base"].items()):
+                return self._json({"message": "Someone else saved this since you opened it"}, 400)
+            for name, content in body["files"].items():
+                if content is None:
+                    os.path.exists(path(name)) and os.remove(path(name))
+                else:
+                    with open(path(name), "w") as f:
+                        json.dump(content, f)
+            return self._json({"service_response": {"files": {name: sha(name) for name in body["files"]}}})
         return self._json({"success": False, "error": "not mocked"}, 404)
 
 

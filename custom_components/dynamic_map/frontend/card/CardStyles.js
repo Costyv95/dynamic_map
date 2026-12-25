@@ -87,6 +87,7 @@ export const CARD_STYLES = `
         padding: 0;
     }
     .dm-icon-btn:active { transform: scale(0.94); }
+    .dm-edit-btn.dm-failed { color: var(--dm-danger); border-color: var(--dm-danger); }
     .dm-outside-bar {
         display: flex;
         align-items: stretch;

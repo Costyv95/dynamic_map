@@ -3,6 +3,7 @@ import { openDialog, confirmDialog, toast } from './Dialog.js';
 import { ApiManager } from '../../shared/ApiManager.js';
 import { DEFAULT_FLIPS } from '../../core/Viewport.js';
 import { DEFAULT_CANVAS } from '../../shared/FloorPlan.js';
+import { clearDraft } from '../Drafts.js';
 
 const DEFAULT_FLOOR_COLOR = '#eeeeee';
 
@@ -41,7 +42,8 @@ export async function openAddFloorDialog(app) {
     if (existing.includes(n)) { toast(`Floor ${n} already exists.`, 'error'); return; }
     if (!(w > 0 && h > 0)) { toast('Enter a canvas size.', 'error'); return; }
     try {
-        await ApiManager.saveToHA(n, [], [], {
+        await ApiManager.fetchFloorData(n);   // its files are not there yet: what the save is based on
+        await ApiManager.saveFloor(n, [], [], {
             canvas: { w, h }, background_mode: 'fit', background_color: color || DEFAULT_FLOOR_COLOR,
             rotation_mode: 'auto', flips: DEFAULT_FLIPS()
         });
@@ -96,9 +98,12 @@ export async function openDeleteFloorDialog(app) {
     const floor = app.state.activeFloor;
     if (!(await confirmDialog('Delete floor', `Permanently delete "${app.floorLabel(floor)}" (floor ${floor}) and all its rooms, walls and objects?`, { okLabel: 'Delete', danger: true }))) return;
     try {
-        const data = await ApiManager.deleteFloor(floor);
-        if (!data.success) throw new Error(data.error || 'failed');
-        toast('Floor deleted. Reloading…', 'ok');
-        setTimeout(() => window.location.reload(), 1200);
+        await ApiManager.deleteFloor(floor);
+        clearDraft(floor);
+        app.dirty.reset();
+        app.openOn = null;
+        app.loadedFloor = undefined;
+        await app.discoverFloors();
+        toast('Floor deleted.', 'ok');
     } catch (e) { toast(`Delete failed: ${e.message}`, 'error', 5000); }
 }

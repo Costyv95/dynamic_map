@@ -14,7 +14,6 @@ describe('EditorStateManager', () => {
 
     it('should initialize with default states and properties correctly', () => {
         expect(manager.haAreas).toEqual([]);
-        expect(manager.haFloors).toEqual([]);
         expect(manager.rooms).toEqual([]);
         expect(manager.selectedRooms).toEqual([]);
         expect(manager.shortcuts).toEqual([]);

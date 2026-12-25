@@ -1,7 +1,7 @@
 """HTTP API views for the Dynamic Map integration.
 
-All views require authentication; mutating endpoints additionally require an
-admin user. Responses keep the legacy ``{"success": bool, ...}`` body shape
+All views require authentication; generate_texture additionally requires an
+admin user. Saving is the service dynamic_map.save (house_service.py). Responses keep the legacy ``{"success": bool, ...}`` body shape
 the frontend expects, but now also carry meaningful HTTP status codes.
 """
 import logging
@@ -12,92 +12,15 @@ from homeassistant.helpers import device_registry, entity_registry
 
 from .const import DOMAIN, URL_BASE_DATA
 from . import storage
-from .house_link import HouseError
 from .panel_entry import PANEL_ENTRY_URL, panel_entry_js
 
 _LOGGER = logging.getLogger(__name__)
 
 from .views_base import DynamicMapView  # noqa: F401  (re-exported)
 from .views_tools import (
-    DynamicMapDeleteFloorView,
     DynamicMapGenerateTextureView,
-    DynamicMapRegistryView,
     DynamicMapRoborockRoomsView,
 )
-
-
-class DynamicMapSaveView(DynamicMapView):
-    """Save per-floor map data (rooms/shortcuts/config JSON) and the global lists."""
-
-    url = "/api/dynamic_map/save"
-    name = "api:dynamic_map:save"
-
-    async def post(self, request):
-        if (denied := self.forbidden_unless_admin(request)) is not None:
-            return denied
-        try:
-            data = await request.json()
-        except ValueError:
-            return self.error("Invalid JSON body.")
-
-        filename = data.get("filename")
-        if not storage.is_allowed_data_filename(filename):
-            return self.error(
-                "Invalid filename. Expected rooms_floorN.json, shortcuts_floorN.json, "
-                "config_floorN.json, outside.json or quick_actions.json."
-            )
-
-        content = data.get("content")
-        if content is None:
-            return self.error("Missing content.")
-        if not storage.validate_save_content(filename, content):
-            return self.error(f"Content has the wrong shape for {filename}.")
-
-        try:
-            await self.house.async_save({filename: content}, by=request["hass_user"].name)
-        except HouseError as err:
-            return self.error(str(err), status=502)
-        except OSError as err:
-            _LOGGER.error("Failed to save %s: %s", filename, err)
-            return self.error(str(err), status=500)
-        return self.json({"success": True})
-
-
-class DynamicMapStateView(DynamicMapView):
-    """Fetch state and attributes of a single entity."""
-
-    url = "/api/dynamic_map/state"
-    name = "api:dynamic_map:state"
-
-    async def get(self, request):
-        entity_id = request.query.get("entity_id")
-        if not entity_id:
-            return self.error("Missing entity_id parameter.")
-
-        state = self.hass.states.get(entity_id)
-        if state is None:
-            return self.error("Entity not found.", status=404)
-
-        return self.json(
-            {"success": True, "state": state.state, "attributes": dict(state.attributes)}
-        )
-
-
-class DynamicMapEntitiesView(DynamicMapView):
-    """List all entity IDs with friendly names (editor autocomplete)."""
-
-    url = "/api/dynamic_map/entities"
-    name = "api:dynamic_map:entities"
-
-    async def get(self, request):
-        entities = [
-            {
-                "id": state.entity_id,
-                "name": state.attributes.get("friendly_name") or state.entity_id,
-            }
-            for state in self.hass.states.async_all()
-        ]
-        return self.json({"success": True, "entities": entities})
 
 
 class DynamicMapFilesView(DynamicMapView):
@@ -218,13 +141,8 @@ class DynamicMapPanelEntryView(DynamicMapView):
 
 
 ALL_VIEWS = (
-    DynamicMapSaveView,
-    DynamicMapStateView,
-    DynamicMapEntitiesView,
     DynamicMapFilesView,
     DynamicMapFloorsView,
-    DynamicMapDeleteFloorView,
-    DynamicMapRegistryView,
     DynamicMapRoborockRoomsView,
     DynamicMapGenerateTextureView,
     DynamicMapFingerprintsView,

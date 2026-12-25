@@ -3,6 +3,8 @@ import { SHELL } from '../editor/Shell.js';
 import { layoutsDiffer, copyLayout } from '../editor/ui/SizePanel.js';
 import { applyRawJson } from '../editor/ui/RawJsonDialog.js';
 import { stripRuntimeKeys } from '../shared/ApiManager.js';
+import { setHass } from '../shared/HassApi.js';
+import { fakeHouse } from './fakeHouse.js';
 
 const ROOMS = [{ id: 'r1', name: 'Living', polygon: [[10, 10], [60, 10], [60, 50], [10, 50]], color: '#336699' }];
 const SHORTCUTS = [
@@ -10,19 +12,10 @@ const SHORTCUTS = [
     { id: 's2', name: 'Sofa', type: 'generic', position: [50, 40], config: { shape: 'rect', decor: true, transparent: true } }
 ];
 
-function mockFetch(url) {
-    const json = (data) => Promise.resolve({ ok: true, json: () => Promise.resolve(data) });
-    if (url.includes('rooms_floor1')) return json(ROOMS);
-    if (url.includes('shortcuts_floor1')) return json(SHORTCUTS);
-    if (url.includes('config_floor1')) return json({ rotation_mode: 'auto', walls: [] });
-    if (url.includes('/api/dynamic_map/floors')) return json({ success: true, floors: [1, 2], version: 't' });
-    return Promise.resolve({ ok: false, json: () => Promise.resolve(null) });
-}
-
 async function boot() {
     document.body.innerHTML = SHELL;
     localStorage.clear();   // no stale drafts between tests
-    global.fetch = vi.fn((url) => mockFetch(String(url)));
+    setHass(fakeHouse({ 'rooms_floor1.json': ROOMS, 'shortcuts_floor1.json': SHORTCUTS, 'config_floor1.json': { rotation_mode: 'auto', walls: [] } }).hass);
     vi.spyOn(global, 'Image').mockImplementation(function () {
         const img = { naturalWidth: 0, naturalHeight: 0 };
         Object.defineProperty(img, 'src', { set() { setTimeout(() => img.onerror && img.onerror(), 0); } });
@@ -41,7 +34,8 @@ const labels = () => [...inspector().querySelectorAll('.dm-field-label')].map(l 
 describe('editor UI', () => {
     let app;
     beforeEach(async () => { app = await boot(); });
-    afterEach(() => { vi.restoreAllMocks(); });
+    // A draft timer left behind writes into the next test, whose boot then waits on "Restore them?" (as in EditorBoot).
+    afterEach(() => { clearTimeout(app._draftTimer); vi.restoreAllMocks(); setHass({ fetchWithAuth: (url, init) => globalThis.fetch(url, init) }); });
 
     it('shows floor chips, layer and layout controls in the toolbar', () => {
         const tb = document.getElementById('toolbar');

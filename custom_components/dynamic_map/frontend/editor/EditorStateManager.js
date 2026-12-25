@@ -8,7 +8,6 @@ export class EditorStateManager {
         this.requestDrawCallback = requestDrawCallback;
 
         this.haAreas = [];
-        this.haFloors = [];
         this.bgImage = new Image();
         this.rooms = [];
         this.selectedRooms = [];

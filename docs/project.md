@@ -13,8 +13,8 @@ Three parts share one rendering implementation.
 `custom_components/dynamic_map/`: `__init__.py` registers the HTTP views, the
 static paths (`/dynamic_map_ui` for the frontend, `/dynamic_map_data` for the
 data dir) and the editor as a **native custom panel** (`dynamic-map-panel`,
-admin only). `views.py` holds the authenticated REST API (`/api/dynamic_map/*`;
-writes need an admin), `storage.py` the HA-free filename rules and payload
+admin only). `views.py` holds the authenticated REST API (`/api/dynamic_map/*`, reads),
+`house_service.py` the service every editor saves with (`dynamic_map.save`), `storage.py` the HA-free filename rules and payload
 validation (unit-tested in `tests/`), `texture_gen.py` the Claude texture
 generation.
 

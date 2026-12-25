@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { DATA_SUBSCRIBE, onData, unwatchData, watchData } from '../card/DataWatch.js';
+import { DATA_SUBSCRIBE, onData, unwatchData, watchData } from '../shared/DataWatch.js';
 
 function hassWithFeed() {
     const feed = { push: null, unsub: vi.fn() };
