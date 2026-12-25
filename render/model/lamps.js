@@ -1,8 +1,8 @@
 /**
  * Where the light comes from: every lamp of a floor as points in metres, with
  * how much it gives. The map does not say how high a lamp hangs, so its
- * picture's name decides (KINDS, the first that fits); `config.lamp_height`
- * (metres) on the device says better.
+ * picture's name decides (KINDS, the first that fits); `above`
+ * (metres) on the object says better.
  */
 import * as THREE from 'three';
 import { isLamp } from '/fe/shortcuts/ShortcutMark.js';
@@ -15,6 +15,7 @@ const KINDS = [   // height in metres, power beside a ceiling lamp's 1.4, size o
     { match: /strip/, height: 0.95, power: 0.5, size: 0.05, line: true },
     { match: /lantern/, height: 1.9, power: 1.0, size: 0.1 },
     { match: /ceiling|geometric/, height: 2.1, power: 1.4, size: 0.28 },
+    { match: /floor_lamp/, height: 1.5, power: 0.5, size: 0.12 },
     { match: /lamp|flamingo/, height: 1.05, power: 0.3, size: 0.07 }
 ];
 const OTHER = { height: 1.8, power: 0.8, size: 0.15 };
@@ -42,7 +43,7 @@ export function findLamps(plan, solid) {
         return hit ? hit.point.y : 0;
     };
     return plan.frames.filter(f => isLamp(f.sc)).map(f => {
-        const kind = lampKind(f.sc.config?.image), height = Number(f.sc.config?.lamp_height) || kind.height;
+        const kind = lampKind(f.sc.config?.image || f.sc.kind), height = Number(f.sc.above) || kind.height;
         const points = spread(f, kind, plan).map(p => {
             const [x, , z] = plan.at(...intoRoom(p, plan.rooms, FROM_WALL / plan.scale));
             return [x, Math.max(height, top([x, 0, z]) + ABOVE), z];

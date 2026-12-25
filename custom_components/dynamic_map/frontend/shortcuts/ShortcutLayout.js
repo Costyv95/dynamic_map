@@ -2,6 +2,7 @@ import { resolveOriented } from '../shared/OrientationProps.js';
 import { computeSensorPill } from '../shared/SensorPill.js';
 import { contrastText, resolveEntityColor } from '../shared/Color.js';
 import { FURNITURE_COLORS } from '../shared/Furniture.js';
+import { drawnKind } from '../shared/ObjectKinds.js';
 import { toneColor } from '../card/FloorTone.js';
 
 /**
@@ -46,7 +47,7 @@ function sensorLayout(host, matchedState, hass, scaleX, scaleY) {
  * tone. `config.furniture_colors` overrides the greys; `floor` follows the
  * floor colour so a door's cut and a window match the plate.
  */
-function furnitureLayout(host, scaleX, scaleY) {
+function furnitureLayout(host, kind, scaleX, scaleY) {
     const config = host.config;
     const ctx = host.mapContext || {};
     const tone = ctx.floorTone || null;
@@ -54,9 +55,9 @@ function furnitureLayout(host, scaleX, scaleY) {
     const base = { ...FURNITURE_COLORS, ...(ctx.floorBgColor ? { floor: ctx.floorBgColor } : {}), ...(look.furniture || config.furniture_colors || {}) };
     const colors = Object.fromEntries(Object.entries(base).map(([k, v]) => [k, toneColor(tone, v)]));
     return [{
-        id: 'furniture', type: 'furniture', kind: config.furniture,
+        id: 'furniture', type: 'furniture', kind,
         // A window is as thick as the wall it sits in.
-        width: 24 * scaleX, height: 24 * scaleY * (config.furniture === 'window' && look.wall ? look.wall.scale : 1), colors, opts: config.furniture_opts || {}
+        width: 24 * scaleX, height: 24 * scaleY * (kind === 'window' && look.wall ? look.wall.scale : 1), colors, opts: config.furniture_opts || {}
     }];
 }
 
@@ -178,6 +179,7 @@ export function buildLayout(host, matchedState, hass, activeMode) {
     const proportional = config.proportional !== undefined ? config.proportional : (shape === 'circle');
     if (proportional) scaleY = scaleX;
 
+    const kind = drawnKind(sc);
     let layout = customLayout;
     let pillHalfW;
     if (layout.length === 0) {
@@ -185,8 +187,8 @@ export function buildLayout(host, matchedState, hass, activeMode) {
             const r = sensorLayout(host, matchedState, hass, scaleX, scaleY);
             layout = r.layout;
             pillHalfW = r.pillHalfW;
-        } else if (config.furniture) {
-            layout = furnitureLayout(host, scaleX, scaleY);
+        } else if (kind) {
+            layout = furnitureLayout(host, kind, scaleX, scaleY);
         } else {
             layout = badgeLayout(host, matchedState, hass, shape, scaleX, scaleY);
         }

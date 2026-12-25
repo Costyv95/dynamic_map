@@ -20,12 +20,14 @@ export class ShortcutTool {
 
     get sc() { return this.state.shortcuts[this.state.selectedShortcutIdx]; }
 
-    /** Selected indices, primary first (plain state stubs may lack the helper). */
+    /** Selected indices, primary first; `moving()` adds their parts (plain state stubs may lack the helpers). */
     selection() {
         const st = this.state;
         if (typeof st.selectionIndices === 'function') return st.selectionIndices();
         return st.selectedShortcutIdx !== -1 ? [st.selectedShortcutIdx] : [];
     }
+
+    moving() { return typeof this.state.movingIndices === 'function' ? this.state.movingIndices() : this.selection(); }
 
     geomOpts() {
         const state = this.state;
@@ -79,7 +81,7 @@ export class ShortcutTool {
             // Keep the grab point: dragging moves by the pointer's delta.
             this.grab = { dx: f.x - pt.x, dy: f.y - pt.y };
             // Companions move by the same delta as the reference.
-            this.companions = this.selection().filter(i => i !== this.state.selectedShortcutIdx)
+            this.companions = this.moving().filter(i => i !== this.state.selectedShortcutIdx)
                 .map(i => { const s = this.state.shortcuts[i]; const cf = shortcutFrame(s, this.geomOpts()); return { sc: s, dx: cf.x - f.x, dy: cf.y - f.y }; });
             const c = this.canvas;
             this.targets = snapTargets({ shortcuts: this.state.shortcuts, rooms: this.state.rooms, imgW: c.imgW, imgH: c.imgH,
@@ -146,7 +148,7 @@ export class ShortcutTool {
     nudge(dx, dy) {
         if (!this.sc) return false;
         const o = { ...this.geomOpts(), mode: this.writeMode() };
-        this.selection().forEach(i => {
+        this.moving().forEach(i => {
             const s = this.state.shortcuts[i];
             const f = shortcutFrame(s, { ...this.geomOpts(), state: null });
             writeFrame(s, { x: f.x + dx, y: f.y + dy }, o);

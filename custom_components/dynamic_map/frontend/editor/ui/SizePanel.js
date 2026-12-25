@@ -1,11 +1,13 @@
 import { el, field, section, segmented, numberInput, checkbox } from './dom.js';
 import { shortcutFrame, writeFrame, BASE_SIZE } from '../../shared/ShortcutGeometry.js';
 import { readProp, writeProp, previewState, overrideBadge } from './binding.js';
+import { drawnKind } from '../../shared/ObjectKinds.js';
+import { metresPerUnit } from '../../shared/FloorPlan.js';
 import { isOrientationObject } from '../../shared/OrientationProps.js';
 
 /**
- * Size, rotation and the two layouts, in plain words: width/height in map
- * units (the plan's pixels), a lock for the aspect ratio, one switch for
+ * Size, rotation and the two layouts, in plain words: width/height in
+ * centimetres for what is drawn true to size, else in map units (the plan's pixels), a lock for the aspect ratio, one switch for
  * which layout the edits go to, and a copy button when they diverge.
  */
 export function renderSizePanel(ctx, sc) {
@@ -22,8 +24,9 @@ export function renderSizePanel(ctx, sc) {
         if (commit) state.saveState();
         state.requestDrawCallback();
     };
-    const heightIn = numberInput({ value: round(frame.h), step: 1, min: 6, onInput: (v) => v && write({ h: v }, false), onChange: (v) => v && write({ h: v }, true) });
-    const widthIn = numberInput({ value: round(frame.w), step: 1, min: 6, onInput: (v) => v && write({ w: v }, false), onChange: (v) => v && write({ w: v }, true) });
+    const perUnit = drawnKind(sc) && metresPerUnit(canvas.floorConfig), shown = perUnit ? perUnit * 100 : 1, cm = perUnit ? ' cm' : '';
+    const heightIn = numberInput({ value: round(frame.h * shown), step: 1, min: 1, onInput: (v) => v && write({ h: v / shown }, false), onChange: (v) => v && write({ h: v / shown }, true) });
+    const widthIn = numberInput({ value: round(frame.w * shown), step: 1, min: 1, onInput: (v) => v && write({ w: v / shown }, false), onChange: (v) => v && write({ w: v / shown }, true) });
     if (isSensor) { widthIn.disabled = true; widthIn.title = 'A sensor pill sizes its width from the text.'; }
     const lock = checkbox('Keep proportions', frame.proportional, (on) => {
         writeProp(ctx, sc, 'proportional', on);
@@ -54,8 +57,8 @@ export function renderSizePanel(ctx, sc) {
     const upright = !readProp(sc, state, 'autoRotate', false);
     return section('Size & position', [
         el('div.dm-row', {},
-            field('Width', widthIn, { badge: badge('scaleX') }),
-            field('Height', heightIn, { badge: badge('scaleY') }),
+            field(`Width${cm}`, widthIn, { badge: badge('scaleX') }),
+            field(cm ? `Depth${cm}` : 'Height', heightIn, { badge: badge('scaleY') }),
             field('Rotation °', rotIn, { badge: badge('rotation') })),
         rotSlider,
         lock,

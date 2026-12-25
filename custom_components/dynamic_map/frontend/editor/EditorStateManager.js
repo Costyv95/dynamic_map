@@ -1,5 +1,5 @@
 import { HistoryManager } from './HistoryManager.js';
-import { ApiManager } from '../shared/ApiManager.js';
+import { withParts } from '../shared/ObjectParts.js';
 
 export class EditorStateManager {
     constructor(updateUICallback, requestDrawCallback) {
@@ -97,37 +97,20 @@ export class EditorStateManager {
         return this.previewStateIdx;
     }
 
-    /**
-     * Deep-copy the selected shortcut (decor or object) right next to the
-     * original and select the copy. Runtime caches are stripped; per-
-     * orientation positions are offset in both layouts so the copy is
-     * visibly separate wherever you look.
-     */
-    duplicateSelectedShortcut() {
-        const src = this.shortcuts[this.selectedShortcutIdx];
-        if (!src) return null;
-        const copy = cloneNudged(src, 0);
-        this.shortcuts.push(copy);
-        this.selectedShortcutIdx = this.shortcuts.length - 1;
-        this.saveState();
-        if (this.updateUICallback) this.updateUICallback();
-        if (this.requestDrawCallback) this.requestDrawCallback();
-        return copy;
-    }
-
-    /** Ctrl+D: duplicate every selected badge; the copies become the selection. */
+    /** Copy what is selected, with its parts, right next to the originals (Ctrl+D); the copies become the selection. Returns the first copy. */
     duplicateSelection() {
-        const idxs = this.selectionIndices();
-        if (idxs.length <= 1) return this.duplicateSelectedShortcut() ? 1 : 0;
-        const copies = idxs.map((i, n) => cloneNudged(this.shortcuts[i], n));
-        const first = this.shortcuts.length;
+        const chosen = this.selectionIndices(), all = this.movingIndices();
+        if (!chosen.length) return null;
+        const copies = all.map((i, n) => cloneNudged(this.shortcuts[i], n)), first = this.shortcuts.length;
+        const newId = new Map(all.map((i, n) => [this.shortcuts[i].id, copies[n].id]));
+        copies.forEach(c => { if (newId.has(c.part_of)) c.part_of = newId.get(c.part_of); });
         this.shortcuts.push(...copies);
         this.selectedShortcutIdx = first;
-        this.selectedExtra = copies.slice(1).map((_, n) => first + 1 + n);
+        this.selectedExtra = chosen.slice(1).map((_, n) => first + 1 + n);
         this.saveState();
         if (this.updateUICallback) this.updateUICallback();
         if (this.requestDrawCallback) this.requestDrawCallback();
-        return copies.length;
+        return copies[0];
     }
 
     /**
@@ -141,6 +124,12 @@ export class EditorStateManager {
         if (this.selectedShortcutIdx !== -1 && this.shortcuts[this.selectedShortcutIdx]) out.push(this.selectedShortcutIdx);
         (this.selectedExtra || []).forEach(i => { if (i !== this.selectedShortcutIdx && this.shortcuts[i] && !out.includes(i)) out.push(i); });
         return out;
+    }
+
+    /** The selection and everything that is a part of it: what moves, is copied or goes away together. */
+    movingIndices() {
+        const chosen = this.selectionIndices(), all = withParts(this.shortcuts, chosen.map(i => this.shortcuts[i].id));
+        return [...chosen, ...this.shortcuts.map((_, i) => i).filter(i => !chosen.includes(i) && all.has(this.shortcuts[i].id))];
     }
 
     clearExtraSelection() { this.selectedExtra = []; }
@@ -168,7 +157,7 @@ export class EditorStateManager {
             this.walls.splice(this.selectedWallIdx, 1);
             this.selectedWallIdx = -1;
         } else if (this.selectedShortcutIdx !== -1) {
-            this.selectionIndices().sort((a, b) => b - a).forEach(i => this.shortcuts.splice(i, 1));
+            this.movingIndices().sort((a, b) => b - a).forEach(i => this.shortcuts.splice(i, 1));
             this.selectedShortcutIdx = -1;
             this.selectedExtra = [];
         } else if (this.selectedRooms.length) {

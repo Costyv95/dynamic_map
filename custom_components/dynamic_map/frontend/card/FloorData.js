@@ -3,6 +3,7 @@ import { dataUrl, resolveDataUrl, dataFetch, dataImageUrl } from '../shared/Data
 import { tonedImageUrl, tonedDecor } from './FloorTone.js';
 import { canShowAbove, lookFor, lookTone } from '../core/Looks.js';
 import { readAbove } from '../shared/Above.js';
+import { withFaces } from '../shared/DeviceFace.js';
 import { floorCanvas, floorBackgroundMode } from '../shared/FloorPlan.js';
 
 /**
@@ -71,7 +72,7 @@ export function forgetFloors() { kept.clear(); }
 function applyFiles(host, { rooms, shortcuts, config, outside, quick }) {
     host.quickActionItems = Array.isArray(quick) ? quick : [];
     host.rooms = rooms || [];
-    host.shortcuts = shortcuts || [];
+    host.shortcuts = withFaces(shortcuts, host._hass);
     host.outsideItems = outside || [];
     const floorConfig = config || { rotation_mode: 'auto' };
     host.rotationMode = floorConfig.rotation_mode || 'auto';

@@ -211,3 +211,87 @@ delete_shortcut:
       required: true
       selector:
         text:
+list_objects:
+  name: List the things in the house
+  description: Furniture, doors, lamps and devices with their room, place and size in metres and the entities that belong to them. Conditions are combined; none lists everything.
+  fields:
+    floor:
+      name: Floor
+      selector:
+        number: {min: 0, max: 20, mode: box}
+    room:
+      name: Room
+      description: Its name or id.
+      selector:
+        text:
+    kind:
+      name: Kind
+      description: A kind of frontend/object_kinds.json, for example sofa or floor_lamp.
+      selector:
+        text:
+    name:
+      name: Name
+      description: Any part of the name.
+      selector:
+        text:
+    entity_id:
+      name: Entity
+      selector:
+        entity:
+    id:
+      name: Object id
+      selector:
+        text:
+change_objects:
+  name: Change the things in the house
+  description: Add, move, turn, resize, rename, replace, link, unlink, attach, copy, confirm or remove objects. All changes are saved together, or none.
+  fields:
+    changes:
+      name: Changes
+      description: "A list of operations (object_ops.py), for example [{do: move, id: obj_1, by: [0.5, 0]}, {do: turn, room: Living Room, by: 180}]. Metres and degrees."
+      required: true
+      selector:
+        object:
+    how:
+      name: Whose work it is
+      default: agent
+      selector:
+        select: {options: [agent, scan, hand]}
+    by:
+      name: By
+      description: The person or agent this is done for.
+      selector:
+        text:
+object_history:
+  name: What happened to the things in the house
+  description: Who changed what and when, the newest first.
+  fields:
+    id:
+      name: Object id
+      description: Leave out for every object.
+      selector:
+        text:
+    limit:
+      name: How many
+      default: 20
+      selector:
+        number: {min: 1, max: 500}
+undo_object_change:
+  name: Take a change back
+  description: Undo what one save did to the objects, or to one of them. Refused when the object was changed again since.
+  fields:
+    revision:
+      name: Revision
+      description: From object_history or change_objects.
+      required: true
+      selector:
+        number: {min: 1, max: 1000000, mode: box}
+    id:
+      name: Object id
+      description: Only this object.
+      selector:
+        text:
+    by:
+      name: By
+      selector:
+        text:

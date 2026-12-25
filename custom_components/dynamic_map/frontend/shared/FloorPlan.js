@@ -30,3 +30,9 @@ export function platePad(walls, imgW, imgH) {
     if (thick > 0) return thick / 2;
     return Math.max(imgW, imgH) * 0.035;
 }
+
+/** Metres per map unit, or null on a floor that never got its scale. */
+export const metresPerUnit = (config) => (Number(config?.metres_per_unit) > 0 ? Number(config.metres_per_unit) : null);
+
+/** Centimetres as map units; a floor without a scale counts one unit as one centimetre. */
+export const unitsFor = (cm, config) => cm / 100 / (metresPerUnit(config) || 0.01);

@@ -4,6 +4,7 @@ import { MARK_R, isLamp, markEntity } from '../shortcuts/ShortcutMark.js';
 import { estimateTextWidth } from '../shared/SensorPill.js';
 import { contrast, contrastText, parseColor } from '../shared/Color.js';
 import { readColorToken } from '../shared/Theme.js';
+import { drawnKind } from '../shared/ObjectKinds.js';
 import { shortcutFrame } from '../shared/ShortcutGeometry.js';
 import { WALL_DEFAULT_THICKNESS } from '../shared/WallGeometry.js';
 import { applyRoomLabel } from './RoomLabels.js';
@@ -96,7 +97,7 @@ function obstacles(host, vp) {
             return viewRect(vp, f.x, f.y, w, (MARK_R + 3) * 2 * u, false, 6);
         }
         const turned = Math.abs(Math.sin((f.rotation || 0) * Math.PI / 180)) > 0.7;
-        return viewRect(vp, f.x, f.y, f.w, f.h, turned !== !!vp.isRotated, cfg.furniture === 'door' ? 0.5 : 1);
+        return viewRect(vp, f.x, f.y, f.w, f.h, turned !== !!vp.isRotated, drawnKind(sc) === 'door' ? 0.5 : 1);
     });
 }
 

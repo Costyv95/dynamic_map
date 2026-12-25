@@ -1,0 +1,17 @@
+{
+    "about": "What an object operation does, for the editor (shared/ObjectParts.js) and for objects.py. A floor of 1000 x 500 map units, 1 cm each.",
+    "canvas": {"w": 1000, "h": 500},
+    "objects": [
+        {"id": "unit", "name": "Shelf unit", "kind": "shelf", "type": "generic", "position": [20, 40], "scaleX": 5, "scaleY": 2, "rotation": 0, "config": {"decor": true, "autoRotate": true, "proportional": false, "shape": "rect"}},
+        {"id": "board", "name": "Top shelf", "kind": "shelf", "type": "generic", "part_of": "unit", "position": [20, 44], "scaleX": 5, "scaleY": 1, "rotation": 0, "config": {"decor": true, "autoRotate": true, "proportional": false, "shape": "rect"}},
+        {"id": "lamp", "name": "Lamp", "kind": "table_lamp", "type": "light", "part_of": "board", "entity_id": "light.shelf", "position": {"horizontal": [30, 44], "vertical": [31, 44]}, "scale": 2, "config": {"shape": "circle"}},
+        {"id": "sofa", "name": "Sofa", "kind": "sofa", "type": "generic", "position": [60, 40], "scaleX": 8, "scaleY": 4, "rotation": 350, "config": {"decor": true, "autoRotate": true, "proportional": false, "shape": "rect"}}
+    ],
+    "cases": [
+        {"what": "a thing goes with its parts and their parts", "with_parts": ["unit"], "are": ["unit", "board", "lamp"]},
+        {"what": "a part goes without its whole", "with_parts": ["board"], "are": ["board", "lamp"]},
+        {"what": "two turned together swap sides, and a badge stays upright", "turn": ["unit", "board", "lamp", "sofa"], "by": 180,
+         "at": {"unit": [600, 220, 180], "board": [600, 200, 180], "lamp": [500, 200, 0], "sofa": [200, 220, 170]}},
+        {"what": "one thing turns on the spot", "turn": ["sofa"], "by": 90, "at": {"sofa": [600, 200, 80]}}
+    ]
+}

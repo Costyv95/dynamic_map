@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { build } from 'rolldown';
 
 export const ENTRIES = ['custom-svg-map.js', 'dynamic-map-panel.js'];
-const STATIC = ['editor.css', 'polybool.min.js'];   // the panel loads these by URL
+const STATIC = ['editor.css', 'polybool.min.js', 'object_kinds.json'];   // the panel loads the first two by URL, objects.py reads the last
 const PAGE_ENTRIES = ['page.js', 'scan.js'];
 const PAGE_HTML = ['index.html', 'scan.html'];
 const PAGE_STATIC = ['manifest.webmanifest', 'icon.svg'];

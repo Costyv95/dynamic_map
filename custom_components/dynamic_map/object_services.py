@@ -1,0 +1,128 @@
+"""The things in the house, for every agent (#7744): objects.py and object_ops.py as Home Assistant services.
+
+dynamic_map.list_objects            what is where, in metres; open to any signed-in user, like the files
+dynamic_map.change_objects          a list of operations, saved together or not at all
+dynamic_map.object_history          who changed what, newest first
+dynamic_map.undo_object_change      takes one save back, for all its objects or for one
+
+Writing needs an admin or a user of `dynamic_map: shortcut_writers:` (house_service.check_writer).
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import logging
+import os
+
+import voluptuous as vol
+
+from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse
+from homeassistant.exceptions import ServiceValidationError
+from homeassistant.helpers import config_validation as cv
+
+from . import storage
+from .const import DATA_DIR, DOMAIN
+from .house_link import HouseConflict, HouseError
+from .house_service import check_writer
+from .object_ops import Change
+from .objects import Floor, ObjectError, load_kinds, search
+
+_LOGGER = logging.getLogger(__name__)
+
+LIST = vol.Schema({vol.Optional("floor"): vol.Coerce(int), **{vol.Optional(k): cv.string for k in ("room", "kind", "name", "entity_id", "id")}})
+CHANGE = vol.Schema({vol.Required("changes"): vol.All(cv.ensure_list, [dict], vol.Length(min=1, max=200)),
+                     vol.Optional("how", default="agent"): vol.In(["agent", "scan", "hand"]), vol.Optional("by"): cv.string})
+HISTORY = vol.Schema({vol.Optional("id"): cv.string, vol.Optional("limit", default=20): vol.All(vol.Coerce(int), vol.Range(min=1, max=500))})
+UNDO = vol.Schema({vol.Required("revision"): vol.Coerce(int), vol.Optional("id"): cv.string, vol.Optional("by"): cv.string})
+
+
+def read_floors(data_dir, kinds):
+    """(the floors, {shortcuts file: sha256 as read, or None when there is none})."""
+    def read(name):
+        try:
+            with open(os.path.join(data_dir, name), "rb") as fh:
+                data = fh.read()
+        except FileNotFoundError:
+            return None, None
+        return json.loads(data), hashlib.sha256(data).hexdigest()
+
+    floors, base = [], {}
+    for n in storage.discover_floors(data_dir):
+        items, base[f"shortcuts_floor{n}.json"] = read(f"shortcuts_floor{n}.json")
+        floors.append(Floor(n, items or [], read(f"rooms_floor{n}.json")[0], read(f"config_floor{n}.json")[0], kinds))
+    return floors, base
+
+
+class ObjectServices:
+    def __init__(self, hass: HomeAssistant, writers):
+        self.hass, self.writers, self.kinds = hass, frozenset(writers or ()), None
+
+    def async_start(self):
+        reg = self.hass.services.async_register
+        reg(DOMAIN, "list_objects", self.async_list, LIST, supports_response=SupportsResponse.ONLY)
+        reg(DOMAIN, "change_objects", self.async_change, CHANGE, supports_response=SupportsResponse.OPTIONAL)
+        reg(DOMAIN, "object_history", self.async_history, HISTORY, supports_response=SupportsResponse.ONLY)
+        reg(DOMAIN, "undo_object_change", self.async_undo, UNDO, supports_response=SupportsResponse.OPTIONAL)
+
+    @property
+    def house(self):
+        return self.hass.data[DOMAIN]["house"]
+
+    async def _floors(self):
+        run = self.hass.async_add_executor_job
+        try:
+            self.kinds = self.kinds or await run(load_kinds)
+            return await run(read_floors, self.hass.config.path(DATA_DIR), self.kinds)
+        except (OSError, ValueError) as err:
+            raise ServiceValidationError(f"The house's files can't be read: {err}") from err
+
+    async def _who(self, call):
+        user = await check_writer(self.hass, call, self.writers)
+        return f"{call.data['by']} ({user})" if "by" in call.data else user
+
+    async def async_list(self, call: ServiceCall):
+        floors, _ = await self._floors()
+        asked = {k: v for k, v in call.data.items() if k != "id"}
+        try:
+            found = search(floors, oid=call.data.get("id"), **asked)
+        except ObjectError as err:
+            raise ServiceValidationError(str(err)) from err
+        return {"objects": found, "floors": [{"floor": f.number, "name": f.name, "size": [round(f.width, 1), round(f.height, 1)],
+                                              "rooms": [r.get("name") for r in f.rooms]} for f in floors]}
+
+    async def async_change(self, call: ServiceCall):
+        by, how = await self._who(call), call.data["how"]
+        for last in (False, True):   # once more on the fresh files when somebody saved in between
+            floors, base = await self._floors()
+            was = {f.number: json.dumps(f.items) for f in floors}
+            change = Change(floors, how, lambda eid: self.hass.states.get(eid) is not None)
+            files = {}
+            try:
+                for op in call.data["changes"]:
+                    change.run(op)
+                files = {f"shortcuts_floor{f.number}.json": f.items for f in floors if json.dumps(f.items) != was[f.number]}
+                if files:
+                    await self.house.async_save(files, by=by, base={n: base[n] for n in files}, how=how)
+                break
+            except HouseConflict as err:
+                if last:
+                    raise ServiceValidationError(str(err)) from err
+            except (ObjectError, HouseError) as err:
+                raise ServiceValidationError(str(err)) from err
+        _LOGGER.info("%s changed %s", by, ", ".join(change.touched) if files else "nothing")
+        left = {d["id"]: d for d in search(floors)}
+        return {"objects": [left[i] for i in change.touched if i in left], "removed": [i for i in change.touched if i not in left],
+                "revision": self.house.revision}
+
+    async def async_history(self, call: ServiceCall):
+        try:
+            return await self.house.async_object_changes(call.data.get("id"), call.data["limit"])
+        except HouseError as err:
+            raise ServiceValidationError(str(err)) from err
+
+    async def async_undo(self, call: ServiceCall):
+        by = await self._who(call)
+        try:
+            return await self.house.async_undo(call.data["revision"], call.data.get("id"), by)
+        except HouseError as err:
+            raise ServiceValidationError(str(err)) from err

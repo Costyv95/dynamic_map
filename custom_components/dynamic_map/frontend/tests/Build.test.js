@@ -10,8 +10,8 @@ describe('the built frontend (#7662)', () => {
     beforeAll(async () => { dir = mkdtempSync(join(tmpdir(), 'dm-build-')); await buildFrontend(dir, '1.2.3-abc'); }, 180000);
     afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
-    it('is the entries and the files the panel loads by URL, nothing else', () => {
-        expect(readdirSync(dir).sort()).toEqual([...ENTRIES, 'editor.css', 'polybool.min.js'].sort());
+    it('is the entries and the files that are read by name, nothing else', () => {
+        expect(readdirSync(dir).sort()).toEqual([...ENTRIES, 'editor.css', 'object_kinds.json', 'polybool.min.js'].sort());
     });
 
     it('adds the app\'s page only when asked, naming its files by version', async () => {

@@ -91,7 +91,7 @@ export class Inspector {
         if (state.activeLayer === 'walls') return state.selectedWallIdx !== -1 ? `Wall ${state.selectedWallIdx + 1}` : 'Walls';
         if (state.selectedRooms.length === 1) return state.rooms[state.selectedRooms[0]]?.name || 'Room';
         if (state.selectedRooms.length > 1) return `${state.selectedRooms.length} rooms`;
-        return { rooms: 'Rooms', objects: 'Objects', decor: 'Decor', proxies: 'Bluetooth proxies' }[state.activeLayer] || 'Inspector';
+        return { rooms: 'Rooms', objects: 'Devices', decor: 'Furniture', proxies: 'Bluetooth proxies' }[state.activeLayer] || 'Inspector';
     }
 
     render() {

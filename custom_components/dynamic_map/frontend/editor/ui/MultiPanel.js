@@ -1,5 +1,6 @@
 import { el, section } from './dom.js';
 import { confirmDialog } from './Dialog.js';
+import { turnTogether } from '../../shared/ObjectParts.js';
 import { framesOf, alignTargets, distributeTargets, applyTargets, matchSizeTargets, applySizes } from '../Align.js';
 
 /** Inspector for two or more selected badges: align, distribute, match, delete. */
@@ -26,6 +27,8 @@ export function renderMultiPanel(ctx) {
                 el('button', { type: 'button', title: 'Even vertical spacing (3 or more)', disabled: shortcuts.length < 3, onClick: () => run(distribute('y')) }, '⋮ Spread vertically')),
             btn('Same size and rotation as reference', 'Copy the reference badge\'s width, height and rotation', () => applySizes(matchSizeTargets(framesOf(shortcuts, opts())), writeOpts()))
         ], { key: 'multi-size' }),
+        section('Turn together', el('div.dm-row', {}, ...[[-90, '↺ 90°'], [90, '↻ 90°'], [180, '180°']].map(([by, label]) =>
+            btn(label, 'Turn all of them, with their parts, around their common middle', () => turnTogether(state.movingIndices().map(i => state.shortcuts[i]), by, writeOpts())))), { key: 'multi-turn' }),
         el('div.dm-row', {},
             el('button', { type: 'button', title: 'Ctrl+D', onClick: () => { state.duplicateSelection(); ctx.select(); } }, '⧉ Duplicate all'),
             el('button', { type: 'button', onClick: () => { state.clearExtraSelection(); ctx.select(); } }, 'Select only the reference'),

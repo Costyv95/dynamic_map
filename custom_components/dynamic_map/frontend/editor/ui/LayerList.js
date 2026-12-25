@@ -1,7 +1,7 @@
 import { el, section } from './dom.js';
 import { layerOf } from './binding.js';
 
-/** Objects / decor layer with nothing selected: help plus a click-to-select list. */
+/** Devices / furniture layer with nothing selected: help plus a click-to-select list. */
 export function renderLayerList(ctx, layer) {
     const { state } = ctx;
     const items = state.shortcuts
@@ -12,9 +12,9 @@ export function renderLayerList(ctx, layer) {
             el('span', { style: { flex: '1 1 55%' }, title: sc.name || sc.id }, sc.name || sc.id),
             el('span.dm-hint', { title: sc.entity_id || '' }, sc.entity_id || sc.type || '')));
     const help = layer === 'decor'
-        ? el('div.dm-help', {}, el('p', {}, 'Decor is scenery: furniture, plants, rugs. It turns with the plan and is never clickable on the dashboard. Click ', el('b', {}, '＋ Decor'), ' to add one, then drag it into place.'))
-        : el('div.dm-help', {}, el('p', {}, 'Objects are the interactive badges: lights, sensors, the vacuum. Click ', el('b', {}, '＋ Object'), ' to add one, drag it onto the map, then pick its entity and type.'),
+        ? el('div.dm-help', {}, el('p', {}, 'Furniture, plants, doors and windows. They turn with the plan. Click ', el('b', {}, '＋ Furniture'), ' to add one, then drag it into place. Give one an entity and it shows that device.'))
+        : el('div.dm-help', {}, el('p', {}, 'The badges of lights, sensors, the vacuum. Click ', el('b', {}, '＋ Device'), ' to put one on a piece of furniture, or on the map as its own badge.'),
             el('p', {}, 'Drag the square handles to resize, the round one above to rotate. ', el('kbd', {}, 'Shift'), '-click selects several objects to move or align together. ', el('kbd', {}, 'Delete'), ' removes the selection; ', el('kbd', {}, 'Ctrl'), '+', el('kbd', {}, 'Z'), ' undoes.'));
-    return [help, section(layer === 'decor' ? 'Decor on this floor' : 'Objects on this floor',
+    return [help, section(layer === 'decor' ? 'Furniture on this floor' : 'Devices on this floor',
         items.length ? el('div.dm-list', {}, items) : el('div.dm-empty', {}, 'Nothing here yet.'), { key: `${layer}-list` })];
 }

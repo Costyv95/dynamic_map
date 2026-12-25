@@ -1,6 +1,8 @@
 import { el, section } from './dom.js';
 import { toast } from './Dialog.js';
-import { applyTypePreset } from './Presets.js';
+import { layerOf } from './binding.js';
+import { openAddDevice } from './LinkDevice.js';
+import { TYPE_FOR, badgeFor } from '../../shared/DeviceBadge.js';
 import { areaEntities, describeEntity } from '../../card/RoomEntities.js';
 import { MapGeometry } from '../../shared/MapGeometry.js';
 import { roomBox } from '../../core/RoomLabels.js';
@@ -10,9 +12,6 @@ import { roomBox } from '../../core/RoomLabels.js';
  * the room's HA area that is not on the floor yet. Needs live hass (the
  * panel gets it from HA; the standalone page reads the parent app).
  */
-const TYPE_FOR = { light: 'light', media_player: 'media', vacuum: 'vacuum', climate: 'generic', switch: 'generic', fan: 'generic', input_boolean: 'generic', cover: 'generic', lock: 'generic' };
-const ICON_FOR = { switch: '🔌', fan: '🌀', input_boolean: '🔘', cover: '🪟', lock: '🔒', climate: '🌡️', media_player: '🎵', light: '💡', vacuum: '🤖' };
-
 /** Entities referenced anywhere on the floor (badge entity or sensor readings). */
 export function placedEntities(shortcuts) {
     const out = new Set();
@@ -63,28 +62,6 @@ export function typicalScale(shortcuts) {
     return vals.length ? vals[Math.floor(vals.length / 2)] : 3;
 }
 
-/** Build one badge for an entity, using the type presets. */
-export function badgeFor(hass, id, pos, roomId, scale = 3) {
-    const domain = id.split('.')[0];
-    const st = hass.states[id] || { attributes: {} };
-    const name = (st.attributes && st.attributes.friendly_name) || id.split('.')[1].replace(/_/g, ' ');
-    const sc = { id: `sc_${Date.now()}_${Math.floor(Math.random() * 1e4)}`, name, entity_id: id, position: pos, parent: roomId,
-        scale, scaleX: scale, scaleY: scale, config: { shape: 'circle', color: '#0ea5e9' } };
-    if (domain === 'sensor') {
-        sc.type = 'sensor';
-        sc.config.temperature_entity = id;
-        delete sc.config.shape;
-    } else {
-        sc.type = TYPE_FOR[domain] || 'generic';
-        sc.config.icon = ICON_FOR[domain] || '';
-    }
-    applyTypePreset(sc, sc.type);
-    if (sc.type === 'generic' && (!sc.config.actions || !sc.config.actions.length)) {
-        sc.config.actions = [{ id: `act_${Date.now()}`, type: 'TOGGLE', trigger: 'tap', action_entity: id }];
-    }
-    return sc;
-}
-
 export function importArea(ctx, room) {
     const { state, canvas } = ctx;
     const hass = canvas._hass;
@@ -100,24 +77,12 @@ export function importArea(ctx, room) {
     return ids.length;
 }
 
-/** Place one badge for `id` in the room, then jump to it on the objects layer. */
-export function importOne(ctx, room, id) {
-    const { state, canvas } = ctx;
-    const [pos] = gridInRoom(room, 1, canvas.imgW, canvas.imgH);
-    const sc = badgeFor(canvas._hass, id, pos, room.id, typicalScale(state.shortcuts));
-    state.shortcuts.push(sc);
-    state.saveState();
-    selectBadge(ctx, sc.id);
-    toast(`Added ${sc.name}. Drag it into place.`, 'ok');
-    return sc;
-}
-
-/** Switch to the objects layer with the badge that holds `entityId` selected. */
+/** Select the object with this id or entity, on its layer. */
 export function selectBadge(ctx, idOrEntity) {
     const { state } = ctx;
     const idx = state.shortcuts.findIndex(sc => sc.id === idOrEntity || sc.entity_id === idOrEntity);
     if (idx === -1) return false;
-    state.setActiveLayer('objects');
+    state.setActiveLayer(layerOf(state.shortcuts[idx]));
     state.selectedShortcutIdx = idx;
     state.selectedExtra = [];
     ctx.select();
@@ -134,7 +99,7 @@ export function renderAreaImport(ctx, room) {
     const placed = placedEntities(ctx.state.shortcuts);
     const unplaced = unplacedAreaEntities(hass, room, ctx.state.shortcuts);
     const all = areaEntities(hass, room.area_id);
-    const rows = all.slice(0, 40).map(id => deviceRow(ctx, room, describeEntity(hass, id), placed.has(id), unplaced.includes(id)));
+    const rows = all.slice(0, 40).map(id => deviceRow(ctx, describeEntity(hass, id), placed.has(id), unplaced.includes(id)));
     return section('Devices in this area', [
         rows.length ? el('div.dm-list.dm-device-list', {}, rows) : el('div.dm-hint', {}, 'No devices in this area.'),
         all.length > 40 ? el('div.dm-hint', {}, `…and ${all.length - 40} more`) : null,
@@ -142,11 +107,11 @@ export function renderAreaImport(ctx, room) {
     ], { key: 'area-import' });
 }
 
-function deviceRow(ctx, room, d, isPlaced, canAdd) {
+function deviceRow(ctx, d, isPlaced, canAdd) {
     const tail = isPlaced
         ? el('span.dm-hint', { title: 'Already on the map: click to select it' }, '✓ on map')
         : canAdd
-            ? el('button', { type: 'button', title: 'Add as an object in this room', onClick: (e) => { e.stopPropagation(); importOne(ctx, room, d.id); } }, '＋')
+            ? el('button', { type: 'button', title: 'Put it on an object in the house, or add it as a new one', onClick: (e) => { e.stopPropagation(); openAddDevice(ctx, d.id); } }, '＋')
             : el('span.dm-hint', { title: 'Sensors and diagnostics are shown in the card\'s room panel, not as objects' }, d.value);
     const row = el('div.dm-list-item', { title: d.id, onClick: () => { if (isPlaced) selectBadge(ctx, d.id); } },
         el('span', {}, d.icon), el('span', { style: { flex: '1' } }, d.name), tail);
