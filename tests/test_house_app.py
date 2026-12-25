@@ -16,7 +16,7 @@ from aiohttp import web
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 COMPONENT = os.path.join(ROOT, "custom_components", "dynamic_map")
-TOKEN = "t" * 32
+TOKEN, MODELS_TOKEN = "t" * 32, "m" * 32
 ROOMS, SHORTCUTS = "rooms_floor2.json", "shortcuts_floor2.json"
 
 
@@ -92,7 +92,7 @@ class World:
                            "icons/lamp.svg": "<svg></svg>"})
 
     async def start_app(self, port=0):
-        self.runner = web.AppRunner(self.mods.app.make_app(self.house, TOKEN), shutdown_timeout=0.1)
+        self.runner = web.AppRunner(self.mods.app.make_app(self.house, TOKEN, models_token=MODELS_TOKEN), shutdown_timeout=0.1)
         await self.runner.setup()
         site = web.TCPSite(self.runner, "127.0.0.1", port)
         await site.start()

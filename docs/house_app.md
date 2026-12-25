@@ -9,7 +9,7 @@ the same house.
 | Current files (floors, rooms, objects, lists, icons) | `/opt/data/house/files`, same names and shapes as before (README, "Data files") |
 | Every save: who, when, which files | `/opt/data/house/history.jsonl` |
 | Every version of a file, last 500 saves | `/opt/data/house/history/<revision>/` |
-| API | the docstring of `house_app/app.py`; bearer token `HOUSE_TOKEN` (Yale project `house`) |
+| API | the docstring of `house_app/app.py`; bearer token `HOUSE_TOKEN` (Yale project `house`). To only read the 3D files: `HOUSE_MODELS_TOKEN` (Yale project `house-models`) |
 
 ## How an edit travels
 
