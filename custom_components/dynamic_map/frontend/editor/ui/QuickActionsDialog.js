@@ -1,6 +1,6 @@
-import { el, textInput, checkbox } from './dom.js?v=3.2.1';
-import { openDialog, toast } from './Dialog.js?v=3.2.1';
-import { ApiManager } from '../../shared/ApiManager.js?v=3.2.1';
+import { el, textInput, checkbox } from './dom.js';
+import { openDialog, toast } from './Dialog.js';
+import { ApiManager } from '../../shared/ApiManager.js';
 
 /**
  * Quick actions: chips at the bottom of every card, stored in the global

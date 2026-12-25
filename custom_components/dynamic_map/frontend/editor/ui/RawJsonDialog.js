@@ -1,5 +1,5 @@
-import { el } from './dom.js?v=3.2.1';
-import { openDialog, toast } from './Dialog.js?v=3.2.1';
+import { el } from './dom.js';
+import { openDialog, toast } from './Dialog.js';
 
 /**
  * Raw JSON for one object. Accepts a whole shortcut or just its config

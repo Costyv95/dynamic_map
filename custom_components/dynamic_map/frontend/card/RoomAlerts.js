@@ -1,7 +1,7 @@
-import { areaEntities, DANGER_CLASSES } from './RoomEntities.js?v=3.2.1';
-import { roomBox } from '../core/RoomLabels.js?v=3.2.1';
-import { buildAlertLegend, updateAlertLegend } from './AlertLegend.js?v=3.2.1';
-import { roomVacuumAlerts } from './VacuumAlerts.js?v=3.2.1';
+import { areaEntities, DANGER_CLASSES } from './RoomEntities.js';
+import { roomBox } from '../core/RoomLabels.js';
+import { buildAlertLegend, updateAlertLegend } from './AlertLegend.js';
+import { roomVacuumAlerts } from './VacuumAlerts.js';
 
 /**
  * Attention badges on rooms: a counter in the room's corner while a

@@ -1,4 +1,4 @@
-import { executeAction } from '../shared/ActionRunner.js?v=3.2.1';
+import { executeAction } from '../shared/ActionRunner.js';
 
 /**
  * Tap / long-press handling for an interactive badge. Functions take the

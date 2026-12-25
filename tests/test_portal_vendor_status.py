@@ -1,4 +1,5 @@
 """scratch/portal_vendor_status.py flags a stale or edited Portal vendor copy (#1701)."""
+import hashlib
 import importlib.util
 import json
 import os
@@ -34,27 +35,27 @@ def repos(tmp_path):
         run(repo, "init", "-q")
     src = pvs.SRC_PATH
     pinned = commit(dm, {f"{src}/card/a.js": "a1", f"{src}/editor/e.js": "e1"}, "base")
-    vendor = pvs.VENDOR_PATH
-    commit(portal, {f"{vendor}/card/a.js": "a1",
-                    f"{vendor}/SOURCE.json": json.dumps({"commit": pinned})}, "vendor")
+    source = {"commit": pinned, "sha256": hashlib.sha256(b"built").hexdigest()}
+    commit(portal, {f"{pvs.VENDOR_PATH}/{pvs.CARD_FILE}": "built",
+                    f"{pvs.VENDOR_PATH}/SOURCE.json": json.dumps(source)}, "vendor")
     return dm, portal, pinned
 
 
 def test_current_copy_reports_nothing(tmp_path):
     dm, portal, pinned = repos(tmp_path)
     commit(dm, {f"{pvs.SRC_PATH}/editor/e.js": "e2"}, "editor only")
-    assert pvs.status(str(dm), str(portal), fetch=False) == (pinned, [], [])
+    assert pvs.status(str(dm), str(portal), fetch=False) == (pinned, False, [])
 
 
 def test_card_commit_after_pin_is_behind(tmp_path):
     dm, portal, _ = repos(tmp_path)
     commit(dm, {f"{pvs.SRC_PATH}/card/a.js": "a2"}, "card fix")
     _, modified, behind = pvs.status(str(dm), str(portal), fetch=False)
-    assert modified == [] and [b.split(" ", 1)[1] for b in behind] == ["card fix"]
+    assert not modified and [b.split(" ", 1)[1] for b in behind] == ["card fix"]
 
 
 def test_edited_vendor_file_is_modified(tmp_path):
     dm, portal, _ = repos(tmp_path)
-    commit(portal, {f"{pvs.VENDOR_PATH}/card/a.js": "patched in portal"}, "local edit")
+    commit(portal, {f"{pvs.VENDOR_PATH}/{pvs.CARD_FILE}": "patched in portal"}, "local edit")
     _, modified, behind = pvs.status(str(dm), str(portal), fetch=False)
-    assert modified == ["card/a.js"] and behind == []
+    assert modified and behind == []

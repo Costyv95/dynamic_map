@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { readdirSync, readFileSync, statSync } from 'fs';
 import { join, relative } from 'path';
-import { setDataBase, getDataBase, dataUrl, resolveDataUrl, DEFAULT_DATA_BASE, setDataFetch, dataFetch, dataImageUrl, setDataHref } from '../shared/DataUrl.js?v=3.2.1';
+import { setDataBase, getDataBase, dataUrl, resolveDataUrl, DEFAULT_DATA_BASE, setDataFetch, dataFetch, dataImageUrl, setDataHref } from '../shared/DataUrl.js';
 import { renderImage } from '../shortcuts/components/renderImage.js';
 
 const ROOT = join(__dirname, '..');

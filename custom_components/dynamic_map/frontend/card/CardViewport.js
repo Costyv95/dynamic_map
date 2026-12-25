@@ -1,8 +1,8 @@
-import { computeViewport } from '../core/Viewport.js?v=3.2.1';
-import { applyViewport } from '../core/MapScene.js?v=3.2.1';
-import { hideRoomPanel } from './RoomPanel.js?v=3.2.1';
-import { updateRoomAlerts } from './RoomAlerts.js?v=3.2.1';
-import { orientPresence } from './PresenceLayer.js?v=3.2.1';
+import { computeViewport } from '../core/Viewport.js';
+import { applyViewport } from '../core/MapScene.js';
+import { hideRoomPanel } from './RoomPanel.js';
+import { updateRoomAlerts } from './RoomAlerts.js';
+import { orientPresence } from './PresenceLayer.js';
 
 /**
  * Phones, and tablets held upright (the wall Redmi is ~800x1280), get

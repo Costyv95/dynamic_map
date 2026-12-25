@@ -220,13 +220,13 @@ class DynamicMapPanelEntryView(DynamicMapView):
         path = self.hass.config.path("custom_components", DOMAIN, "frontend", "dynamic-map-panel.js")
 
         def read():
-            with open(path, encoding="utf-8") as f:
-                return f.read(4096)
+            with open(path, "rb") as f:
+                return f.read()
 
         try:
             source = await self.hass.async_add_executor_job(read)
         except OSError:
-            source = ""
+            source = b""
         return web.Response(text=panel_entry_js(source), content_type="application/javascript",
                             headers={"Cache-Control": "no-cache"})
 

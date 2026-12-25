@@ -1,5 +1,5 @@
-import { shortcutFrame } from '../shared/ShortcutGeometry.js?v=3.2.1';
-import { roomBox } from '../core/RoomLabels.js?v=3.2.1';
+import { shortcutFrame } from '../shared/ShortcutGeometry.js';
+import { roomBox } from '../core/RoomLabels.js';
 
 /**
  * Alignment snapping for drags: badge centres line up with other badges'

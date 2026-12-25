@@ -1,5 +1,5 @@
-import { roomChores, sortedChores, lastDoneText, choreStatus } from './Chores.js?v=3.2.1';
-import { chorePeople, selectedPerson } from './ChoreWho.js?v=3.2.1';
+import { roomChores, sortedChores, lastDoneText, choreStatus } from './Chores.js';
+import { chorePeople, selectedPerson } from './ChoreWho.js';
 
 /**
  * Room panel body in Chores mode: one row per Crumbs chore with its

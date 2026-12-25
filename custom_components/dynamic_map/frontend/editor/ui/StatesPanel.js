@@ -1,5 +1,5 @@
-import { el, section, textInput, checkbox, colorInput } from './dom.js?v=3.2.1';
-import { renderConditions } from './ConditionsBuilder.js?v=3.2.1';
+import { el, section, textInput, checkbox, colorInput } from './dom.js';
+import { renderConditions } from './ConditionsBuilder.js';
 
 /**
  * States: conditions that change how the badge looks. Preview a state to

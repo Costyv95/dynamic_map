@@ -1,5 +1,5 @@
-import { el, field, section, numberInput, colorInput } from './dom.js?v=3.2.1';
-import { WALL_DEFAULT_THICKNESS, WALL_DEFAULT_COLOR } from '../../shared/WallGeometry.js?v=3.2.1';
+import { el, field, section, numberInput, colorInput } from './dom.js';
+import { WALL_DEFAULT_THICKNESS, WALL_DEFAULT_COLOR } from '../../shared/WallGeometry.js';
 
 /** Walls layer inspector: draw tool, the selected wall's props, the list. */
 export function renderWallPanel(ctx) {

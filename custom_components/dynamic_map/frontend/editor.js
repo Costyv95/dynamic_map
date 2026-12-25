@@ -1,22 +1,20 @@
-import { ApiManager } from './shared/ApiManager.js?v=3.2.1';
-import { EditorCanvas } from './editor/EditorCanvas.js?v=3.2.1';
-import { EditorStateManager } from './editor/EditorStateManager.js?v=3.2.1';
-import { ToolRouter } from './editor/ToolRouter.js?v=3.2.1';
-import { EditorUI } from './editor/EditorUI.js?v=3.2.1';
-import { HassBridge } from './editor/HassBridge.js?v=3.2.1';
-import { setupAutocomplete } from './editor/ui/EntityAutocomplete.js?v=3.2.1';
-import { discoverFloors, loadRegistry, loadEntities } from './editor/Discovery.js?v=3.2.1';
-import { openAddFloorDialog } from './editor/ui/FloorDialogs.js?v=3.2.1';
-import { floorCanvas } from './shared/FloorPlan.js?v=3.2.1';
-import { loadIconList } from './editor/ui/FloorDialogs.js?v=3.2.1';
-import { newObject, newDecor } from './editor/ui/Presets.js?v=3.2.1';
-import { setUiRoot, confirmDialog } from './editor/ui/Dialog.js?v=3.2.1';
-import { DirtyTracker, writeDraft, readDraft, clearDraft, draftDiffers, formatAge } from './editor/Drafts.js?v=3.2.1';
-import { isTyping } from './editor/Keys.js?v=3.2.1';
-import { dataUrl, dataImageUrl, setDataFetch } from './shared/DataUrl.js?v=3.2.1';
-import { apiFetch } from './shared/HassApi.js?v=3.2.1';
-
-console.log('[DynamicMapDebug] Map Editor loaded (Version: 4.0.0)');
+import { ApiManager } from './shared/ApiManager.js';
+import { EditorCanvas } from './editor/EditorCanvas.js';
+import { EditorStateManager } from './editor/EditorStateManager.js';
+import { ToolRouter } from './editor/ToolRouter.js';
+import { EditorUI } from './editor/EditorUI.js';
+import { HassBridge } from './editor/HassBridge.js';
+import { setupAutocomplete } from './editor/ui/EntityAutocomplete.js';
+import { discoverFloors, loadRegistry, loadEntities } from './editor/Discovery.js';
+import { openAddFloorDialog } from './editor/ui/FloorDialogs.js';
+import { floorCanvas } from './shared/FloorPlan.js';
+import { loadIconList } from './editor/ui/FloorDialogs.js';
+import { newObject, newDecor } from './editor/ui/Presets.js';
+import { setUiRoot, confirmDialog } from './editor/ui/Dialog.js';
+import { DirtyTracker, writeDraft, readDraft, clearDraft, draftDiffers, formatAge } from './editor/Drafts.js';
+import { isTyping } from './editor/Keys.js';
+import { dataUrl, dataImageUrl, setDataFetch } from './shared/DataUrl.js';
+import { apiFetch } from './shared/HassApi.js';
 
 /**
  * Editor entry: wires the state manager, the SVG canvas (the card's own

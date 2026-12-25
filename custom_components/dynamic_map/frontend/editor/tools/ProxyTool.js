@@ -1,4 +1,4 @@
-import { suggestedProxies } from '../ProxySuggest.js?v=3.2.1';
+import { suggestedProxies } from '../ProxySuggest.js';
 
 /**
  * Proxies layer: a tap on the map places the proxy picked in the panel

@@ -1,4 +1,4 @@
-import { MapShortcut } from './MapShortcut.js?v=3.2.1';
+import { MapShortcut } from './MapShortcut.js';
 
 export class ShortcutFactory {
     static create(scData, svgNS, imgW, imgH, mapContext) {

@@ -1,7 +1,7 @@
-import { DEFAULT_FLIPS } from '../core/Viewport.js?v=3.2.1';
-import { dataUrl, resolveDataUrl, dataFetch, dataImageUrl } from '../shared/DataUrl.js?v=3.2.1';
-import { readFloorTone, tonedImageUrl, tonedDecor } from './FloorTone.js?v=3.2.1';
-import { floorCanvas, floorBackgroundMode } from '../shared/FloorPlan.js?v=3.2.1';
+import { DEFAULT_FLIPS } from '../core/Viewport.js';
+import { dataUrl, resolveDataUrl, dataFetch, dataImageUrl } from '../shared/DataUrl.js';
+import { readFloorTone, tonedImageUrl, tonedDecor } from './FloorTone.js';
+import { floorCanvas, floorBackgroundMode } from '../shared/FloorPlan.js';
 
 /**
  * Floor discovery and per-floor data loading for the card. `host` is the

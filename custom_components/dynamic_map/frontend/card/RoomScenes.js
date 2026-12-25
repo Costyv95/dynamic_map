@@ -1,4 +1,4 @@
-import { areaScenes } from './RoomEntities.js?v=3.2.1';
+import { areaScenes } from './RoomEntities.js';
 
 /** Chip row of the area's scenes and scripts; tapping activates one. */
 export function scenesBar(host, hass, room) {

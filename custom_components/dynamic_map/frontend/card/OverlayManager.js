@@ -1,10 +1,10 @@
-import { clampAndPositionOverlay } from './overlay/common.js?v=3.2.1';
-import { buildColorHoneycomb } from './overlay/colorHoneycomb.js?v=3.2.1';
-import { showSensorDials } from './overlay/sensorDials.js?v=3.2.1';
-import { buildSlider, buildValueSlider, buildWarmthSlider } from './overlay/sliders.js?v=3.2.1';
-import { buildInfoDisplay, buildProgressBar } from './overlay/infoItems.js?v=3.2.1';
-import { buildToggle, buildButton } from './overlay/buttons.js?v=3.2.1';
-import { showRoomSelectionUI } from './overlay/roomSelection.js?v=3.2.1';
+import { clampAndPositionOverlay } from './overlay/common.js';
+import { buildColorHoneycomb } from './overlay/colorHoneycomb.js';
+import { showSensorDials } from './overlay/sensorDials.js';
+import { buildSlider, buildValueSlider, buildWarmthSlider } from './overlay/sliders.js';
+import { buildInfoDisplay, buildProgressBar } from './overlay/infoItems.js';
+import { buildToggle, buildButton } from './overlay/buttons.js';
+import { showRoomSelectionUI } from './overlay/roomSelection.js';
 
 /**
  * Long-press action menus. Each action type has a builder in overlay/*;

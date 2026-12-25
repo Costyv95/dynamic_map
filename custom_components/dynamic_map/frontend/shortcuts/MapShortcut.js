@@ -1,14 +1,14 @@
-import { evaluateCondition } from './ConditionEvaluator.js?v=3.2.1';
-import { resolveOriented, resolveOrientedStrict } from '../shared/OrientationProps.js?v=3.2.1';
-import { resolveEntityColor, contrastText } from '../shared/Color.js?v=3.2.1';
-import { shortcutFrame } from '../shared/ShortcutGeometry.js?v=3.2.1';
-import { estimateTextWidth } from '../shared/SensorPill.js?v=3.2.1';
-import { buildLayout } from './ShortcutLayout.js?v=3.2.1';
-import { renderComponents } from './ShortcutRender.js?v=3.2.1';
-import { updateGlow, animateGlow } from './ShortcutGlow.js?v=3.2.1';
-import { updateActivityFx, animateFx } from './ShortcutFx.js?v=3.2.1';
-import { setupInteractions, onClick, onLongPress, cycleSensorDisplay } from './ShortcutInteractions.js?v=3.2.1';
-import { collectEntities, snapshotStates, statesChanged } from './ShortcutDeps.js?v=3.2.1';
+import { evaluateCondition } from './ConditionEvaluator.js';
+import { resolveOriented, resolveOrientedStrict } from '../shared/OrientationProps.js';
+import { resolveEntityColor, contrastText } from '../shared/Color.js';
+import { shortcutFrame } from '../shared/ShortcutGeometry.js';
+import { estimateTextWidth } from '../shared/SensorPill.js';
+import { buildLayout } from './ShortcutLayout.js';
+import { renderComponents } from './ShortcutRender.js';
+import { updateGlow, animateGlow } from './ShortcutGlow.js';
+import { updateActivityFx, animateFx } from './ShortcutFx.js';
+import { setupInteractions, onClick, onLongPress, cycleSensorDisplay } from './ShortcutInteractions.js';
+import { collectEntities, snapshotStates, statesChanged } from './ShortcutDeps.js';
 
 /**
  * One badge on the map: evaluates its state, builds a declarative layout

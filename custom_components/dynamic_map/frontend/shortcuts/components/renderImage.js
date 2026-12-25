@@ -1,4 +1,4 @@
-import { resolveDataUrl, setDataHref } from '../../shared/DataUrl.js?v=3.2.1';
+import { resolveDataUrl, setDataHref } from '../../shared/DataUrl.js';
 export function renderImage(svgNS, props) {
     const width = props.width || 24;
     const height = props.height || 24;

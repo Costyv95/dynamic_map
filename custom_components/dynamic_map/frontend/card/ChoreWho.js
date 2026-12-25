@@ -1,4 +1,4 @@
-import { choresState } from './Chores.js?v=3.2.1';
+import { choresState } from './Chores.js';
 
 /**
  * "Who's doing it" switch, lower right in Chores mode: one chip per person

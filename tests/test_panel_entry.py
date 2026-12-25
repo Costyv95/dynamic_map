@@ -11,10 +11,7 @@ pe = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(pe)
 
 
-def test_entry_reexports_the_panel_at_its_stamp():
-    src = "import { EditorApp } from './editor.js?v=4.0.0-abc1234';\n"
-    assert pe.panel_entry_js(src) == "import '/dynamic_map_ui/dynamic-map-panel.js?v=4.0.0-abc1234';\n"
-
-
-def test_entry_without_a_stamp_still_loads():
-    assert pe.panel_entry_js("") == "import '/dynamic_map_ui/dynamic-map-panel.js?v=0';\n"
+def test_entry_names_the_panel_by_its_content():
+    one, two = pe.panel_entry_js(b"panel 1"), pe.panel_entry_js(b"panel 2")
+    assert one != two and one == pe.panel_entry_js(b"panel 1")
+    assert one.startswith("import '/dynamic_map_ui/dynamic-map-panel.js?v=")

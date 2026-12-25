@@ -1,5 +1,5 @@
-import { el } from './dom.js?v=3.2.1';
-import { openDialog } from './Dialog.js?v=3.2.1';
+import { el } from './dom.js';
+import { openDialog } from './Dialog.js';
 
 /** Keyboard and mouse reference, opened with ? or from the ⋯ menu. */
 const GROUPS = [

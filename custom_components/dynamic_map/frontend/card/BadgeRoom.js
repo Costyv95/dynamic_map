@@ -1,4 +1,4 @@
-import { MapGeometry } from '../shared/MapGeometry.js?v=3.2.1';
+import { MapGeometry } from '../shared/MapGeometry.js';
 
 /** Badge position as [x%, y%] whichever way it is stored. */
 export function badgePercent(sc) {

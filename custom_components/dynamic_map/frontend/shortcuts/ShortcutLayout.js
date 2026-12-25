@@ -1,8 +1,8 @@
-import { resolveOriented } from '../shared/OrientationProps.js?v=3.2.1';
-import { computeSensorPill } from '../shared/SensorPill.js?v=3.2.1';
-import { contrastText, resolveEntityColor } from '../shared/Color.js?v=3.2.1';
-import { FURNITURE_COLORS } from '../shared/Furniture.js?v=3.2.1';
-import { toneColor } from '../card/FloorTone.js?v=3.2.1';
+import { resolveOriented } from '../shared/OrientationProps.js';
+import { computeSensorPill } from '../shared/SensorPill.js';
+import { contrastText, resolveEntityColor } from '../shared/Color.js';
+import { FURNITURE_COLORS } from '../shared/Furniture.js';
+import { toneColor } from '../card/FloorTone.js';
 
 /**
  * Builds the declarative component layout for a badge from its config and

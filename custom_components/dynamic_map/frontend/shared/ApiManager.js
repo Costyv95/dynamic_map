@@ -1,5 +1,5 @@
-import { apiFetch, apiJson, postJson, setPanelHass, usesPanelHass } from './HassApi.js?v=3.2.1';
-import { dataUrl, dataFetch } from './DataUrl.js?v=3.2.1';
+import { apiFetch, apiJson, postJson, setPanelHass, usesPanelHass } from './HassApi.js';
+import { dataUrl, dataFetch } from './DataUrl.js';
 
 const DEBUG = false;
 const log = (...args) => { if (DEBUG) console.log('[ApiManager]', ...args); };

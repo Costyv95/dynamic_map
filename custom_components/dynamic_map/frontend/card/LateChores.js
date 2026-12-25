@@ -1,6 +1,6 @@
-import { choresState, roomChores, choreState } from './Chores.js?v=3.2.1';
-import { choreRow } from './ChoresPanel.js?v=3.2.1';
-import { chorePeople, selectedPerson } from './ChoreWho.js?v=3.2.1';
+import { choresState, roomChores, choreState } from './Chores.js';
+import { choreRow } from './ChoresPanel.js';
+import { chorePeople, selectedPerson } from './ChoreWho.js';
 
 /**
  * Late chores, house-wide: the legend's red "N late" chip lists every chore

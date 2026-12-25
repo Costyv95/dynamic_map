@@ -1,4 +1,4 @@
-import { drawFurniture } from '../../shared/Furniture.js?v=3.2.1';
+import { drawFurniture } from '../../shared/Furniture.js';
 
 /** A parametric furniture / door / window drawing (shared/Furniture.js). */
 export function renderFurniture(svgNS, props) {

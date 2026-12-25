@@ -1,5 +1,5 @@
-import { roomOfBadge } from './BadgeRoom.js?v=3.2.1';
-import { vacuumIndex } from './VacuumEntities.js?v=3.2.1';
+import { roomOfBadge } from './BadgeRoom.js';
+import { vacuumIndex } from './VacuumEntities.js';
 
 /**
  * Robot vacuum to-dos on the map: water to add or empty, consumables due,

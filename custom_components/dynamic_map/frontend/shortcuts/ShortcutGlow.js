@@ -1,6 +1,6 @@
-import { shiftHue, resolveEntityColor } from '../shared/Color.js?v=3.2.1';
-import { defsUid } from './ShortcutDefs.js?v=3.2.1';
-import { badgeSize } from './ShortcutFx.js?v=3.2.1';
+import { shiftHue, resolveEntityColor } from '../shared/Color.js';
+import { defsUid } from './ShortcutDefs.js';
+import { badgeSize } from './ShortcutFx.js';
 
 /**
  * Light-pool glow: lights that are on cast soft pools in their live colour

@@ -1,5 +1,5 @@
-import { el, field, section, textInput, select, checkbox, numberInput } from './dom.js?v=3.2.1';
-import { openMenuLayoutEditor } from './MenuLayoutEditor.js?v=3.2.1';
+import { el, field, section, textInput, select, checkbox, numberInput } from './dom.js';
+import { openMenuLayoutEditor } from './MenuLayoutEditor.js';
 
 const TYPES = [
     ['TOGGLE', 'Toggle'], ['TOGGLE_ON', 'Turn on'], ['TOGGLE_OFF', 'Turn off'], ['CALL_SERVICE', 'Call a service'],

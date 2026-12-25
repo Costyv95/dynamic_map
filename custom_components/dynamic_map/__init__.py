@@ -87,15 +87,14 @@ async def async_setup(hass: HomeAssistant, config: dict):
 
     await hass.http.async_register_static_paths(
         [
-            # Every UI URL carries the deploy's ?v= stamp, so the browser may keep
-            # them; without this a phone revalidates ~140 modules on every visit.
+            # The card's and the panel's URLs carry a version, so the browser may keep them.
             StaticPathConfig(URL_BASE_UI, frontend_dir, cache_headers=True),
         ]
     )
 
     # Native custom panel: the editor element receives `hass` directly, so it
     # needs no iframe and no token hand-off. The module is a never-cached
-    # entry that imports the panel at the deployed stamp (views.panel_entry_js).
+    # entry that imports the panel's current file (panel_entry.py).
     module_url = PANEL_ENTRY_URL
     async_register_built_in_panel(
         hass,

@@ -1,5 +1,5 @@
-import { shortcutFrame, writeFrame, toLocal } from '../../shared/ShortcutGeometry.js?v=3.2.1';
-import { snapTargets, snapPoint } from '../Snap.js?v=3.2.1';
+import { shortcutFrame, writeFrame, toLocal } from '../../shared/ShortcutGeometry.js';
+import { snapTargets, snapPoint } from '../Snap.js';
 
 const SNAP_PX = 8;   // screen pixels
 

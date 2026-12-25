@@ -1,7 +1,7 @@
-import { placeVisual, iconHtml, onServiceError } from './common.js?v=3.2.1';
-import { executeAction, buildRoomNameToSegmentMap } from '../../shared/ActionRunner.js?v=3.2.1';
-import { showRoomSelectionUI } from './roomSelection.js?v=3.2.1';
-import { showSchedulesSheet } from './vacuumSchedules.js?v=3.2.1';
+import { placeVisual, iconHtml, onServiceError } from './common.js';
+import { executeAction, buildRoomNameToSegmentMap } from '../../shared/ActionRunner.js';
+import { showRoomSelectionUI } from './roomSelection.js';
+import { showSchedulesSheet } from './vacuumSchedules.js';
 
 /** TOGGLE switch row and the button-style actions. */
 

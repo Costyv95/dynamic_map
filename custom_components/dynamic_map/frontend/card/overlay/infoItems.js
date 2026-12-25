@@ -1,6 +1,6 @@
-import { placeVisual, iconHtml, onServiceError } from './common.js?v=3.2.1';
-import { executeAction, buildRoomNameToSegmentMap } from '../../shared/ActionRunner.js?v=3.2.1';
-import { computeProgressBar } from '../../shared/ProgressBar.js?v=3.2.1';
+import { placeVisual, iconHtml, onServiceError } from './common.js';
+import { executeAction, buildRoomNameToSegmentMap } from '../../shared/ActionRunner.js';
+import { computeProgressBar } from '../../shared/ProgressBar.js';
 
 /** Read-only INFO_DISPLAY box and the PROGRESS_BAR readout. */
 

@@ -1,11 +1,11 @@
-import { el, clear, append } from './dom.js?v=3.2.1';
-import { renderRoomPanel, renderRoomsOverview } from './RoomPanel.js?v=3.2.1';
-import { renderShortcutPanel } from './ShortcutPanel.js?v=3.2.1';
-import { renderWallPanel } from './WallPanel.js?v=3.2.1';
-import { renderProxyPanel } from './ProxyPanel.js?v=3.2.1';
-import { renderLayerList } from './LayerList.js?v=3.2.1';
-import { renderMultiPanel } from './MultiPanel.js?v=3.2.1';
-import { isPhone } from '../EditorCanvas.js?v=3.2.1';
+import { el, clear, append } from './dom.js';
+import { renderRoomPanel, renderRoomsOverview } from './RoomPanel.js';
+import { renderShortcutPanel } from './ShortcutPanel.js';
+import { renderWallPanel } from './WallPanel.js';
+import { renderProxyPanel } from './ProxyPanel.js';
+import { renderLayerList } from './LayerList.js';
+import { renderMultiPanel } from './MultiPanel.js';
+import { isPhone } from '../EditorCanvas.js';
 
 /**
  * Contextual side panel: shows what is selected on the active layer. On

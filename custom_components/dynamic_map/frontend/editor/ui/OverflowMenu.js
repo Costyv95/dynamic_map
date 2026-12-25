@@ -1,9 +1,9 @@
-import { el, clear } from './dom.js?v=3.2.1';
-import { openShortcutsHelp } from './HelpDialog.js?v=3.2.1';
-import { openDialog, getUiRoot, promptDialog, toast } from './Dialog.js?v=3.2.1';
-import { openBackgroundDialog, openDeleteFloorDialog } from './FloorDialogs.js?v=3.2.1';
-import { openOutsideDialog } from './OutsideDialog.js?v=3.2.1';
-import { openQuickActionsDialog } from './QuickActionsDialog.js?v=3.2.1';
+import { el, clear } from './dom.js';
+import { openShortcutsHelp } from './HelpDialog.js';
+import { openDialog, getUiRoot, promptDialog, toast } from './Dialog.js';
+import { openBackgroundDialog, openDeleteFloorDialog } from './FloorDialogs.js';
+import { openOutsideDialog } from './OutsideDialog.js';
+import { openQuickActionsDialog } from './QuickActionsDialog.js';
 
 const ROTATION = { auto: ['Auto (fits each screen)', 'horizontal'], horizontal: ['Always landscape', 'vertical'], vertical: ['Always portrait', 'auto'] };
 

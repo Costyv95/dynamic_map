@@ -1,5 +1,5 @@
-import { HistoryManager } from './HistoryManager.js?v=3.2.1';
-import { ApiManager } from '../shared/ApiManager.js?v=3.2.1';
+import { HistoryManager } from './HistoryManager.js';
+import { ApiManager } from '../shared/ApiManager.js';
 
 export class EditorStateManager {
     constructor(updateUICallback, requestDrawCallback) {

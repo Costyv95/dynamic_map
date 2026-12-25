@@ -1,19 +1,19 @@
-import { MapGeometry } from '../shared/MapGeometry.js?v=3.2.1';
-import { OverlayManager } from './OverlayManager.js?v=3.2.1';
-import { buildRoomPlate, buildWalls, applyShortcutTransforms } from '../core/MapScene.js?v=3.2.1';
-import { updateRoomStyles } from '../core/RoomStyles.js?v=3.2.1';
-import { buildAmbientTint, updateAmbientTint } from './AmbientTint.js?v=3.2.1';
-import { buildPresenceLayer, updatePresence } from './PresenceLayer.js?v=3.2.1';
-import { buildOutsideBar, updateOutsideBar } from './OutsideBar.js?v=3.2.1';
-import { syncFocusPill, onRoomTap, zoomToRoom, zoomOutToDefault, animateViewBox } from './RoomFocus.js?v=3.2.1';
-import { roomTint } from './RoomTemperature.js?v=3.2.1';
-import { MapBuilder } from './MapBuilder.js?v=3.2.1';
-import { toneColor } from './FloorTone.js?v=3.2.1';
-import { updateRoomPanel, showRoomPanel } from './RoomPanel.js?v=3.2.1';
-import { updateQuickActions } from './QuickActions.js?v=3.2.1';
-import { updateRoomAlerts } from './RoomAlerts.js?v=3.2.1';
-import { choreTint } from './Chores.js?v=3.2.1';
-import { setMapMode, updateChoresMode } from './ChoresMode.js?v=3.2.1';
+import { MapGeometry } from '../shared/MapGeometry.js';
+import { OverlayManager } from './OverlayManager.js';
+import { buildRoomPlate, buildWalls, applyShortcutTransforms } from '../core/MapScene.js';
+import { updateRoomStyles } from '../core/RoomStyles.js';
+import { buildAmbientTint, updateAmbientTint } from './AmbientTint.js';
+import { buildPresenceLayer, updatePresence } from './PresenceLayer.js';
+import { buildOutsideBar, updateOutsideBar } from './OutsideBar.js';
+import { syncFocusPill, onRoomTap, zoomToRoom, zoomOutToDefault, animateViewBox } from './RoomFocus.js';
+import { roomTint } from './RoomTemperature.js';
+import { MapBuilder } from './MapBuilder.js';
+import { toneColor } from './FloorTone.js';
+import { updateRoomPanel, showRoomPanel } from './RoomPanel.js';
+import { updateQuickActions } from './QuickActions.js';
+import { updateRoomAlerts } from './RoomAlerts.js';
+import { choreTint } from './Chores.js';
+import { setMapMode, updateChoresMode } from './ChoresMode.js';
 
 /**
  * Card methods that simply forward to the scene/feature modules with the

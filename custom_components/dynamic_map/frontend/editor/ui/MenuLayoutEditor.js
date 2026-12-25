@@ -1,5 +1,5 @@
-import { el, numberInput } from './dom.js?v=3.2.1';
-import { openDialog } from './Dialog.js?v=3.2.1';
+import { el, numberInput } from './dom.js';
+import { openDialog } from './Dialog.js';
 
 const isMenu = (a) => a.trigger === 'long_press' || a.trigger === 'overlay';
 

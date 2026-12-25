@@ -3,7 +3,7 @@
  * from HA's history API, cached per entity for a few minutes so the
  * panel can re-render on every state tick without refetching.
  */
-import { drawTrend } from './TrendChart.js?v=3.2.1';
+import { drawTrend } from './TrendChart.js';
 
 const TTL_MS = 5 * 60 * 1000;
 

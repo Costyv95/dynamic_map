@@ -1,5 +1,5 @@
-import { choresState, roomChores, levelColor, choreLevel } from './Chores.js?v=3.2.1';
-import { choresPanelBody } from './ChoresPanel.js?v=3.2.1';
+import { choresState, roomChores, levelColor, choreLevel } from './Chores.js';
+import { choresPanelBody } from './ChoresPanel.js';
 
 /**
  * Floor-wide chores: Crumbs rooms that stand for a whole floor ("Second

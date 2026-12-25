@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 // Same module instance as the panel uses (query string is part of module identity).
-import { ApiManager } from '../shared/ApiManager.js?v=3.2.1';
+import { ApiManager } from '../shared/ApiManager.js';
 
 /**
  * The HA custom panel element: mounts the editor shell in its shadow root,
@@ -91,7 +91,7 @@ describe('dynamic-map-panel', () => {
         again.hass = hass;
         await vi.waitFor(() => expect(again.shadowRoot.querySelector('.dm-reload-bar')).toBeTruthy(), WAIT);
         const bar = again.shadowRoot.querySelector('.dm-reload-bar');
-        expect(bar.textContent).toContain('9.9.9');
+        expect(bar.textContent).toContain('older one');
         again.remove();
     });
 });

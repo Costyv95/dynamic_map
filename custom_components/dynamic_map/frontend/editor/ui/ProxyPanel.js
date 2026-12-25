@@ -1,4 +1,4 @@
-import { el, section } from './dom.js?v=3.2.1';
+import { el, section } from './dom.js';
 
 /**
  * Proxies layer inspector: every Bluetooth proxy Bermuda knows, with

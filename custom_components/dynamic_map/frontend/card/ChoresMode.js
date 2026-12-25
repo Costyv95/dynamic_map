@@ -1,11 +1,11 @@
-import { choresState, roomChores, choreLevel, levelColor } from './Chores.js?v=3.2.1';
-import { badgeRadius, uprightTransform } from './RoomAlerts.js?v=3.2.1';
-import { roomBox } from '../core/RoomLabels.js?v=3.2.1';
-import { showRoomPanel, updateRoomPanel } from './RoomPanel.js?v=3.2.1';
-import { buildWhoToggle, updateWhoToggle } from './ChoreWho.js?v=3.2.1';
-import { buildChoreObjects, updateChoreObjects } from './ChoreObjects.js?v=3.2.1';
-import { floorChoresChip } from './FloorChores.js?v=3.2.1';
-import { lateCount, soonCount, openLateChores } from './LateChores.js?v=3.2.1';
+import { choresState, roomChores, choreLevel, levelColor } from './Chores.js';
+import { badgeRadius, uprightTransform } from './RoomAlerts.js';
+import { roomBox } from '../core/RoomLabels.js';
+import { showRoomPanel, updateRoomPanel } from './RoomPanel.js';
+import { buildWhoToggle, updateWhoToggle } from './ChoreWho.js';
+import { buildChoreObjects, updateChoreObjects } from './ChoreObjects.js';
+import { floorChoresChip } from './FloorChores.js';
+import { lateCount, soonCount, openLateChores } from './LateChores.js';
 
 /**
  * Lights | Chores switch. Chores mode dims the device shortcuts, colours

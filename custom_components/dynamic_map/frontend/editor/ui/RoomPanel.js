@@ -1,6 +1,6 @@
-import { el, field, section, textInput, select, colorInput } from './dom.js?v=3.2.1';
-import { confirmDialog } from './Dialog.js?v=3.2.1';
-import { renderAreaImport } from './AreaImport.js?v=3.2.1';
+import { el, field, section, textInput, select, colorInput } from './dom.js';
+import { confirmDialog } from './Dialog.js';
+import { renderAreaImport } from './AreaImport.js';
 
 /** Help shown on the rooms layer when nothing is selected. */
 export function renderRoomsOverview(ctx) {

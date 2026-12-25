@@ -1,6 +1,6 @@
-import { ApiManager } from '../shared/ApiManager.js?v=3.2.1';
-import { fillEntityDatalist } from './ui/EntityAutocomplete.js?v=3.2.1';
-import { dataUrl, dataFetch } from '../shared/DataUrl.js?v=3.2.1';
+import { ApiManager } from '../shared/ApiManager.js';
+import { fillEntityDatalist } from './ui/EntityAutocomplete.js';
+import { dataUrl, dataFetch } from '../shared/DataUrl.js';
 
 /** Start-up discovery for the editor: floors, the HA registry and the entity list. `app` is the EditorApp. */
 export async function discoverFloors(app) {

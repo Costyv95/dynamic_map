@@ -1,4 +1,4 @@
-import { el, clear } from './dom.js?v=3.2.1';
+import { el, clear } from './dom.js';
 
 /**
  * Modal dialogs and toasts that work inside the Companion app webview
