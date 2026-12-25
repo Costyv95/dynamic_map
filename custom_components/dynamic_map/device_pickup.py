@@ -58,7 +58,7 @@ class DevicePickup:
 
     async def _begin(self, _now):
         self.devices = NewDevices(self, await self.store.async_load())
-        for device_id in await self.devices.present(dr.async_get(self.hass).devices):
+        for device_id in await self.devices.present(d.id for d in dr.async_get(self.hass).devices):
             self._look_in(device_id, 0)
         self.hass.bus.async_listen(dr.EVENT_DEVICE_REGISTRY_UPDATED, self._registry)
         self.hass.bus.async_listen(PRESSED, self._pressed)
