@@ -1,14 +1,15 @@
 import { EditorApp } from './editor.js';
 import { SHELL } from './editor/Shell.js';
 import { confirmDialog } from './editor/ui/Dialog.js';
+import { openScanDialog } from './editor/ui/ScanDialog.js';
 import { ApiManager } from './shared/ApiManager.js';
 import { THEME_TOKENS } from './shared/Theme.js';
 
 /**
  * The editor as an element. Home Assistant shows it as a custom panel; elsewhere
  * the map card opens it in its own place (card/EditButton.js), with `hosted` and
- * `floor` (the one to open on) and `scan` (ui/ScanDialog.js) set before it is attached. It mounts the editor shell
- * in a shadow root and feeds the live hass into the preview and the API.
+ * `floor` (the one to open on) and `scan` (ui/ScanDialog.js) set before it is attached; with `scanning` it opens
+ * for one scan and leaves again. It mounts the editor shell in a shadow root and feeds the live hass into the preview and the API.
  */
 const BASE = new URL('.', import.meta.url).pathname.replace(/\/$/, '');
 // Tests import without a query (vitest strips it) and set the version on the global instead.
@@ -50,6 +51,14 @@ class DynamicMapPanel extends HTMLElement {
         this.app.openOn = this.floor;
         this.app.start();
         if (this._hass) this.app.setHass(this._hass);
+        if (this.scan && this.scanning) this.scanOnce(this.app);
+    }
+
+    async scanOnce(app) {
+        await app.opened;   // the floors to pick from, and a question about unsaved edits
+        if (this.app !== app) return;
+        await openScanDialog(app);
+        if (this.app === app) await this.leave();
     }
 
     /** Back to the map: `dm-close`, after asking about edits that were not saved. */

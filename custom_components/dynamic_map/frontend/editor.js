@@ -269,7 +269,7 @@ export class EditorApp {
 
     start() {
         loadIconList(this.root);
-        this.discoverFloors();
+        this.opened = this.discoverFloors();
         this.loadProxies();
         return this;
     }
