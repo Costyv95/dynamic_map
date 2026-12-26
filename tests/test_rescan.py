@@ -83,6 +83,15 @@ def told(plan, what):
     return [c["name"] for c in plan.changes if c["what"] == what]
 
 
+def test_a_lamp_that_stands_is_never_taken_for_the_one_on_the_ceiling():
+    """The first real scan (#7749): the lamp beside the sofa would have moved the room's ceiling light."""
+    lights = [thing("up", "ceiling_light", 8, 2.5, entity_id="light.office")]
+    floors, plan = scan([seen("floor_lamp", 9.5, 4)], house(lights, []), clear=lambda *_: 0.0)
+    assert plan.questions == [] and [c["what"] for c in plan.changes] == ["new"]
+    do(floors, plan)
+    assert floors[0].at(floors[0].find("up")) == pytest.approx((8, 2.5))
+
+
 def test_the_same_house_changes_nothing_but_that_it_was_seen():
     floors, plan = scan(AS_IS)
     assert plan.questions == [] and plan.changes == []
