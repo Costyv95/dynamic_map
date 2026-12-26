@@ -74,6 +74,22 @@ describe('editing from the menu', () => {
         expect(told).toEqual([true, false]);
     });
 
+    it('offers a scan only to who may edit, where the host films or has a page for it', () => {
+        const offered = (host) => { Object.assign(card, { _editorUrl: 'x', scan: null, scanPage: undefined }, host); refreshMenu(card); return !!row('Scan a room'); };
+        toggle();
+        expect([offered({}), offered({ scan: {} }), offered({ scanPage: '/scan' }), offered({ scan: {}, _editorUrl: null })]).toEqual([false, true, true, false]);
+    });
+
+    it('opens the editor just for the scan where the host films', async () => {
+        const made = document.createElement('section'), create = document.createElement.bind(document);
+        vi.spyOn(document, 'createElement').mockImplementation(tag => (tag === 'dynamic-map-panel' ? made : create(tag)));
+        card.scan = {};
+        toggle();
+        row('Scan a room').click();
+        await vi.waitFor(() => expect(card.nextSibling).toBe(made));
+        expect(made).toMatchObject({ scan: card.scan, scanning: true });
+    });
+
     it('says so when the editor did not load, and can be tapped again', async () => {
         card._editorUrl = 'data:text/javascript,throw 1';
         toggle();

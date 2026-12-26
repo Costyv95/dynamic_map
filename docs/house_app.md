@@ -157,12 +157,12 @@ The same flow also makes one 3D file per floor, for whoever wants to walk or fly
 
 ## Recordings of the house (#7666)
 
-https://house.tailad1bae.ts.net/scan takes a zipped recording of the iPhone app Stray Scanner (video, depth, camera positions) in pieces, and goes on after a lost connection (`house_app/scans.py`, `frontend/page/scan.js`). It is for the first bench only: later the map gets a Scan button of its own.
+https://house.tailad1bae.ts.net/scan takes a zipped recording of the iPhone app Stray Scanner (video, depth, camera positions) in pieces, and goes on after a lost connection (`house_app/scans.py`, `frontend/page/scan.js`). The page is for the first bench, and leads to Portal for the rest.
 
 - Stored on .202 in `/opt/data/house-scans`, outside the house's data and its backup: it is private and must never reach git. The app looks inside the zip and refuses what is no recording.
 - Then it signals `house.scanned`, and the flow `dynamic_map/scan-received` copies the file to the desktop (`~/.local/share/house-scans`) and wakes `ha_dev`.
 - Pieces may come in any order, several at once and twice: every answer says what is there (`got`), and once the recording is whole and kept `done`.
-- **Scan** in the editor's toolbar (`editor/ui/ScanDialog.js`) films a floor where the host can: Portal's iPhone app, which sets `card.scan` (Safari cannot read the depth sensor). Portal's side is `programs/map/components/map/mapScan.js` and `apps/mobile` HouseScan*.swift.
+- **Scan a room** in the map's menu, and Scan in the editor's toolbar (`editor/ui/ScanDialog.js`), film where the host can: Portal's iPhone app, which sets `card.scan` (Safari cannot read the depth sensor). The house app's own page sets `card.scanPage` instead: there the menu opens `/scan`, whose button opens Portal. Portal's side is `programs/map/components/map/mapScan.js` and `apps/mobile` HouseScan*.swift.
 - That app has no sign-in here. It gets a pass from `dynamic_map.scan_pass` (for who manages the house): an address and a signed text that open one recording's name for a day (`house_app/scan_pass.py`, #7842). Same pieces, `Authorization: Bearer PASS`.
 - Its recording is the same zip plus `roomplan.json` (Apple's walls, doors, windows and furniture, in the same coordinates as the camera positions) and `scan.json` (floor, axes, length).
 - A broken upload leaves a `.part` file there; delete it by hand when nobody goes on with it.

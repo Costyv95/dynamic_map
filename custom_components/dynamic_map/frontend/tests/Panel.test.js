@@ -78,6 +78,22 @@ describe('dynamic-map-panel', () => {
         expect(JSON.parse(localStorage.getItem('dm_draft_floor_1')).shortcuts[0].name).toBe('Mine');
     });
 
+    it('opened to scan it asks at once, and leads back to the map when the dialog closes', async () => {
+        const el = document.createElement('dynamic-map-panel'), left = vi.fn();
+        const scan = { minutes: async () => 14, recordings: async () => [], onChange: () => () => {}, start: vi.fn(async () => ({ cancelled: true })) };
+        Object.assign(el, { hosted: true, floor: 1, scan, scanning: true, hass });
+        el.addEventListener('dm-close', left);
+        document.body.appendChild(el);
+        const film = () => [...el.shadowRoot.querySelectorAll('.dm-dialog button')].find(b => b.textContent === 'Film');
+        await vi.waitFor(() => expect(film()).toBeTruthy(), WAIT);
+        expect(el.shadowRoot.querySelector('.dm-dialog option').value).toBe('1');
+        expect(left).not.toHaveBeenCalled();
+        film().click();
+        await vi.waitFor(() => expect(left).toHaveBeenCalledTimes(1), WAIT);
+        expect(scan.start).toHaveBeenCalledWith(1);
+        el.remove();
+    });
+
     it('a removed panel stops listening to keys, and a newer install marks the running class stale', async () => {
         const el = document.createElement('dynamic-map-panel');
         document.body.appendChild(el);

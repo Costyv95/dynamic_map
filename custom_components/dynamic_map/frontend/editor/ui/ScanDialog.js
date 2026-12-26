@@ -56,9 +56,9 @@ export async function openScanDialog(app) {
     if (minutes !== null) room.textContent = minutes < 2 ? 'This phone is too full to film. Make about 2 GB of room first.' : `This phone has room for about ${minutes} minutes.`;
     const pick = select(app.floors.map((f) => ({ value: String(f), label: name(f) })), String(floor), (v) => { floor = Number(v); });
     pick.setAttribute('aria-label', 'Floor');
-    const answer = await openDialog({ title: 'Film the house in 3D', body: [
+    const answer = await openDialog({ title: 'Scan a room', body: [
         pick,
-        el('p', {}, 'Start in a corner. Walk slowly along the walls, then point the phone at each large piece of furniture. Go through the doors without stopping: all rooms of a floor belong in one recording.'),
+        el('p', {}, 'Start in a corner. Walk slowly along the walls, then point the phone at each large piece of furniture. One room takes a minute or two. To scan several rooms, go on through the doors without stopping.'),
         room, list,
     ], buttons: [{ label: 'Close', value: 'cancel' }, { label: 'Film', value: 'ok', primary: true }] });
     stop();
