@@ -62,7 +62,7 @@ describe('typing detection through shadow roots', () => {
         makeRouter(state);
         document.body.dispatchEvent(new KeyboardEvent('keydown', { key: '?', bubbles: true }));
         const dlg = document.querySelector('.dm-dialog');
-        expect(dlg.textContent).toContain('Keyboard & mouse');
+        expect(dlg.textContent).toContain('Keyboard and mouse');
         expect(dlg.querySelectorAll('kbd').length).toBeGreaterThan(10);
         dlg.querySelector('button.primary').click();
         expect(document.querySelector('.dm-dialog')).toBeNull();

@@ -2,6 +2,7 @@ import { roomViewBox } from '../core/Viewport.js';
 import { showRoomPanel, hideRoomPanel } from './RoomPanel.js';
 import { choresDockWidth } from './chores/Chores.js';
 import { stageRect } from './chrome/Frame.js';
+import { icon } from '../shared/Icons.js';
 
 /**
  * Room tap behaviour and the zoom camera: `room_tap_action` / per-room
@@ -16,7 +17,7 @@ export const ZOOM_ANIMATION_MS = 420;   // a touch longer reads as smooth now th
 export function buildFocusPill(host) {
     host.focusPill = document.createElement('button');
     host.focusPill.className = 'dm-focus-pill';
-    host.focusPill.innerHTML = `<span class="dm-pill-label"></span><span class="dm-pill-x">✕</span>`;
+    host.focusPill.innerHTML = `<span class="dm-pill-label"></span><span class="dm-pill-x">${icon('close', 16)}</span>`;
     host.focusPill.addEventListener('click', (e) => {
         e.stopPropagation();
         host.zoomOutToDefault();

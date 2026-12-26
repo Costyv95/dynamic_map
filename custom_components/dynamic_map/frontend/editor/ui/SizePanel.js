@@ -1,4 +1,4 @@
-import { el, field, section, segmented, numberInput, checkbox } from './dom.js';
+import { el, button, field, section, segmented, numberInput, checkbox } from './dom.js';
 import { shortcutFrame, writeFrame, BASE_SIZE } from '../../shared/ShortcutGeometry.js';
 import { readProp, writeProp, previewState, overrideBadge } from './binding.js';
 import { drawnKind } from '../../shared/ObjectKinds.js';
@@ -6,72 +6,67 @@ import { metresPerUnit } from '../../shared/FloorPlan.js';
 import { isOrientationObject } from '../../shared/OrientationProps.js';
 
 /**
- * Size, rotation and the two layouts, in plain words: width/height in
- * centimetres for what is drawn true to size, else in map units (the plan's pixels), a lock for the aspect ratio, one switch for
- * which layout the edits go to, and a copy button when they diverge.
+ * Size and angle, in plain words: width and depth in centimetres for what is
+ * drawn true to size, else in map units (the plan's pixels).
  */
 export function renderSizePanel(ctx, sc) {
-    const { state, canvas, app } = ctx;
-    const st = previewState(sc, state);
-    const opts = () => ({ mode: canvas.activeMode, state: st, imgW: canvas.imgW, imgH: canvas.imgH, hass: canvas._hass });
-    const wmode = () => (canvas.linkOrientations === false ? canvas.activeMode : 'both');
+    const { state, canvas } = ctx;
+    const opts = () => ({ mode: canvas.activeMode, state: previewState(sc, state), imgW: canvas.imgW, imgH: canvas.imgH, hass: canvas._hass });
     const frame = shortcutFrame(sc, opts());
     const isSensor = sc.type === 'sensor';
     const badge = (prop) => overrideBadge(ctx, sc, prop);
 
     const write = (patch, commit) => {
-        writeFrame(sc, patch, { ...opts(), mode: wmode() });
+        writeFrame(sc, patch, { ...opts(), mode: canvas.linkOrientations === false ? canvas.activeMode : 'both' });
         if (commit) state.saveState();
         state.requestDrawCallback();
     };
-    const perUnit = drawnKind(sc) && metresPerUnit(canvas.floorConfig), shown = perUnit ? perUnit * 100 : 1, cm = perUnit ? ' cm' : '';
-    const heightIn = numberInput({ value: round(frame.h * shown), step: 1, min: 1, onInput: (v) => v && write({ h: v / shown }, false), onChange: (v) => v && write({ h: v / shown }, true) });
-    const widthIn = numberInput({ value: round(frame.w * shown), step: 1, min: 1, onInput: (v) => v && write({ w: v / shown }, false), onChange: (v) => v && write({ w: v / shown }, true) });
+    const perUnit = drawnKind(sc) && metresPerUnit(canvas.floorConfig), shown = perUnit ? perUnit * 100 : 1, cm = perUnit ? ' (cm)' : '';
+    const side = (key) => numberInput({ value: round(frame[key] * shown), step: 1, min: 1, onInput: (v) => v && write({ [key]: v / shown }, false), onChange: (v) => v && write({ [key]: v / shown }, true) });
+    const heightIn = side('h'), widthIn = side('w');
     if (isSensor) { widthIn.disabled = true; widthIn.title = 'A sensor pill sizes its width from the text.'; }
-    const lock = checkbox('Keep proportions', frame.proportional, (on) => {
-        writeProp(ctx, sc, 'proportional', on);
-        if (on) write({ w: Math.max(frame.w, frame.h), h: Math.max(frame.w, frame.h) }, true);
-        ctx.refresh();
-    });
     const rotIn = numberInput({ value: Math.round(frame.rotation || 0), step: 15, min: -360, max: 360,
         onInput: (v) => write({ rotation: v || 0 }, false), onChange: (v) => write({ rotation: v || 0 }, true) });
-    const rotSlider = el('input', { type: 'range', min: 0, max: 360, step: 5, value: ((frame.rotation || 0) + 360) % 360,
+    const rotSlider = el('input', { type: 'range', min: 0, max: 360, step: 5, 'aria-label': 'Angle', value: ((frame.rotation || 0) + 360) % 360,
         onInput: () => { rotIn.value = rotSlider.value; write({ rotation: +rotSlider.value }, false); },
         onChange: () => write({ rotation: +rotSlider.value }, true) });
+    return section('Size and angle', [
+        el('div.dm-row', {},
+            field(`Width${cm}`, widthIn, { badge: badge('scaleX') }),
+            field(cm ? `Depth${cm}` : 'Height', heightIn, { badge: badge('scaleY') }),
+            field('Angle (°)', rotIn, { badge: badge('rotation') })),
+        rotSlider,
+        checkbox('Keep proportions', frame.proportional, (on) => {
+            writeProp(ctx, sc, 'proportional', on);
+            if (on) write({ w: Math.max(frame.w, frame.h), h: Math.max(frame.w, frame.h) }, true);
+            ctx.refresh();
+        })
+    ], { key: 'sc-size' });
+}
 
+/** Which of the two layouts (wide screens, phones) an edit goes to, and what turns with the map. */
+export function renderLayoutFields(ctx, sc) {
+    const { state, canvas, app } = ctx;
     const linked = canvas.linkOrientations !== false;
     const layoutSeg = segmented([
-        { value: 'both', label: 'Both layouts', title: 'Moves, sizes and rotations apply to landscape and portrait together' },
-        { value: 'horizontal', label: '🖥 Landscape', title: 'Edit only the landscape layout (wide screens)' },
-        { value: 'vertical', label: '📱 Portrait', title: 'Edit only the portrait layout (phones)' }
+        { value: 'both', label: 'Both', title: 'Moves, sizes and angles change on wide screens and phones together' },
+        { value: 'horizontal', label: 'Wide screens', title: 'Only the layout for wide screens' },
+        { value: 'vertical', label: 'Phones', title: 'Only the layout for phones held upright' }
     ], linked ? 'both' : canvas.activeMode, (v) => {
         if (v === 'both') app.setLinked(true);
         else { app.setLinked(false); app.setLayout(v); }
     });
     const diverged = layoutsDiffer(sc);
     const other = canvas.activeMode === 'horizontal' ? 'vertical' : 'horizontal';
-    const copyBtn = el('button', { type: 'button', title: `Overwrite the ${other} layout with this one`,
-        onClick: () => { copyLayout(sc, canvas.activeMode, other); state.saveState(); state.requestDrawCallback(); ctx.refresh(); }
-    }, `Copy ${canvas.activeMode === 'horizontal' ? 'landscape → portrait' : 'portrait → landscape'}`);
-
-    const upright = !readProp(sc, state, 'autoRotate', false);
-    return section('Size & position', [
-        el('div.dm-row', {},
-            field(`Width${cm}`, widthIn, { badge: badge('scaleX') }),
-            field(cm ? `Depth${cm}` : 'Height', heightIn, { badge: badge('scaleY') }),
-            field('Rotation °', rotIn, { badge: badge('rotation') })),
-        rotSlider,
-        lock,
-        field('Edits apply to', layoutSeg, {
-            hint: linked
-                ? 'The card picks landscape or portrait from the screen. Right now both layouts change together.'
-                : `Only the ${canvas.activeMode === 'horizontal' ? 'landscape' : 'portrait'} layout changes. ${diverged ? 'The two layouts differ.' : 'The two layouts are still identical.'}`
-        }),
+    const names = { horizontal: 'wide screens', vertical: 'phones' };
+    const copyBtn = button(`Use this place and size on ${names[other]} too`,
+        () => { copyLayout(sc, canvas.activeMode, other); state.saveState(); state.requestDrawCallback(); ctx.refresh(); });
+    return [
+        field('Moves and sizes count for', layoutSeg, { hint: linked ? null : `Only ${names[canvas.activeMode]}. ${diverged ? 'The two differ now.' : 'The two are still the same.'}` }),
         linked ? null : copyBtn,
-        checkbox('Stays upright when the map turns', upright, (on) => { writeProp(ctx, sc, 'autoRotate', on ? undefined : true); ctx.refresh(); },
-            { title: 'Off = the badge turns with the floorplan like furniture (decor default).' }),
+        checkbox('Stays upright when the map turns', !readProp(sc, state, 'autoRotate', false), (on) => { writeProp(ctx, sc, 'autoRotate', on ? undefined : true); ctx.refresh(); }),
         renderContentControls(ctx, sc)
-    ], { key: 'sc-size' });
+    ];
 }
 
 const round = (v) => Math.round(v * 10) / 10;
@@ -108,5 +103,5 @@ function renderContentControls(ctx, sc) {
         matchRot ? null : field('Content rotation °', num('content_rotation', '0')),
         el('div.dm-hint', {}, `1 map unit = 1 pixel of the floor plan. A default badge is ${BASE_SIZE} units.`)
     ];
-    return section('Inner icon / image (advanced)', body, { key: 'sc-content', open: false });
+    return section('Icon or picture inside it', body, { key: 'sc-content', open: false });
 }

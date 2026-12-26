@@ -72,7 +72,7 @@ function resultRow(host, e, close) {
     const row = document.createElement('div');
     row.className = `dm-search-row dm-search-${e.kind}`;
     row.innerHTML = '<span class="dm-search-icon"></span><span class="dm-search-name"></span><span class="dm-search-sub"></span>';
-    row.querySelector('.dm-search-icon').textContent = e.icon;
+    row.querySelector('.dm-search-icon').innerHTML = icon(e.icon);
     row.querySelector('.dm-search-name').textContent = e.name;
     row.querySelector('.dm-search-sub').textContent = e.sub;
     row.addEventListener('click', () => { close(); goTo(host, e); });

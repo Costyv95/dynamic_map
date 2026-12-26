@@ -26,7 +26,7 @@ export function renderVacuumPanel(ctx, sc) {
         } catch (e) {
             toast(`Could not fetch rooms: ${e.message}`, 'error', 5000);
         } finally { fetchBtn.disabled = false; }
-    } }, '⟳ Fetch rooms from HA');
+    } }, 'Fetch its rooms');
 
     const rows = [...ids].map(roboId => {
         const opt = fetched.find(o => String(o.id) === roboId);
@@ -36,7 +36,7 @@ export function renderVacuumPanel(ctx, sc) {
             seg = cfg.segment_mapping[roboId] = parseInt(opt.segId);
         }
         const label = names[roboId] && String(names[roboId]) !== roboId ? `${names[roboId]} (${roboId})` : `Room id ${roboId}`;
-        const roomSel = select([{ value: '', label: '— Ignore —' }, ...state.rooms.filter(r => r.name).map(r => ({ value: r.id, label: r.name }))],
+        const roomSel = select([{ value: '', label: 'Not on this floor' }, ...state.rooms.filter(r => r.name).map(r => ({ value: r.id, label: r.name }))],
             cfg.room_mapping[roboId] || '', (v) => { if (v) cfg.room_mapping[roboId] = v; else delete cfg.room_mapping[roboId]; commit(); });
         const segIn = numberInput({ value: seg, placeholder: 'Segment', width: '96px', onChange: (v) => {
             if (!cfg.segment_mapping) cfg.segment_mapping = {};
@@ -52,5 +52,5 @@ export function renderVacuumPanel(ctx, sc) {
             onChange: (v) => { if (v) cfg.room_sensor = v; else delete cfg.room_sensor; commit(); } })),
         fetchBtn,
         rows.length ? rows : el('div.dm-empty', {}, 'Fetch the rooms to start mapping.')
-    ], { key: 'sc-vacuum' });
+    ], { key: 'sc-vacuum', open: false });
 }

@@ -1,31 +1,25 @@
 import { el, field, section, textInput, select, colorInput } from './dom.js';
-import { confirmDialog } from './Dialog.js';
 import { renderAreaImport } from './AreaImport.js';
 
-/** Help shown on the rooms layer when nothing is selected. */
+/** The rooms of this floor, to pick one. */
 export function renderRoomsOverview(ctx) {
     const { state } = ctx;
-    const items = state.rooms.map((r, idx) => el('div.dm-list-item', {
-        onClick: () => { state.selectedRooms = [idx]; ctx.select(); }
-    }, el('span', { style: { width: '12px', height: '12px', borderRadius: '3px', background: r.color || '#64748b', flex: 'none' } }), r.name || 'Unnamed room'));
     return [
-        el('div.dm-help', {},
-            el('p', {}, el('b', {}, 'Draw a room: '), 'hold ', el('kbd', {}, 'Shift'), ' and click the corners, then press ', el('kbd', {}, 'Enter'), '. ', el('kbd', {}, 'Esc'), ' cancels.'),
-            el('p', {}, el('b', {}, 'Edit a room: '), 'click it, then drag the round corner handles. Click an edge to add a corner, ', el('kbd', {}, 'Alt'), '-click a corner to remove it.'),
-            el('p', {}, el('b', {}, 'Split / merge: '), 'right-drag a line across a selected room to split it. ', el('kbd', {}, 'Ctrl'), '-click a second room, then Merge.')),
-        section('Rooms on this floor', items.length ? el('div.dm-list', {}, items) : el('div.dm-empty', {}, 'No rooms yet.'), { key: 'rooms-list' })
+        state.rooms.length ? el('div.dm-list', {}, state.rooms.map((r, idx) => el('button.dm-list-item', { type: 'button', onClick: () => { state.selectedRooms = [idx]; ctx.select(); } },
+            el('span.dm-swatch-dot', { style: { background: r.color || '#64748b' } }), el('span', {}, r.name || 'Unnamed room')))) : el('div.dm-empty', {}, 'No rooms on this floor yet.'),
+        el('p.dm-hint', {}, 'Tap a room to change its outline: drag a corner, or tap an edge to add one.')
     ];
 }
 
 export function renderRoomPanel(ctx) {
     const { state, app } = ctx;
-    if (state.selectedRooms.length >= 2) return renderMergePanel(ctx);
+    if (state.selectedRooms.length >= 2) return el('p.dm-hint', {}, 'The first room keeps its name, area and colour.');
     const room = state.rooms[state.selectedRooms[0]];
     if (!room) return renderRoomsOverview(ctx);
-    const areas = [{ value: '', label: '— Not linked —' }, ...(state.haAreas || []).map(a => ({ value: a.id, label: a.name }))];
+    const areas = [{ value: '', label: 'None' }, ...(state.haAreas || []).map(a => ({ value: a.id, label: a.name }))];
     const commit = () => { state.saveState(); state.requestDrawCallback(); ctx.syncLists(); };
 
-    const entityInput = textInput({ value: room.entity_id || '', placeholder: 'e.g. light.living_room', list: 'entityList',
+    const entityInput = textInput({ value: room.entity_id || '', placeholder: 'None. Type a name to find one',
         onInput: (v) => { room.entity_id = v; }, onChange: commit });
     const entityField = app.attachAutocomplete(entityInput);
 
@@ -38,41 +32,25 @@ export function renderRoomPanel(ctx) {
                 const area = (state.haAreas || []).find(a => a.id === v);
                 if (area && area.default_light && !room.entity_id) { room.entity_id = area.default_light; entityInput.value = area.default_light; }
                 commit();
-            }), { hint: 'Links the room to an HA area so "toggle area lights" and presence work.' }),
-            field('Light entity (optional)', entityField, { hint: 'The room fills with its colour while this entity is on.' }),
+            }), { hint: 'Its devices, lights and people show in this room.' }),
+            field('Main light', entityField, { hint: 'The room fills with its colour while this is on.' }),
             field('Colour', colorInput(room.color || '#333333',
                 (v) => { room.color = v; localStorage.setItem('lastRoomColor', v); state.requestDrawCallback(); },
                 (v) => { if (v) room.color = v; commit(); }))
         ], { key: 'room' }),
-        renderAreaImport(ctx, room),
-        el('div.dm-row', {},
-            el('button.danger', { type: 'button', onClick: async () => {
-                if (!(await confirmDialog('Delete room', `Delete "${room.name || 'this room'}"? Undo is available afterwards.`, { okLabel: 'Delete', danger: true }))) return;
-                state.rooms.splice(state.selectedRooms[0], 1);
-                state.selectedRooms = [];
-                state.saveState();
-                ctx.select();
-            } }, '🗑 Delete room'))
+        renderAreaImport(ctx, room)
     ];
 }
 
-function renderMergePanel(ctx) {
-    const { state } = ctx;
-    const names = state.selectedRooms.map(i => state.rooms[i]?.name || 'room').join(' + ');
-    return section('Merge rooms', [
-        el('p.dm-help', {}, `Merge ${names} into one room. The first room keeps its settings.`),
-        el('button.primary', { type: 'button', onClick: () => {
-            if (state.selectedRooms.length !== 2 || !window.PolyBool) return;
-            const r1 = state.rooms[state.selectedRooms[0]];
-            const r2 = state.rooms[state.selectedRooms[1]];
-            const comb = window.PolyBool.union({ regions: [r1.polygon], inverted: false }, { regions: [r2.polygon], inverted: false });
-            if (!comb.regions.length) return;
-            r1.polygon = comb.regions[0];
-            r1.name = r1.name || r2.name;
-            state.rooms.splice(state.selectedRooms[1], 1);
-            state.selectedRooms = [state.selectedRooms[0]];
-            state.saveState();
-            ctx.select();
-        } }, 'Merge selected rooms')
-    ]);
+/** The two chosen rooms as one; the first keeps its name and settings. */
+export function joinRooms(state) {
+    if (state.selectedRooms.length !== 2 || !window.PolyBool) return;
+    const [i, j] = state.selectedRooms, first = state.rooms[i], second = state.rooms[j];
+    const { regions } = window.PolyBool.union({ regions: [first.polygon], inverted: false }, { regions: [second.polygon], inverted: false });
+    if (!regions.length) return;
+    first.polygon = regions[0];
+    first.name = first.name || second.name;
+    state.rooms.splice(j, 1);
+    state.selectedRooms = [state.rooms.indexOf(first)];
+    state.saveState();
 }

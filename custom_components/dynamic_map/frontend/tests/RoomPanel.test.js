@@ -52,7 +52,7 @@ describe('RoomEntities', () => {
 
     it('describes each kind with a value and an on flag', () => {
         const h = makeHass();
-        expect(describeEntity(h, 'light.desk')).toMatchObject({ kind: 'toggle', on: true, value: '50%', name: 'Desk lamp', icon: '💡', dimmable: true, brightness: 50 });
+        expect(describeEntity(h, 'light.desk')).toMatchObject({ kind: 'toggle', on: true, value: '50%', name: 'Desk lamp', icon: 'bulb', dimmable: true, brightness: 50 });
         expect(controlCall(describeEntity(h, 'light.desk'), 'brightness', 73)).toEqual({ domain: 'light', service: 'turn_on', data: { entity_id: 'light.desk', brightness_pct: 73 } });
         expect(describeEntity(h, 'sensor.temp')).toMatchObject({ kind: 'value', value: '21.4°C' });
         expect(describeEntity(h, 'climate.ac')).toMatchObject({ kind: 'climate', value: '22°', current: 24.5, target: 22, step: 1 });
@@ -166,7 +166,7 @@ describe('RoomPanel', () => {
         buildRoomPanelEl(h);
         showRoomPanel(h, { id: 'r', name: 'Office', area_id: 'office' });
         const chips = [...h.roomPanel.querySelectorAll('.dm-rp-scene')];
-        expect(chips.map(c => c.textContent)).toEqual(['✨ Work', '▶ Reset office']);
+        expect(chips.map(c => c.textContent)).toEqual(['Work', 'Reset office']);
         chips[0].click();
         expect(hass.callService).toHaveBeenCalledWith('scene', 'turn_on', { entity_id: 'scene.office_work' });
         expect(h.roomPanel.querySelectorAll('.dm-rp-list .dm-rp-row').length).toBe(5);   // scenes never appear as rows

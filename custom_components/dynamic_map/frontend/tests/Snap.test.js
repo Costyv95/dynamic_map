@@ -30,7 +30,8 @@ function makeState() {
     return {
         shortcuts: JSON.parse(JSON.stringify(shortcuts)), rooms, walls: [], selectedShortcutIdx: 0, selectedRooms: [], selectedWallIdx: -1,
         previewStateIdx: -1, isEditMode: false, activeLayer: 'objects', drawingPolygon: null, drawingWall: null,
-        saveState: vi.fn(), updateUICallback: vi.fn(), requestDrawCallback: vi.fn(), deleteSelection: vi.fn()
+        saveState: vi.fn(), updateUICallback: vi.fn(), requestDrawCallback: vi.fn(), deleteSelection: vi.fn(),
+        clearSelection() { this.selectedShortcutIdx = -1; }
     };
 }
 const canvas = () => ({ imgW: 1000, imgH: 1000, activeMode: 'horizontal', isRotated: false, linkOrientations: true, pxPerUnit: () => 1, toPercent: (x, y) => [x / 10, y / 10], _hass: null });

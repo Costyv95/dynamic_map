@@ -1,7 +1,8 @@
-/** The markup EditorApp works in: toolbar, map, inspector and the shared input lists. */
+/** The markup EditorApp works in: the bar on top, the tabs, the map, the inspector and the shared input lists. */
 export const SHELL = `
 <div id="dm-app" class="dm-app dm-in-panel">
     <header id="toolbar" class="dm-toolbar"></header>
+    <nav id="layers" class="dm-tabs" aria-label="What to edit"></nav>
     <main id="canvas-container" class="dm-map"></main>
     <aside id="inspector" class="dm-inspector"></aside>
 </div>

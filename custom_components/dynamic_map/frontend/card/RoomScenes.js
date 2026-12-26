@@ -11,7 +11,7 @@ export function scenesBar(host, hass, room) {
         const chip = document.createElement('button');
         chip.className = 'dm-rp-scene';
         chip.type = 'button';
-        chip.textContent = `${id.startsWith('script.') ? '▶ ' : '✨ '}${(st.attributes && st.attributes.friendly_name) || id.split('.')[1].replace(/_/g, ' ')}`;
+        chip.textContent = (st.attributes && st.attributes.friendly_name) || id.split('.')[1].replace(/_/g, ' ');
         chip.title = id;
         chip.addEventListener('click', (e) => {
             e.stopPropagation();

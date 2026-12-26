@@ -2,6 +2,7 @@ import { resolveOriented } from '../shared/OrientationProps.js';
 import { computeSensorPill } from '../shared/SensorPill.js';
 import { contrastText, resolveEntityColor } from '../shared/Color.js';
 import { FURNITURE_COLORS } from '../shared/Furniture.js';
+import { glyphFor } from '../shared/Glyphs.js';
 import { drawnKind } from '../shared/ObjectKinds.js';
 import { toneColor } from '../card/FloorTone.js';
 
@@ -98,6 +99,14 @@ function badgeLayout(host, matchedState, hass, shape, scaleX, scaleY) {
         layout.push({
             id: 'fallback_icon', type: 'icon', value: iconVal, size: 18 * scale,
             color: stTrans ? (stColor || '#facaca') : contrastText(stColor || '#0ea5e9')
+        });
+    } else if (!isRect && !config.decor) {
+        // Nobody chose a picture: the line icon of its kind says what the dot is, in grey until a device is linked.
+        const dot = stColor || (target ? '#0ea5e9' : '#64748b');
+        if (!stTrans) layout[0].color = dot;
+        layout.push({
+            id: 'fallback_glyph', type: 'glyph', value: glyphFor(`obj_${host.sc.kind}`, target).d, size: 16 * scale,
+            color: stTrans ? dot : contrastText(dot)
         });
     }
     return layout;

@@ -1,20 +1,42 @@
-import { el, section } from './dom.js';
+import { el, glyph } from './dom.js';
 import { layerOf } from './binding.js';
+import { furniturePicture } from './AddPanel.js';
+import { drawnKind, kindOf, OBJECT_KINDS } from '../../shared/ObjectKinds.js';
+import { iconPath } from '../../shared/Icons.js';
+import { glyphFor } from '../../shared/Glyphs.js';
+import { roomOfBadge } from '../../card/BadgeRoom.js';
+import { SVG_NS } from '../../core/MapScene.js';
 
-/** Devices / furniture layer with nothing selected: help plus a click-to-select list. */
+const FIND_FROM = 12;   // so many need a search field
+const ELSEWHERE = 'Not in a room';
+
+/** A thing as it is on the map: its drawing, or the line icon of its device. */
+function picture(sc) {
+    const kind = drawnKind(sc);
+    if (kind) return furniturePicture(kind, 40, 32);
+    const svg = glyph('plug', 24), path = document.createElementNS(SVG_NS, 'path'), lamp = /light|lamp|lantern/.test(kindOf(sc) || '');
+    path.setAttribute('d', glyphFor(sc.config?.image || kindOf(sc), sc.entity_id, lamp)?.d || iconPath('plug'));
+    svg.replaceChildren(path);
+    return svg;
+}
+
+/** The things of a layer by room, to pick one that is hard to tap. */
 export function renderLayerList(ctx, layer) {
     const { state } = ctx;
-    const items = state.shortcuts
-        .map((sc, idx) => ({ sc, idx }))
-        .filter(({ sc }) => layerOf(sc) === layer)
-        .map(({ sc, idx }) => el('div.dm-list-item', { onClick: () => { state.selectedShortcutIdx = idx; state.selectedRooms = []; ctx.select(); } },
-            el('span', { style: { width: '12px', height: '12px', borderRadius: '50%', background: sc.config?.color || '#0ea5e9', flex: 'none' } }),
-            el('span', { style: { flex: '1 1 55%' }, title: sc.name || sc.id }, sc.name || sc.id),
-            el('span.dm-hint', { title: sc.entity_id || '' }, sc.entity_id || sc.type || '')));
-    const help = layer === 'decor'
-        ? el('div.dm-help', {}, el('p', {}, 'Furniture, plants, doors and windows. They turn with the plan. Click ', el('b', {}, '＋ Furniture'), ' to add one, then drag it into place. Give one an entity and it shows that device.'))
-        : el('div.dm-help', {}, el('p', {}, 'The badges of lights, sensors, the vacuum. Click ', el('b', {}, '＋ Device'), ' to put one on a piece of furniture, or on the map as its own badge.'),
-            el('p', {}, 'Drag the square handles to resize, the round one above to rotate. ', el('kbd', {}, 'Shift'), '-click selects several objects to move or align together. ', el('kbd', {}, 'Delete'), ' removes the selection; ', el('kbd', {}, 'Ctrl'), '+', el('kbd', {}, 'Z'), ' undoes.'));
-    return [help, section(layer === 'decor' ? 'Furniture on this floor' : 'Devices on this floor',
-        items.length ? el('div.dm-list', {}, items) : el('div.dm-empty', {}, 'Nothing here yet.'), { key: `${layer}-list` })];
+    const things = state.shortcuts.map((sc, idx) => ({ sc, idx, name: sc.name || OBJECT_KINDS[kindOf(sc)]?.label || 'Unnamed', room: roomOfBadge(state.rooms, sc)?.name || ELSEWHERE }))
+        .filter(({ sc }) => layerOf(sc) === layer);
+    if (!things.length) return el('div.dm-empty', {}, layer === 'decor' ? 'No furniture on this floor yet.' : 'No devices on this floor yet.');
+    const rooms = [...new Set(things.map(t => t.room))].sort((a, b) => (a === ELSEWHERE) - (b === ELSEWHERE) || a.localeCompare(b));
+    const list = el('div.dm-groups');
+    const show = (text) => {
+        const words = text.toLowerCase().split(/\s+/).filter(Boolean);
+        const found = things.filter(t => words.every(w => `${t.name} ${t.room}`.toLowerCase().includes(w)));
+        list.replaceChildren(...rooms.map(room => [room, found.filter(t => t.room === room).sort((a, b) => a.name.localeCompare(b.name))]).filter(([, all]) => all.length).map(([room, all]) =>
+            el('div.dm-group', {}, el('h4', {}, room), el('div.dm-list', {}, all.map(({ sc, idx, name }) =>
+                el('button.dm-list-item', { type: 'button', onClick: () => { state.selectedShortcutIdx = idx; state.selectedRooms = []; ctx.select(); } },
+                    el('span.dm-pic', {}, picture(sc)), el('span', {}, name)))))));
+        if (!found.length) list.replaceChildren(el('div.dm-empty', {}, 'Nothing here has that name.'));
+    };
+    show('');
+    return [things.length < FIND_FROM ? null : el('input', { type: 'search', placeholder: 'Find by name or room', 'aria-label': 'Find by name or room', onInput: (e) => show(e.target.value) }), list];
 }

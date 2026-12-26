@@ -17,7 +17,7 @@ describe('search index', () => {
     it('indexes badges, rooms and unplaced area entities with floor labels, and ranks matches', () => {
         const entries = indexFloor(2, { rooms, shortcuts }, hass, f => `Level ${f}`);
         expect(entries.map(e => `${e.kind}:${e.name}`)).toEqual(['badge:Projector', 'badge:Desk lamp', 'room:Office', 'entity:Ceiling fan']);
-        expect(entries[1].icon).toBe('💡');
+        expect(entries[1].icon).toBe('bulb');
         expect(entries[3].sub).toBe('Office · Level 2');
         expect(matchIndex(entries, 'fan').map(e => e.name)).toEqual(['Ceiling fan']);
         expect(matchIndex(entries, 'o').map(e => e.name)).toEqual(['Office', 'Projector']);   // prefix first, then word start

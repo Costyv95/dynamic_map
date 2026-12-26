@@ -1,3 +1,5 @@
+import { entityIcon } from '../shared/EntityIcon.js';
+
 /**
  * Which entities belong to a room's HA area, and how each one is shown
  * and controlled. Pure functions over the frontend `hass` object
@@ -48,13 +50,6 @@ export function isInteresting(id, st) {
     return false;
 }
 
-const ICONS = {
-    light: '💡', switch: '🔌', fan: '🌀', input_boolean: '🔘', cover: '🪟', lock: '🔒', climate: '🌡️', media_player: '🎵', vacuum: '🤖',
-    temperature: '🌡️', humidity: '💧', illuminance: '☀️', power: '⚡', energy: '⚡', battery: '🔋', co2: '🫧', pm25: '🌫️', moisture: '💧',
-    motion: '🚶', occupancy: '🚶', presence: '🚶', door: '🚪', window: '🪟', opening: '🚪', garage_door: '🚗', smoke: '🔥',
-    gas: '💨', carbon_monoxide: '☁️', safety: '⚠️', problem: '⚠️'
-};
-
 /** Display model for one entity: { id, name, icon, value, kind, on }. */
 export function describeEntity(hass, id) {
     const d = describeLive(hass, id);
@@ -70,7 +65,7 @@ function describeLive(hass, id) {
     const a = st.attributes || {};
     const cls = a.device_class;
     const name = a.friendly_name || id;
-    const icon = ICONS[cls] || ICONS[domain] || '•';
+    const icon = entityIcon(id, cls);
     const s = st.state;
     if (['light', 'switch', 'fan', 'input_boolean'].includes(domain)) {
         const d = { id, name, icon, kind: 'toggle', on: s === 'on', value: s === 'on' ? 'On' : 'Off' };

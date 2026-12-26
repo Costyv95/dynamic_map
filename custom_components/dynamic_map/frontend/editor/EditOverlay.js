@@ -2,15 +2,24 @@ import { shortcutFrame, badgeTransform, screenRotation } from '../shared/Shortcu
 import { resizeCursorFor, HANDLE_DIRS } from './HitTest.js';
 import { WALL_DEFAULT_THICKNESS, WALL_DEFAULT_COLOR } from '../shared/WallGeometry.js';
 import { suggestedProxies } from './ProxySuggest.js';
+import { iconPath } from '../shared/Icons.js';
 
 const ACCENT = '#0ea5e9';
-// Handles grow on touch screens (coarse pointer) so fingers can grab them.
-const COARSE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? 1.7 : 1;
-const HANDLE_PX = 5 * COARSE;      // half-size of a resize handle on screen
-const VERTEX_PX = 8 * COARSE;      // room corner handle radius on screen
-const ROT_STEM_PX = 18 * COARSE;
-const PROXY_PX = 11 * COARSE;      // proxy marker radius on screen
+const TOUCH = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+// On screen, whatever the zoom. A handle is drawn small, so it hides little, and is taken hold of in a wider
+// circle; round a small thing the handles move outwards until each has room (`spread`).
+const DOT_PX = TOUCH ? 7 : 5;
+const GRAB_PX = TOUCH ? 20 : 8;
+const APART_PX = GRAB_PX * 2;       // between the middles of two handles
+const ROT_STEM_PX = TOUCH ? 34 : 18;
+const PROXY_PX = TOUCH ? 17 : 11;   // proxy marker radius
 const PROXY_COLOR = '#7c3aed';
+
+/** How far outside a side of `size` its handles stand, and whether one fits between them. */
+function spread(size, k) {
+    const out = Math.max(TOUCH ? 8 * k : 0, (APART_PX * k - size) / 2);
+    return { out, between: size + 2 * out >= 2 * APART_PX * k };
+}
 
 /**
  * The editing layer: an SVG group that shares the map root's transform so
@@ -30,6 +39,13 @@ export class EditOverlay {
         for (const k in attrs) e.setAttribute(k, attrs[k]);
         parent.appendChild(e);
         return e;
+    }
+
+    /** A round handle at x, y: `data` says what it is (HitTest.js). `chosen`: the one tapped last. */
+    handle(x, y, k, data, { cursor = 'move', chosen = false } = {}, parent = this.root) {
+        const g = this.el('g', { ...data, style: `cursor: ${cursor};` }, parent);
+        this.el('circle', { cx: x, cy: y, r: GRAB_PX * k, fill: 'transparent' }, g);
+        this.el('circle', { cx: x, cy: y, r: DOT_PX * k, fill: chosen ? ACCENT : '#ffffff', stroke: chosen ? '#ffffff' : ACCENT, 'stroke-width': 2 * k }, g);
     }
 
     setTransform(transform) {
@@ -62,7 +78,7 @@ export class EditOverlay {
             if (!room || !room.polygon) return;
             const pts = room.polygon.map(p => this.toPx(ctx, p));
             this.el('polygon', {
-                points: pts.map(p => p.join(',')).join(' '), fill: 'none', stroke: ACCENT,
+                points: pts.map(p => p.join(',')).join(' '), fill: 'none', stroke: ACCENT, class: 'dm-chosen',
                 'stroke-width': 2.5 * k, 'stroke-dasharray': `${6 * k} ${4 * k}`, 'pointer-events': 'none'
             });
             if (!state.isEditMode || state.selectedRooms.length !== 1) return;
@@ -74,12 +90,7 @@ export class EditOverlay {
                     'data-handle': 'edge', 'data-room-idx': idx, 'data-edge-idx': i, style: 'cursor: copy;'
                 });
             });
-            pts.forEach((p, i) => {
-                this.el('circle', {
-                    cx: p[0], cy: p[1], r: VERTEX_PX * k, fill: '#ffffff', stroke: ACCENT, 'stroke-width': 2 * k,
-                    'data-handle': 'vertex', 'data-room-idx': idx, 'data-vertex-idx': i, style: 'cursor: move;'
-                });
-            });
+            pts.forEach((p, i) => this.handle(p[0], p[1], k, { 'data-handle': 'vertex', 'data-room-idx': idx, 'data-vertex-idx': i }, { chosen: isCorner(state, 'vertex', i) }));
         });
     }
 
@@ -102,12 +113,12 @@ export class EditOverlay {
         const pts = poly.map(p => this.toPx(ctx, p));
         if (pts.length > 1) {
             this.el('polyline', {
-                points: pts.map(p => p.join(',')).join(' '), fill: 'none', stroke: '#00ffaa',
+                points: pts.map(p => p.join(',')).join(' '), fill: 'none', stroke: ACCENT,
                 'stroke-width': 2 * k, 'stroke-dasharray': `${8 * k} ${6 * k}`, 'pointer-events': 'none'
             });
         }
         pts.forEach((p, i) => this.el('circle', {
-            cx: p[0], cy: p[1], r: 7 * k, fill: i === 0 ? '#00ffaa' : '#ffffff', stroke: '#00ffaa',
+            cx: p[0], cy: p[1], r: 7 * k, fill: i === 0 ? ACCENT : '#ffffff', stroke: ACCENT,
             'stroke-width': 2 * k, 'pointer-events': 'none'
         }));
     }
@@ -117,7 +128,7 @@ export class EditOverlay {
         if (!state.isSplitting || !state.splitStart || !state.splitEnd) return;
         this.el('line', {
             x1: state.splitStart.x, y1: state.splitStart.y, x2: state.splitEnd.x, y2: state.splitEnd.y,
-            stroke: '#ff00ff', 'stroke-width': 2 * k, 'pointer-events': 'none'
+            stroke: ACCENT, 'stroke-width': 2 * k, 'pointer-events': 'none'
         });
     }
 
@@ -127,14 +138,10 @@ export class EditOverlay {
         if (sel && sel.points.length) {
             const pts = sel.points.map(p => this.toPx(ctx, p));
             this.el('polyline', {
-                points: pts.map(p => p.join(',')).join(' '), fill: 'none', stroke: ACCENT,
+                points: pts.map(p => p.join(',')).join(' '), fill: 'none', stroke: ACCENT, class: 'dm-chosen',
                 'stroke-width': 1.5 * k, 'stroke-dasharray': `${6 * k} ${4 * k}`, 'pointer-events': 'none'
             });
-            pts.forEach((p, i) => this.el('circle', {
-                cx: p[0], cy: p[1], r: 5 * k, fill: '#ffffff', stroke: ACCENT, 'stroke-width': 1.5 * k,
-                'data-handle': 'wall-vertex', 'data-wall-idx': state.selectedWallIdx, 'data-vertex-idx': i,
-                style: 'cursor: move;'
-            }));
+            pts.forEach((p, i) => this.handle(p[0], p[1], k, { 'data-handle': 'wall-vertex', 'data-wall-idx': state.selectedWallIdx, 'data-vertex-idx': i }, { chosen: isCorner(state, 'wall-vertex', i) }));
         }
         const drawing = state.drawingWall;
         if (!drawing) return;
@@ -156,7 +163,7 @@ export class EditOverlay {
         pts.forEach(p => this.el('circle', { cx: p[0], cy: p[1], r: 4 * k, fill: ACCENT, 'pointer-events': 'none' }));
     }
 
-    /** Proxies layer: a draggable 📡 marker with its name for every placed proxy. */
+    /** Proxies layer: a draggable marker with its name for every placed proxy. */
     renderProxies(ctx, k) {
         const { state } = ctx;
         const r = PROXY_PX * k;
@@ -169,8 +176,8 @@ export class EditOverlay {
                 ...(p.suggested ? { opacity: 0.55, 'stroke-dasharray': `${3 * k} ${2 * k}` } : {}) });
             this.el('circle', { cx: x, cy: y, r, fill: known && !known.online ? '#94a3b8' : PROXY_COLOR,
                 stroke: selected ? ACCENT : '#ffffff', 'stroke-width': (selected ? 3 : 2) * k }, g);
-            const icon = this.el('text', { x, y: y + r * 0.38, 'text-anchor': 'middle', 'font-size': r * 1.1, 'pointer-events': 'none' }, g);
-            icon.textContent = '📡';
+            this.el('path', { d: iconPath('antenna'), transform: `translate(${x - r * 0.66} ${y - r * 0.66}) scale(${r * 0.055})`, fill: 'none', stroke: '#ffffff',
+                'stroke-width': 2, 'stroke-linecap': 'round', 'pointer-events': 'none' }, g);
             const label = this.el('text', { x, y: y + r + 12 * k, 'text-anchor': 'middle', 'font-size': 11 * k, fill: '#1e293b',
                 'paint-order': 'stroke', stroke: '#ffffff', 'stroke-width': 3 * k, 'pointer-events': 'none' }, g);
             label.textContent = ((known && known.name) || p.name || p.id) + (p.suggested ? ' · drag to its spot' : '');
@@ -204,33 +211,23 @@ export class EditOverlay {
                     'stroke-dasharray': `${6 * k} ${4 * k}`, 'pointer-events': 'none' }, g);
                 return;
             }
-            this.el('rect', { ...box, fill: 'none', stroke: ACCENT, 'stroke-width': 2 * k, 'pointer-events': 'none' }, g);
+            this.el('rect', { ...box, fill: 'none', stroke: ACCENT, 'stroke-width': 2 * k, 'pointer-events': 'none', class: 'dm-chosen' }, g);
+            if (state.arm === 'several') return;
             this.renderHandles(g, frame, k, screenRotation(frame, isRotated), flipX, flipY);
-            // Inside the badge group the axes already include the badge's
-            // own rotation and, for upright badges, the map counter-turn;
-            // undo what is left so the name reads horizontally.
-            const textRot = -(frame.rotation || 0) - ((isRotated && !frame.upright) ? 90 : 0);
-            const label = this.el('text', {
-                x: 0, y: frame.h / 2 + 12 * k, 'text-anchor': 'middle', 'font-size': 11 * k,
-                fill: '#1e293b', 'paint-order': 'stroke', stroke: '#ffffff', 'stroke-width': 3 * k,
-                'pointer-events': 'none', transform: `rotate(${textRot} 0 ${frame.h / 2 + 12 * k})`
-            }, g);
-            label.textContent = sc.name || 'Shortcut';
         });
     }
 
     renderHandles(g, frame, k, theta, fx, fy) {
-        const hs = HANDLE_PX * k;
+        const across = spread(frame.w, k), down = spread(frame.h, k);
+        const pad = { 'data-pad-x': across.out, 'data-pad-y': down.out }, hw = frame.w / 2 + across.out, hh = frame.h / 2 + down.out;
         Object.entries(HANDLE_DIRS).forEach(([name, [dx, dy]]) => {
-            const x = dx * frame.w / 2, y = dy * frame.h / 2;
-            this.el('rect', {
-                x: x - hs, y: y - hs, width: hs * 2, height: hs * 2, fill: '#ffffff', stroke: '#1e293b',
-                'stroke-width': 1 * k, 'data-handle': name, style: `cursor: ${resizeCursorFor(dx, dy, theta, fx, fy)};`
-            }, g);
+            if ((!dx && !across.between) || (!dy && !down.between)) return;
+            this.handle(dx * hw, dy * hh, k, { 'data-handle': name, ...pad }, { cursor: resizeCursorFor(dx, dy, theta, fx, fy) }, g);
         });
         const stem = ROT_STEM_PX * k;
-        this.el('line', { x1: 0, y1: -frame.h / 2, x2: 0, y2: -frame.h / 2 - stem, stroke: ACCENT, 'stroke-width': 1.5 * k, 'pointer-events': 'none' }, g);
-        this.el('circle', { cx: 0, cy: -frame.h / 2 - stem, r: hs * 1.4, fill: ACCENT, stroke: '#ffffff', 'stroke-width': 1 * k,
-            'data-handle': 'ROT', style: 'cursor: grab;' }, g);
+        this.el('line', { x1: 0, y1: -hh, x2: 0, y2: -hh - stem, stroke: ACCENT, 'stroke-width': 1.5 * k, 'pointer-events': 'none' }, g);
+        this.handle(0, -hh - stem, k, { 'data-handle': 'ROT' }, { cursor: 'grab', chosen: true }, g);
     }
 }
+
+const isCorner = (state, handle, idx) => state.corner?.handle === handle && state.corner.idx === idx;

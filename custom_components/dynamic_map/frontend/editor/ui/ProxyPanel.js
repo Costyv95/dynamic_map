@@ -1,4 +1,4 @@
-import { el, section } from './dom.js';
+import { el, button, iconButton } from './dom.js';
 
 /**
  * Proxies layer inspector: every Bluetooth proxy Bermuda knows, with
@@ -17,24 +17,15 @@ export function renderProxyPanel(ctx) {
         const placing = state.placingProxy && state.placingProxy.id === p.id;
         const status = p.gone ? 'not in Bermuda' : (p.online === false ? 'offline' : (placed ? 'placed' : 'not placed'));
         return el(`div.dm-list-item${p.id === state.selectedProxyId ? '.active' : ''}`, {},
-            el('span', { style: { width: '12px', height: '12px', borderRadius: '50%', flex: 'none',
-                background: p.gone || p.online === false ? '#94a3b8' : '#7c3aed' } }),
-            el('span', { style: { flex: '1 1 50%' }, title: p.id }, p.name || p.id),
-            el('span.dm-hint', {}, status),
-            p.gone ? null : el(`button${placing ? '' : '.primary'}`, { type: 'button',
-                onClick: () => { if (placing) { state.placingProxy = null; ctx.select(); } else arm(p); } },
-                placing ? 'Cancel' : (placed ? 'Move' : 'Place')),
-            placed ? el('button.danger', { type: 'button', title: 'Take it off this floor', onClick: () => remove(p) }, '✕') : null);
+            el('span.dm-swatch-dot', { style: { background: p.gone || p.online === false ? '#94a3b8' : '#7c3aed' } }),
+            el('span', { title: p.id }, p.name || p.id, el('span.dm-hint', {}, status)),
+            p.gone || placing ? null : button(placed ? 'Move' : 'Place', () => arm(p)),
+            placed ? iconButton('trash', `Take ${p.name || p.id} off this floor`, () => remove(p)) : null);
     });
 
     return [
-        el('div.dm-help', {},
-            el('p', {}, 'Mark where each Bluetooth proxy physically sits. Room positioning uses these spots together with what the proxies hear.'),
-            el('p', {}, 'Faded markers are proxies not placed yet, shown in the middle of their room: drag each to its exact spot (or tap it to keep it there), then Save.'),
-            el('p', {}, el('b', {}, 'Place: '), 'or press Place, then tap the exact spot on the map. Drag a marker to fine-tune it.'),
-            el('p', {}, 'Place each proxy on the floor where it is; a proxy on another floor stays listed here as "not placed".')),
-        section('Proxies', items.length ? el('div.dm-list', {}, items)
-            : el('div.dm-empty', {}, 'No proxies found. Bermuda lists a proxy once a tracked phone has a distance sensor for it.'),
-            { key: 'proxies-list', actions: el('button', { type: 'button', title: 'Reload the list from Bermuda', onClick: () => app.loadProxies() }, '↻') })
+        el('p.dm-hint', {}, 'Drag each one to where it is plugged in. A faded one is not placed yet; it shows in the middle of its room. The house uses these places to tell who is in which room.'),
+        items.length ? el('div.dm-list', {}, items) : el('div.dm-empty', {}, 'No proxies found. One is listed once it hears a tracked phone.'),
+        button('Look for proxies again', () => app.loadProxies(), { icon: 'turn' })
     ];
 }

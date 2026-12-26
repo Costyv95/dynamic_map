@@ -8,9 +8,11 @@ import { choresDockWidth } from './chores/Chores.js';
 import { updateChoreObjects } from './chores/ChoreObjects.js';
 import { updateFloorChores } from './chores/FloorChores.js';
 import { updateLateChores } from './chores/LateChores.js';
+import { panelHead } from './PanelHead.js';
+import { icon } from '../shared/Icons.js';
 
 /**
- * Glass panel that opens with a room's zoom: everything in the room's HA
+ * The panel that opens with a room's zoom: everything in the room's HA
  * area, live, with one-tap controls. Disable per card with
  * `room_panel: false`; rows are capped by `room_panel_max` (default 12).
  * `host` is the card.
@@ -115,19 +117,16 @@ function handle(host) {
 }
 
 function header(host, room, count, onIds = []) {
-    const h = document.createElement('div');
-    h.className = 'dm-rp-head';
-    h.innerHTML = `<span class="dm-rp-title"></span><span class="dm-rp-count"></span><button class="dm-rp-alloff" title="Switch off everything that is on in this room">All off</button><button class="dm-rp-close" title="Close">✕</button>`;
-    h.querySelector('.dm-rp-title').textContent = room.name || 'Room';
-    h.querySelector('.dm-rp-count').textContent = count ? `${count}` : '';
-    const off = h.querySelector('.dm-rp-alloff');
+    const off = document.createElement('button');
+    off.className = 'dm-rp-alloff';
+    off.textContent = 'All off';
+    off.title = 'Switch off everything that is on in this room';
     off.hidden = onIds.length === 0;
     off.addEventListener('click', () => { if (host._hass) host._hass.callService('homeassistant', 'turn_off', { entity_id: onIds }); });
-    h.querySelector('.dm-rp-close').addEventListener('click', () => host.zoomOutToDefault());
-    return h;
+    return panelHead(room.name || 'Room', count ? `${count}` : '', () => host.zoomOutToDefault(), off);
 }
 
-const ALERT_ICON = { open: '🚪', danger: '⚠️', vacuum: '🤖', unavailable: '⛔' };
+const ALERT_ICON = { open: 'door', danger: 'alert', vacuum: 'robot', unavailable: 'unlinked' };
 const ALERT_TEXT = { open: 'Open', danger: 'Alert', vacuum: 'To do', unavailable: 'Unavailable' };
 
 /** "Needs attention" rows: one per alert, tap for the entity's more-info dialog. */
@@ -142,7 +141,7 @@ function attention(host, alerts) {
         const r = document.createElement('div');
         r.className = `dm-rp-row dm-rp-alert dm-rp-alert-${a.kind}`;
         r.innerHTML = `<span class="dm-rp-icon"></span><span class="dm-rp-name"></span><span class="dm-rp-value"></span>`;
-        r.querySelector('.dm-rp-icon').textContent = a.icon || ALERT_ICON[a.kind] || '!';
+        r.querySelector('.dm-rp-icon').innerHTML = icon(ALERT_ICON[a.kind] || 'alert');
         r.querySelector('.dm-rp-name').textContent = a.name;
         r.querySelector('.dm-rp-value').textContent = ALERT_TEXT[a.kind] || a.kind;
         r.title = `${a.robot ? a.robot + ' — ' : ''}${a.name}: open details`;
@@ -178,9 +177,12 @@ function rows(host, hass, ids) {
 function slider(host, d, r, call) {
     r.classList.add('dm-rp-dim');
     const s = document.createElement('input');
-    s.type = 'range'; s.min = '1'; s.max = '100'; s.value = String(d.brightness || 50);
+    s.type = 'range'; s.min = '1'; s.max = '100'; s.value = String(d.brightness || 1);   // an unlit lamp's bar is empty
+    const fill = () => s.style.setProperty('--level', `${s.value}%`);
+    fill();
     s.className = 'dm-rp-slider';
     s.title = 'Brightness';
+    s.setAttribute('aria-label', `Brightness of ${d.name}`);
     s.addEventListener('click', (e) => e.stopPropagation());
     let committed = false;
     // A tap, or a drag back to the start value, fires no 'change' (#1735): any
@@ -203,7 +205,7 @@ function slider(host, d, r, call) {
         window.addEventListener('pointercancel', release);
     });
     s.addEventListener('lostpointercapture', release);
-    s.addEventListener('input', () => { r.querySelector('.dm-rp-value').textContent = `${s.value}%`; });
+    s.addEventListener('input', () => { fill(); r.querySelector('.dm-rp-value').textContent = `${s.value}%`; });
     const commit = () => { committed = true; host._rpDragging = false; call(controlCall(d, 'brightness', Number(s.value))); r.classList.add('dm-on'); };
     s.addEventListener('change', commit);
     return s;
@@ -213,7 +215,7 @@ function row(host, d) {
     const r = document.createElement('div');
     r.className = `dm-rp-row dm-rp-${d.kind}${d.on ? ' dm-on' : ''}`;
     r.innerHTML = `<span class="dm-rp-icon"></span><span class="dm-rp-name"></span><span class="dm-rp-value"></span>`;
-    r.querySelector('.dm-rp-icon').textContent = d.icon;
+    r.querySelector('.dm-rp-icon').innerHTML = icon(d.icon);
     r.querySelector('.dm-rp-name').textContent = d.name;
     r.querySelector('.dm-rp-value').textContent = d.value;
     r.title = d.name;
@@ -232,7 +234,7 @@ function row(host, d) {
     } else if (d.kind === 'climate') {
         const ctl = document.createElement('span');
         ctl.className = 'dm-rp-stepper';
-        ctl.innerHTML = '<button title="Lower">−</button><button title="Raise">+</button>';
+        ctl.innerHTML = `<button aria-label="Lower" title="Lower">${icon('minus', 18)}</button><button aria-label="Raise" title="Raise">${icon('plus', 18)}</button>`;
         const [down, up] = ctl.querySelectorAll('button');
         down.addEventListener('click', (e) => { e.stopPropagation(); call(controlCall(d, 'down')); });
         up.addEventListener('click', (e) => { e.stopPropagation(); call(controlCall(d, 'up')); });
@@ -241,7 +243,7 @@ function row(host, d) {
     } else if (['cover', 'lock', 'media', 'vacuum'].includes(d.kind)) {
         const btn = document.createElement('button');
         btn.className = 'dm-rp-btn';
-        btn.textContent = { cover: d.on ? 'Close' : 'Open', lock: d.on ? 'Lock' : 'Unlock', media: d.on ? '⏸' : '▶', vacuum: d.on ? 'Dock' : 'Clean' }[d.kind];
+        btn.textContent = { cover: d.on ? 'Close' : 'Open', lock: d.on ? 'Lock' : 'Unlock', media: d.on ? 'Pause' : 'Play', vacuum: d.on ? 'Dock' : 'Clean' }[d.kind];
         btn.addEventListener('click', (e) => { e.stopPropagation(); call(controlCall(d)); });
         r.appendChild(btn);
     } else {

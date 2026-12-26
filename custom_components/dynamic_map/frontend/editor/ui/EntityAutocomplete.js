@@ -1,42 +1,46 @@
-/**
- * Entity id autocomplete for text inputs: a dropdown filtered by id or
- * friendly name, plus the shared <datalist id="entityList"> used by the
- * action/condition rows.
- */
-export function setupAutocomplete(inputElement, getEntities) {
-    if (!inputElement) return null;
-    const dropdown = document.createElement('div');
-    dropdown.className = 'autocomplete-dropdown';
-    const wrapper = document.createElement('div');
-    wrapper.style.cssText = 'position:relative;width:100%;';
-    // Works for an input already in the DOM and for one still being built
-    // (the panels wrap first, then place the wrapper).
-    if (inputElement.parentNode) inputElement.parentNode.insertBefore(wrapper, inputElement);
-    wrapper.appendChild(inputElement);
-    wrapper.appendChild(dropdown);
+import { TYPE_FOR } from '../../shared/DeviceBadge.js';
 
-    inputElement.addEventListener('input', (e) => {
-        const val = e.target.value.toLowerCase();
-        dropdown.innerHTML = '';
-        let filtered = getEntities() || [];
-        if (val) filtered = filtered.filter(ent => ent.id.toLowerCase().includes(val) || ent.name.toLowerCase().includes(val));
-        filtered = filtered.slice(0, 100);
-        if (filtered.length === 0) { dropdown.style.display = 'none'; return; }
-        filtered.forEach(ent => {
-            const item = document.createElement('div');
-            item.className = 'autocomplete-item';
-            item.textContent = ent.name !== ent.id ? `${ent.name} (${ent.id})` : ent.id;
+const MOST = 60;
+/** What people put on a map comes before what Home Assistant keeps for itself. */
+const rank = ({ id }) => { const domain = id.split('.')[0]; return TYPE_FOR[domain] ? (domain === 'binary_sensor' ? 1 : 0) : domain === 'sensor' ? 1 : 2; };
+
+/** Entities whose id or name has every word of `text`, the likely ones first. */
+export function findEntities(entities, text) {
+    const words = text.toLowerCase().split(/\s+/).filter(Boolean);
+    return (entities || []).filter(({ id, name }) => { const all = `${id} ${name}`.toLowerCase(); return words.every(w => all.includes(w)); })
+        .sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name)).slice(0, MOST);
+}
+
+/** A text input for an entity: what is typed finds entities by name or id, in a list under the field. Returns the element to place. */
+export function setupAutocomplete(input, getEntities) {
+    if (!input) return null;
+    const list = document.createElement('div'), wrapper = document.createElement('div');
+    list.className = 'dm-found';
+    list.hidden = true;
+    wrapper.className = 'dm-finder';
+    if (input.parentNode) input.parentNode.insertBefore(wrapper, input);
+    wrapper.append(input, list);
+    const line = (tag, text) => Object.assign(document.createElement(tag), { textContent: text });
+    const show = () => {
+        const found = findEntities(getEntities(), input.value);
+        list.hidden = !found.length || (found.length === 1 && found[0].id === input.value);
+        list.replaceChildren(...found.map(({ id, name }) => {
+            const item = document.createElement('button');
+            item.type = 'button';
+            item.append(line('span', name), ...(name === id ? [] : [line('small', id)]));
             item.onclick = () => {
-                inputElement.value = ent.id;
-                dropdown.style.display = 'none';
-                inputElement.dispatchEvent(new Event('input', { bubbles: true }));
+                input.value = id;
+                input.dispatchEvent(new Event('input', { bubbles: true }));
+                input.dispatchEvent(new Event('change', { bubbles: true }));
+                list.hidden = true;
             };
-            dropdown.appendChild(item);
-        });
-        dropdown.style.display = 'block';
-    });
-    document.addEventListener('click', (e) => { if (!wrapper.contains(e.target)) dropdown.style.display = 'none'; });
-    inputElement.addEventListener('focus', () => inputElement.dispatchEvent(new Event('input', { bubbles: false })));
+            return item;
+        }));
+    };
+    input.addEventListener('input', show);
+    input.addEventListener('focus', () => { if (!input.value) show(); });
+    list.addEventListener('mousedown', e => e.preventDefault());   // the field keeps the focus, so the list stays for the click
+    wrapper.addEventListener('focusout', (e) => { if (!wrapper.contains(e.relatedTarget)) list.hidden = true; });
     return wrapper;
 }
 

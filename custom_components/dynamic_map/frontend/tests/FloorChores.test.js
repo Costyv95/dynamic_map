@@ -93,7 +93,7 @@ describe('floor-wide chores', () => {
         expect(host.roomPanel.querySelector('.dm-chore-done').disabled).toBe(true);   // re-rendered busy
     });
 
-    it('closes on ✕ without zooming, gives way to a room tap and to Lights mode', () => {
+    it('closes on Close without zooming, gives way to a room tap and to Lights mode', () => {
         const host = makeHost(makeHass(), 400);
         floorChip(host).click();
         expect(host.renderRoot.classList.contains('dm-chores-dock')).toBe(false);   // phone sheet
@@ -118,7 +118,7 @@ describe('floor-wide chores', () => {
         delete a.landing;
         const host = makeHost(hass);
         floorChip(host).click();
-        expect(host.roomPanel.querySelector('.dm-rp-title').textContent).toBe('🏠 Second floor');
+        expect(host.roomPanel.querySelector('.dm-rp-title').textContent).toBe('Second floor');
         delete a.second_floor;
         const bare = makeHost(hass);
         expect(floorChip(bare)).toBe(null);

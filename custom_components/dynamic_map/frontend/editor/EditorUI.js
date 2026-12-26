@@ -1,53 +1,52 @@
 import { Toolbar } from './ui/Toolbar.js';
+import { LayerBar } from './ui/LayerBar.js';
 import { Inspector } from './ui/Inspector.js';
 import { toast } from './ui/Dialog.js';
-import { el } from './ui/dom.js';
 
 /**
- * Owns the toolbar and the inspector and keeps them in step with the
- * state manager. `refresh()` is what the state manager calls as its
- * updateUICallback.
+ * Owns the bar on top, the tabs and the inspector and keeps them in step with
+ * the state manager. `refresh()` is what the state manager calls as its
+ * updateUICallback. `panel` is what the inspector shows instead of the
+ * selection: 'more', 'add' or null.
  */
 export class EditorUI {
     constructor(app) {
         this.app = app;
         this.state = app.state;
+        this.panel = null;
         this.toolbar = new Toolbar(app.root.querySelector('#toolbar'), app);
+        this.layers = new LayerBar(app.root.querySelector('#layers'), app);
         this.inspector = new Inspector(app.root.querySelector('#inspector'), app);
-        this.status = el('div.dm-status', { hidden: true });
-        app.container.appendChild(this.status);
-        this._lastSel = null;
+        this._lastSel = this.selection();
     }
 
-    toast(message, kind = 'info') { toast(message, kind); }
+    toast(message, kind = 'info', ms, action) { toast(message, kind, ms, action); }
+
+    selection() {
+        const { state } = this;
+        return `${state.selectedShortcutIdx}:${state.selectedRooms.join(',')}:${state.selectedWallIdx}`;
+    }
+
+    /** Open 'more' or 'add' in the inspector; null closes it. */
+    show(panel) {
+        this.panel = panel;
+        if (panel) this.state.clearSelection();
+        this._lastSel = this.selection();
+        this.inspector.setSheet(panel ? 'half' : 'peek');
+        this.refresh();
+        this.state.requestDrawCallback();
+    }
 
     /** Re-render everything that reflects state. */
     refresh() {
         const { state } = this;
-        if (!state.config?.states || state.previewStateIdx >= (state.shortcuts[state.selectedShortcutIdx]?.config?.states?.length ?? 0)) {
-            if (state.previewStateIdx !== -1 && !state.shortcuts[state.selectedShortcutIdx]?.config?.states?.[state.previewStateIdx]) state.previewStateIdx = -1;
-        }
-        window.previewStateIdx = state.previewStateIdx;
-        this.toolbar.sync();
-        this.inspector.render();
-        this.updateStatus();
-        const sel = `${state.selectedShortcutIdx}:${state.selectedRooms.join(',')}:${state.selectedWallIdx}`;
-        if (sel !== this._lastSel && (state.selectedShortcutIdx !== -1 || state.selectedRooms.length || state.selectedWallIdx !== -1)) this.inspector.reveal();
+        if (state.previewStateIdx !== -1 && !state.shortcuts[state.selectedShortcutIdx]?.config?.states?.[state.previewStateIdx]) state.previewStateIdx = -1;
+        const sel = this.selection(), chosen = sel !== this._lastSel && sel !== '-1::-1';
         this._lastSel = sel;
+        if (chosen) this.panel = null;
+        this.toolbar.sync();
+        this.layers.sync();
+        this.inspector.render();
+        if (chosen) this.inspector.setSheet('peek');   // the map shows what was chosen, from a list too
     }
-
-    /** One-line hint over the map while a drawing tool is armed. */
-    updateStatus() {
-        const { state } = this;
-        let text = null;
-        if (state.placingProxy) text = `Tap where ${state.placingProxy.name || 'the proxy'} sits · Esc to cancel`;
-        else if (state.drawingWall) text = state.drawingWall.length ? 'Click to add corners · Enter to finish · Esc to cancel' : 'Click on the map to start a wall';
-        else if (state.drawingPolygon) text = `${state.drawingPolygon.length} corner${state.drawingPolygon.length === 1 ? '' : 's'} · Enter to close the room · Esc to cancel`;
-        else if (state.activeLayer === 'rooms' && !state.rooms.length) text = 'Shift-click on the map to draw your first room';
-        this.status.textContent = text || '';
-        this.status.hidden = !text;
-    }
-
-    updateRotationUI() { this.toolbar.sync(); }
-    updateSidebar() { this.refresh(); }
 }

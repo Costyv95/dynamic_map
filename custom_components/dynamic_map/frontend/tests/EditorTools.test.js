@@ -105,11 +105,12 @@ describe('RoomTool', () => {
         expect(state.rooms[0].polygon.length).toBe(3);
     });
 
-    it('Shift-clicks collect polygon points; Enter makes a room and selects it; Escape cancels', () => {
+    it('taps draw a room, a drag still moves the map; Enter makes it and selects it; Escape cancels', () => {
         state.selectedRooms = [];
-        tool.onDown(ev({ shiftKey: true }), { kind: 'bg' }, { x: 500, y: 500 });
-        tool.onDown(ev({ shiftKey: true }), { kind: 'bg' }, { x: 700, y: 500 });
-        tool.onDown(ev({ shiftKey: true }), { kind: 'bg' }, { x: 700, y: 700 });
+        tool.onClick(ev({ shiftKey: true }), { kind: 'bg' }, { x: 500, y: 500 });   // Shift starts one without the button
+        expect(tool.onDown(ev(), { kind: 'bg' }, { x: 700, y: 500 })).toBe(false);
+        tool.onClick(ev(), { kind: 'bg' }, { x: 700, y: 500 });
+        tool.onClick(ev(), { kind: 'room', id: 'r' }, { x: 700, y: 700 });
         expect(state.drawingPolygon.length).toBe(3);
         tool.onKey({ key: 'Enter' });
         expect(state.rooms.length).toBe(2);
@@ -118,6 +119,34 @@ describe('RoomTool', () => {
         state.drawingPolygon = [[1, 1]];
         tool.onKey({ key: 'Escape' });
         expect(state.drawingPolygon).toBeNull();
+    });
+
+    it('a tapped corner is marked, so the panel can drop it', () => {
+        tool.onDown(ev(), { kind: 'handle', handle: 'vertex', roomIdx: 0, vertexIdx: 2 }, { x: 300, y: 300 });
+        tool.onUp();
+        expect(state.corner).toEqual({ handle: 'vertex', idx: 2 });
+        expect(state._saves).toBe(0);
+        tool.onClick(ev(), { kind: 'bg' }, { x: 900, y: 900 });
+        expect(state.corner).toBeNull();
+    });
+
+    it('once Split is chosen one finger draws the cut, and only that drag', () => {
+        const cut = vi.spyOn(tool, 'split').mockImplementation(() => {});
+        state.arm = 'split';
+        expect(tool.onDown(ev(), { kind: 'room', id: 'r' }, { x: 200, y: 50 })).toBe(true);
+        tool.onMove(ev(), { x: 200, y: 400 });
+        tool.onUp();
+        expect(cut).toHaveBeenCalledWith(0, { x: 200, y: 50 }, { x: 200, y: 400 });
+        expect(state.arm).toBeNull();
+        expect(tool.onDown(ev(), { kind: 'room', id: 'r' }, { x: 200, y: 50 })).toBe(false);
+    });
+
+    it('once Join is chosen the next room tapped is chosen as well', () => {
+        state.rooms.push({ id: 'q', name: 'Q', polygon: [[30, 10], [50, 10], [50, 30], [30, 30]] });
+        state.arm = 'join';
+        tool.onClick(ev(), { kind: 'room', id: 'q' }, { x: 400, y: 200 });
+        expect(state.selectedRooms).toEqual([0, 1]);
+        expect(state.arm).toBeNull();
     });
 
     it('rejects a degenerate polygon on Enter', () => {
@@ -148,8 +177,8 @@ describe('WallTool', () => {
 
     it('drops snapped corners while drawing and commits on Enter', () => {
         state.drawingWall = [];
-        tool.onDown(ev(), { kind: 'bg' }, { x: 100, y: 500 });
-        tool.onDown(ev(), { kind: 'bg' }, { x: 400, y: 515 });   // slightly off-axis: snaps flat
+        tool.onClick(ev(), { x: 100, y: 500 });
+        tool.onClick(ev(), { x: 400, y: 515 });   // slightly off-axis: snaps flat
         expect(state.drawingWall[1]).toEqual([40, 50]);
         tool.onKey({ key: 'Enter' });
         expect(state.walls.length).toBe(2);

@@ -1,4 +1,4 @@
-import { el, section, textInput, checkbox, colorInput } from './dom.js';
+import { el, button, iconButton, section, textInput, checkbox, colorInput } from './dom.js';
 import { hasFace } from '../../shared/DeviceFace.js';
 import { renderConditions } from './ConditionsBuilder.js';
 
@@ -12,15 +12,15 @@ export function renderStatesPanel(ctx, sc) {
     if (!cfg.states) cfg.states = [];
     const commit = () => { state.saveState(); state.requestDrawCallback(); };
     const cards = cfg.states.map((st, idx) => renderState(ctx, sc, st, idx, commit));
-    return section('States', [
-        el('div.dm-hint', {}, 'The first state whose conditions match wins; the default state is the fallback. Use 👁 Preview to see and edit a state on the map.'),
+    return section('How it looks when', [
+        el('div.dm-hint', {}, 'The first one that fits is shown. Preview one to see it on the map and change its look.'),
         cards.length ? cards : el('div.dm-empty', {}, hasFace(sc) ? 'The usual ones of its device.' : 'No states: the badge always shows its default look.'),
-        el('button', { type: 'button', onClick: () => {
+        button('Add', () => {
             cfg.states.push({ id: `st_${Date.now()}`, name: 'New state', state_entity: sc.entity_id || '', operator: '==', value: '',
                 color: localStorage.getItem('lastStateColor') || '#ffffff', icon: '', _expanded: true });
             commit(); ctx.refresh();
-        } }, '＋ Add state')
-    ], { key: 'sc-states' });
+        }, { icon: 'plus' })
+    ], { key: 'sc-states', open: false });
 }
 
 function renderState(ctx, sc, st, idx, commit) {
@@ -55,16 +55,15 @@ function renderState(ctx, sc, st, idx, commit) {
         st._expanded = !(st._expanded === true);
         body.hidden = !st._expanded;
     } },
-    el('span', { class: `dm-chevron ${st._expanded ? '' : 'collapsed'}` }, '▾'),
     el('strong', { style: { color: previewing ? 'var(--dm-accent)' : '' } }, title),
-    el('button', { type: 'button', class: previewing ? 'primary' : '', title: 'Show this state on the map and edit its overrides', onClick: () => {
+    button(previewing ? 'Stop' : 'Preview', () => {
         state.togglePreviewState(idx);
         ctx.refresh();
-    } }, previewing ? '👁 Previewing' : '👁 Preview'),
-    el('button.danger', { type: 'button', title: 'Remove', onClick: () => {
+    }, { icon: 'eye', kind: previewing ? 'primary' : '' }),
+    iconButton('trash', 'Remove', () => {
         cfg.states.splice(idx, 1);
         if (state.previewStateIdx >= cfg.states.length) state.previewStateIdx = -1;
         rebuild();
-    } }, '✕'));
+    }));
     return el(`div.dm-card${previewing ? '.dm-preview' : ''}`, {}, head, body);
 }

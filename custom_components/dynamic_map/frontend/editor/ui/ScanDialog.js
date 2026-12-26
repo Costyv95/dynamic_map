@@ -3,7 +3,7 @@ import { openDialog, toast } from './Dialog.js';
 
 /**
  * Filming a floor in 3D with the phone the editor runs on, when its host can: the host sets `scan` on the card
- * (card/Editing.js) and the toolbar offers it. `scan` is
+ * (card/Editing.js) and More offers it. `scan` is
  *   minutes()          -> how long this phone can film
  *   start(floor)       -> films; {cancelled} or the recording {id, seconds, ...}, which the phone then sends by itself
  *   recordings()       -> [{id, floor, seconds, size, sent, state, why}], those not yet with the house;

@@ -66,7 +66,8 @@ export function describeTarget(target) {
             vertexIdx: d.vertexIdx !== undefined ? +d.vertexIdx : undefined,
             edgeIdx: d.edgeIdx !== undefined ? +d.edgeIdx : undefined,
             wallIdx: d.wallIdx !== undefined ? +d.wallIdx : undefined,
-            proxyId: d.proxyId
+            proxyId: d.proxyId,
+            pad: d.padX !== undefined ? [+d.padX, +d.padY] : undefined
         };
     }
     const sc = target.closest('.shortcut-group');

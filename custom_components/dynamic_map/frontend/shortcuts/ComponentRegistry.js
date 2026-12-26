@@ -2,6 +2,7 @@ import { renderCircle } from './components/renderCircle.js';
 import { renderRect } from './components/renderRect.js';
 import { renderPill } from './components/renderPill.js';
 import { renderIcon } from './components/renderIcon.js';
+import { renderGlyph } from './components/renderGlyph.js';
 import { renderImage } from './components/renderImage.js';
 import { renderText } from './components/renderText.js';
 import { renderGauge } from './components/renderGauge.js';
@@ -20,6 +21,7 @@ export const ComponentRegistry = {
     rect: renderRect,
     pill: renderPill,
     icon: renderIcon,
+    glyph: renderGlyph,
     image: renderImage,
     text: renderText,
     progress_ring: renderGauge,

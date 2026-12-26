@@ -24,31 +24,46 @@ export function buildMenu(host) {
 
 export function closeMenu(host) {
     if (!host._menu) return;
-    const { el, btn, stop } = host._menu;
+    const { el, scrim, btn, stop } = host._menu;
     host._menu = null;
     stop.abort();
     el.remove();
+    scrim.remove();
     btn.setAttribute('aria-expanded', 'false');
 }
 
 /** Draw an open menu again: something in it changed. */
 export function refreshMenu(host) {
-    if (host._menu) host._menu.el.replaceChildren(...menuItems(host).map(item => draw(host, item)));
+    if (host._menu) host._menu.el.replaceChildren(head(host), ...menuItems(host).map(item => draw(host, item)));
 }
 
 function openMenu(host, btn) {
-    const el = document.createElement('div'), stop = new AbortController();
+    const el = document.createElement('div'), scrim = document.createElement('div'), stop = new AbortController();
+    scrim.className = 'dm-menu-scrim';   // phones only: takes the tap that closes the sheet, so it does not also land on the map
+    scrim.addEventListener('click', () => closeMenu(host));
     el.className = 'dm-menu';
     el.setAttribute('role', 'dialog');
     el.setAttribute('aria-label', 'More');
-    host._menu = { el, btn, stop };
+    host._menu = { el, scrim, btn, stop };
     refreshMenu(host);
-    host.renderRoot.appendChild(el);
+    host.renderRoot.append(scrim, el);
     btn.setAttribute('aria-expanded', 'true');
-    const away = (e) => { if (!e.composedPath().some(n => n === el || n === btn)) closeMenu(host); };
+    const away = (e) => { if (!e.composedPath().some(n => n === el || n === scrim || n === btn)) closeMenu(host); };
     document.addEventListener('pointerdown', away, { signal: stop.signal });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeMenu(host); btn.focus(); } }, { signal: stop.signal });
-    el.querySelector('button')?.focus({ preventScroll: true });
+    el.querySelector('.dm-menu-row, .dm-seg-btn')?.focus({ preventScroll: true });
+}
+
+/** The sheet's title line on a phone; the drop-down on wide cards goes without (ChromeStyles.js). */
+function head(host) {
+    const line = document.createElement('div'), title = document.createElement('span');
+    const close = button('dm-tool', () => { const { btn } = host._menu; closeMenu(host); btn.focus(); });
+    line.className = 'dm-menu-head';
+    title.textContent = 'Map';
+    close.innerHTML = icon('close');
+    close.setAttribute('aria-label', 'Close');
+    line.append(title, close);
+    return line;
 }
 
 function draw(host, item) {
@@ -101,7 +116,7 @@ function choice(host, item) {
 function readings(host, item) {
     const box = document.createElement('div');
     box.className = 'dm-menu-readings';
-    box.append(...item.readings.map(reading => {
+    box.append(Object.assign(document.createElement('span'), { textContent: 'Outside' }), ...item.readings.map(reading => {
         const row = button('dm-menu-row', () => { closeMenu(host); reading.run(); });
         row.append(...[reading.label, reading.value].map(text => Object.assign(document.createElement('span'), { textContent: text })));
         return row;

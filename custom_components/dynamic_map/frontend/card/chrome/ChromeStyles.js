@@ -58,18 +58,24 @@ export const CHROME_STYLES = `
     .dm-al-dot { flex: none; width: 9px; height: 9px; border-radius: 50%; }
 
     .dm-menu {
-        position: absolute; z-index: 35; top: calc(var(--dm-top-h) - 4px); right: 10px; box-sizing: border-box; width: min(320px, calc(100% - 20px)); max-height: calc(100% - var(--dm-top-h) - 8px); overflow-y: auto;
-        display: flex; flex-direction: column; gap: 4px; padding: 8px; background: var(--dm-glass-strong); color: var(--dm-text); border: 1px solid var(--dm-glass-border); border-radius: var(--dm-radius-lg);
-        box-shadow: var(--dm-shadow); backdrop-filter: var(--dm-blur); -webkit-backdrop-filter: var(--dm-blur); font-size: var(--dm-font-size);
+        position: absolute; z-index: 35; top: calc(var(--dm-top-h) - 4px); right: 10px; box-sizing: border-box; width: min(320px, calc(100% - 20px)); max-height: calc(100% - var(--dm-top-h) - 8px); overflow-y: auto; overscroll-behavior: contain;
+        display: flex; flex-direction: column; padding: 8px; background: var(--dm-surface); color: var(--dm-text); border: 1px solid var(--dm-glass-border); border-radius: var(--dm-radius-lg);
+        box-shadow: var(--dm-shadow); font-size: var(--dm-font-size);
     }
-    .dm-menu-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 0 10px; font-weight: 600; text-align: left; }
+    .dm-menu-head, .dm-menu-scrim { display: none; }
+    .dm-menu-row { display: flex; align-items: center; gap: 14px; flex: none; width: 100%; min-height: 48px; padding: 0 10px; font-weight: 600; text-align: left; }
     .dm-render-root .dm-menu .dm-menu-row.dm-failed { color: var(--dm-danger); }
-    .dm-menu-choice { display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; }
-    .dm-menu-choice > span { color: var(--dm-muted); font-weight: 600; }
-    .dm-menu-choice .dm-seg-btn { flex: 1; }
-    .dm-menu-readings { border-top: 1px solid var(--dm-glass-border); padding-top: 4px; }
+    .dm-menu-choice { display: flex; flex-direction: column; gap: 6px; padding: 10px; }
+    .dm-menu :is(.dm-menu-choice, .dm-menu-readings) > span { color: var(--dm-muted); font-size: 13px; font-weight: 600; }
+    .dm-menu-row + .dm-menu-choice { border-top: 1px solid var(--dm-glass-border); margin-top: 6px; padding-top: 14px; }
+    .dm-menu-choice .dm-seg { gap: 0; padding: 3px; border-radius: calc(var(--dm-radius-md) + 3px); background: var(--dm-fill); }
+    .dm-render-root .dm-menu-choice .dm-seg-btn { flex: 1 1 auto; min-width: 0; padding: 0 8px; }
+    .dm-render-root .dm-menu-choice .dm-seg-btn[aria-pressed="true"] { background: var(--dm-surface); box-shadow: 0 1px 2px rgb(0 0 0 / 16%); }
+    .dm-menu-readings { border-top: 1px solid var(--dm-glass-border); margin-top: 6px; padding-top: 12px; }
+    .dm-menu-readings > span { display: block; padding: 0 10px 2px; }
     .dm-menu-readings .dm-menu-row { justify-content: space-between; min-height: var(--dm-control); }
-    .dm-menu-readings .dm-menu-row span:first-child { color: var(--dm-muted); }
+    .dm-menu-readings .dm-menu-row span:first-child { font-weight: 500; }
+    .dm-menu-readings .dm-menu-row span:last-child { font-variant-numeric: tabular-nums; }
 
     /* Narrow cards (phones, the wall tablet held upright): the actions get a line of their own above the modes. */
     .dm-render-root.dm-narrow { --dm-top-h: 56px; --dm-foot-h: 112px; }
@@ -80,7 +86,15 @@ export const CHROME_STYLES = `
     .dm-render-root.dm-narrow .dm-modes .dm-seg-btn { flex: 1; height: 56px; flex-direction: column; gap: 2px; }
     .dm-narrow .dm-slot-actions { flex: none; height: var(--dm-control); gap: 8px; }
     .dm-narrow .dm-slot-actions > :is(.dm-alert-legend, .dm-chores-legend) { margin-right: auto; }
+    /* and the menu comes up from the foot, where the thumb is. */
+    .dm-narrow .dm-menu-scrim { display: block; position: absolute; inset: 0; z-index: 34; background: rgb(0 0 0 / 36%); }
+    .dm-render-root.dm-narrow .dm-menu {
+        inset: auto 0 0; margin: 0 auto; width: min(560px, 100%); max-height: 88%; padding: 6px 10px calc(14px + env(safe-area-inset-bottom)); border-width: 0;
+        border-radius: var(--dm-radius-lg) var(--dm-radius-lg) 0 0; animation: dm-sheet-in 0.22s var(--dm-ease);
+    }
+    .dm-narrow .dm-menu-head { display: flex; flex: none; align-items: center; justify-content: space-between; padding-left: 10px; font-size: 17px; font-weight: 700; }
     @media (max-width: 599px) {
+        .dm-render-root .dm-outside-bar { column-gap: 12px; }
         .dm-render-root .dm-outside-item { padding: 0; gap: 5px; }
         .dm-outside-label { font-size: 0.92em; }
         .dm-whole { display: none; }
