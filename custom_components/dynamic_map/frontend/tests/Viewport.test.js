@@ -57,6 +57,19 @@ describe('computeViewport', () => {
         expect(turned.scaleX).toBe(1);
     });
 
+    it('keeps a thick outer wall whole, turned or not, and leaves thin ones to the padding', () => {
+        const wall = (thickness) => [{ id: 'w', points: [[8, 8], [92, 8], [92, 52], [8, 52], [8, 8]], thickness }];
+        const at = (walls, screenW, screenH) => computeViewport({ ...base, walls, screenW, screenH, padding: 0.04 });
+        for (const [w, h] of [[2000, 100], [100, 2000]]) {   // the screen's short side frames the floor's 400 units
+            const vp = at(wall(60), w, h), [min, max] = w > h ? [vp.vb.y, vp.vb.y + vp.vb.h] : [vp.vb.x, vp.vb.x + vp.vb.w];
+            const faces = [50, 550].map(py => mapPointToView(vp, 500, py)[w > h ? 'y' : 'x']);
+            expect(Math.min(...faces)).toBeGreaterThan(min);
+            expect(Math.max(...faces)).toBeLessThan(max);
+        }
+        const thin = [{ id: 'w', points: [[10, 10], [90, 50]], thickness: 4 }];
+        expect(at(thin, 1300, 650).vb).toEqual(at([], 1300, 650).vb);
+    });
+
     it('falls back to the full image without rooms', () => {
         const vp = computeViewport({ rooms: [], imgW: 800, imgH: 600, screenW: 100, screenH: 100 });
         expect(vp.vb).toEqual({ x: 0, y: 0, w: 800, h: 600 });

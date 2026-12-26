@@ -3,6 +3,7 @@
  * turns for a given screen, how it is flipped, and the viewBox that frames
  * the rooms. No DOM.
  */
+import { WALL_DEFAULT_THICKNESS } from '../shared/WallGeometry.js';
 
 export const DEFAULT_FLIPS = () => ({
     horizontal: { h: false, v: false },
@@ -11,6 +12,7 @@ export const DEFAULT_FLIPS = () => ({
 
 /** Air around the rooms on each side, as a share of the floor: the editor's. A host may ask for its own. */
 const ROOM_PADDING = 0.15;
+const WALL_AIR = 1.01;
 
 /** Bounding box of all room polygons in map pixels (null without rooms). */
 export function roomBounds(rooms, imgW, imgH) {
@@ -25,6 +27,17 @@ export function roomBounds(rooms, imgW, imgH) {
     }));
     if (!Number.isFinite(minX)) return null;
     return { minX, maxX, minY, maxY, w: maxX - minX, h: maxY - minY };
+}
+
+/** How far the walls' outer faces lie from (cx, cy), across and down, with a hair of air. */
+function wallReach(walls, imgW, imgH, cx, cy) {
+    let x = 0, y = 0;
+    (walls || []).forEach(({ points = [], thickness }) => points.forEach(pt => {
+        const half = (Number(thickness) || WALL_DEFAULT_THICKNESS) / 2;
+        x = Math.max(x, Math.abs((pt[0] / 100) * imgW - cx) + half);
+        y = Math.max(y, Math.abs((pt[1] / 100) * imgH - cy) + half);
+    }));
+    return { x: x * WALL_AIR, y: y * WALL_AIR };
 }
 
 /** Whether the map should be turned 90deg for this screen. */
@@ -42,11 +55,12 @@ export function fitToAspect(w, h, screenRatio) {
 
 /**
  * Compute the viewport for a floor.
+ * `walls` (optional) are kept whole even where they reach past the rooms' padding.
  * Returns { isRotated, activeMode, scaleX, scaleY, cx, cy, vb, transform }
  * where `transform` is the SVG transform for the map root ('' when none)
  * and scaleX/scaleY are the flip mirrors (1 or -1).
  */
-export function computeViewport({ rooms, imgW, imgH, screenW, screenH, rotationMode = 'auto', flips, padding = ROOM_PADDING }) {
+export function computeViewport({ rooms, walls, imgW, imgH, screenW, screenH, rotationMode = 'auto', flips, padding = ROOM_PADDING }) {
     const sw = screenW > 0 ? screenW : 1;
     const sh = screenH > 0 ? screenH : 1;
     const screenRatio = sw / sh;
@@ -62,6 +76,9 @@ export function computeViewport({ rooms, imgW, imgH, screenW, screenH, rotationM
 
     const isMapLandscape = targetW > targetH;
     const isRotated = shouldRotate(rotationMode, isMapLandscape, screenRatio > 1);
+    const reach = wallReach(walls, imgW, imgH, cx, cy);
+    targetW = Math.max(targetW, reach.x * 2);
+    targetH = Math.max(targetH, reach.y * 2);
     const activeMode = (isMapLandscape !== isRotated) ? 'horizontal' : 'vertical';
 
     const f = (flips || DEFAULT_FLIPS())[activeMode] || { h: false, v: false };
