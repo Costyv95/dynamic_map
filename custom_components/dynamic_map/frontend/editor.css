@@ -30,7 +30,8 @@
 .dm-tabs { grid-area: tabs; display: flex; flex-direction: column; gap: 4px; padding: 8px 4px; background: var(--dm-surface); border-right: 1px solid var(--dm-border); }
 .dm-tab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 60px; padding: 4px 2px; border-color: transparent; background: none; color: var(--dm-muted); font-size: 12px; font-weight: 600; }
 .dm-tab:last-child { margin-top: auto; }
-.dm-tab[aria-current] { background: var(--dm-accent-soft); color: var(--dm-accent); }
+.dm-tab[aria-current] { background: var(--dm-accent-soft); color: var(--dm-text); }
+.dm-tab[aria-current] svg { color: var(--dm-accent); }
 
 .dm-map { grid-area: map; position: relative; overflow: hidden; background: var(--dm-surface); display: flex; justify-content: center; align-items: center; touch-action: none; }
 
