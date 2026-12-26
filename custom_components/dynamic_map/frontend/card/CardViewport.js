@@ -30,7 +30,7 @@ export function applyAutoCrop(host) {
     if (host.renderRoot) host.renderRoot.classList.toggle('dm-narrow', host.isNarrow);
     const rect = stageRect(host);   // after the class: a narrow card has a taller foot
     const vp = computeViewport({
-        rooms: host.rooms, imgW: host.imgW, imgH: host.imgH,
+        rooms: host.rooms, walls: host.walls, imgW: host.imgW, imgH: host.imgH,
         screenW: rect.width, screenH: rect.height,
         rotationMode: host.rotationMode, flips: host.flips, padding: PADDING
     });
