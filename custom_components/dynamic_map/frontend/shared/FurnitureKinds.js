@@ -97,6 +97,22 @@ def('cabinet', (p, w, h, c) => {
     p.line(-w / 2 + Math.min(w, h) * 0.12, h / 2 - Math.min(w, h) * 0.12, w / 2 - Math.min(w, h) * 0.12, h / 2 - Math.min(w, h) * 0.12);
 });
 
+def('piano', (p, w, h, c) => {
+    // The keys along the front, where one sits.
+    p.rect(-w / 2, -h / 2, w, h, { r: Math.min(w, h) * 0.06 });
+    const x = w * 0.46, top = h * 0.08, bottom = h * 0.42, keys = clamp(Math.round(w / 7), 7, 26);
+    p.rect(-x, top, 2 * x, bottom - top, { fill: c.soft, sw: p.thin });
+    for (let i = 1; i < keys; i++) p.line(-x + (2 * x / keys) * i, top, -x + (2 * x / keys) * i, bottom, { sw: p.thin });
+});
+
+def('printer_3d', (p, w, h, c) => {
+    // A frame, the plate in it and the head on its rail.
+    p.rect(-w / 2, -h / 2, w, h, { r: Math.min(w, h) * 0.08 });
+    p.rect(-w * 0.32, -h * 0.32, w * 0.64, h * 0.64, { fill: c.soft, sw: p.thin });
+    p.line(-w * 0.4, 0, w * 0.4, 0);
+    p.rect(-w * 0.09, -h * 0.09, w * 0.18, h * 0.18);
+});
+
 def('wardrobe', (p, w, h, c, o) => {
     p.rect(-w / 2, -h / 2, w, h);
     const doors = o.doors || clamp(Math.round(w / 55), 1, 6);

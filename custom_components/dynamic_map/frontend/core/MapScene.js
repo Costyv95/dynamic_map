@@ -7,7 +7,7 @@ import { toneColor } from '../card/FloorTone.js';
 import { platePad } from '../shared/FloorPlan.js';
 import { setDataHref } from '../shared/DataUrl.js';
 import { shortcutFrame } from '../shared/ShortcutGeometry.js';
-import { drawnKind } from '../shared/ObjectKinds.js';
+import { OBJECT_KINDS, drawnKind } from '../shared/ObjectKinds.js';
 
 /**
  * The one SVG scene for a floor, built into a "scene host": an object (the
@@ -174,14 +174,15 @@ export function buildWalls(host) {
 
 /**
  * Draw order: largest first, so a big object (a light strip's area, a rug) sits under the
- * small badges it overlaps and never hides or steals their taps. Ties keep the saved order.
+ * small badges it overlaps and never hides or steals their taps. A rug is under everything,
+ * also under a smaller desk. Ties keep the saved order.
  */
 export function drawOrder(shortcuts) {
     const area = (sc) => {
         try { const f = shortcutFrame(sc); return Math.abs(f.w * f.h) || 0; } catch (e) { return 0; }
     };
-    return shortcuts.map((sc, i) => ({ sc, i, a: area(sc) }))
-        .sort((p, q) => (q.a - p.a) || (p.i - q.i)).map(p => p.sc);
+    return shortcuts.map((sc, i) => ({ sc, i, a: OBJECT_KINDS[drawnKind(sc)]?.flat ? Infinity : area(sc) }))
+        .sort((p, q) => (q.a === p.a ? p.i - q.i : q.a - p.a)).map(p => p.sc);
 }
 
 /**

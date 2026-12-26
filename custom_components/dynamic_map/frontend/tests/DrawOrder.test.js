@@ -28,4 +28,9 @@ describe('shortcut draw order', () => {
         const a = obj('a', 2), b = obj('b', 2), c = obj('c', 2);
         expect(drawOrder([b, c, a]).map(s => s.id)).toEqual(['b', 'c', 'a']);
     });
+
+    it('draws a rug under everything, also under a smaller desk', () => {
+        const rug = { ...obj('rug', 6), kind: 'rug', config: {} }, desk = { ...obj('desk', 4), kind: 'desk', config: {} }, far = { ...obj('far', 9), kind: 'desk', config: {} };
+        expect(drawOrder([desk, rug, far]).map(s => s.id)).toEqual(['rug', 'far', 'desk']);
+    });
 });

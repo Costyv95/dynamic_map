@@ -48,6 +48,28 @@ describe('openings', () => {
     });
 });
 
+describe('measured heights', () => {
+    const box = (sc) => new THREE.Box3().setFromObject(node(floor({}, [sc]), `furniture_${sc.id}`));
+    const at = (kind, more) => ({ ...piece('x', undefined, 250, 300, 100, 40), kind, config: {}, ...more });
+
+    it.each(['wardrobe', 'shelf', 'cabinet', 'sofa', 'plant', 'piano', 'printer_3d', 'fridge'])('makes a %s as tall as it was measured', (kind) => {
+        const { min, max } = box(at(kind, { tall: 1.6 }));
+        expect(min.y).toBeLessThan(0.2);     // a sofa stands on feet
+        expect(max.y).toBeCloseTo(1.6, 1);
+    });
+
+    it('hangs a wall shelf where it hangs, books and all', () => {
+        const { min, max } = box(at('shelf', { tall: 0.3, above: 1.5 }));
+        expect(min.y).toBeCloseTo(1.5, 1);
+        expect(max.y).toBeGreaterThan(1.8);
+        expect(max.y).toBeLessThan(2.15);
+    });
+
+    it('takes the top of a desk for its height, not the screen on it', () => {
+        expect(box(at('desk', { tall: 0.75 })).max.y).toBeCloseTo(box(at('desk')).max.y, 5);
+    });
+});
+
 describe('a floor as a real place', () => {
     it('lets you walk through a door, under what is above it', () => {
         expect(hits(floor(), [4, 1, 3.2], [6, 1, 3.2])).toEqual(['wall_between']);

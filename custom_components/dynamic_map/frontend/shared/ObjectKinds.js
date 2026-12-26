@@ -8,8 +8,10 @@ import OBJECT_KINDS from '../object_kinds.json' with { type: 'json' };
  *   group    'furniture' and 'opening' are drawn from their size (FurnitureKinds.js),
  *            'device' shows as a badge, 'clutter' is what only happens to lie there
  *   size     usual width and depth in centimetres
+ *   standard [width, depth, give]: the size such a thing is made in, in centimetres (null: any), and by how many percent it varies (house_scale.py)
  *   takes    domains of the Home Assistant entities that can belong to it
  *   like     kinds with the same word are easily taken for each other by a scan (scan_match.py)
+ *   flat     lies under everything else (a rug)
  *   lasting  false: a scan leaves it out (Costi, #7666)
  *
  * A new kind is a new line there; `other` is for what has none.
