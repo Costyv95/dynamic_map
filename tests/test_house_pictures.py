@@ -1,5 +1,4 @@
 """The pictures render/ draws of a floor, in the house app and in Home Assistant's copy (#7714)."""
-import asyncio
 import base64
 import json
 import os
@@ -63,12 +62,16 @@ def test_a_burst_of_saves_starts_the_drawing_once_and_pictures_never_do(mods, tm
         await runner.setup()
         site = web.TCPSite(runner, "127.0.0.1", 0)
         await site.start()
-        w.runner.app[w.mods.app.ON_SAVE] = DrawFlow(f"http://127.0.0.1:{site._server.sockets[0].getsockname()[1]}/signal", "f" * 8, quiet_s=0.3)
+        w.runner.app[w.mods.app.ON_SAVE] = drawing = DrawFlow(f"http://127.0.0.1:{site._server.sockets[0].getsockname()[1]}/signal", "f" * 8)
+        signals = []
         for n in range(3):
+            drawing.quiet_s = 60 if n < 2 else 0   # the burst ends with the last save, however slow the machine is
             assert (await w.post({"files": {ROOMS: [{"id": str(n)}]}, "by": "x"}))[0] == 200
+            signals.append(drawing.waiting)
         await until(lambda: got)
+        assert [s.cancelled() for s in signals[:2]] == [True, True]
         await send(w, drawn())
-        await asyncio.sleep(0.6)
+        assert drawing.waiting is None
         assert got == [("Bearer " + "f" * 8, {"data": {"revision": 3}})]
         await runner.cleanup()
     run(mods, tmp_path, scenario)

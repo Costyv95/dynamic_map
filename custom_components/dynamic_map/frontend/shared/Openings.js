@@ -40,8 +40,9 @@ export function findOpenings(plan) {
         const drawn = [frame.x + edge[0], frame.y + edge[1]];
         const walls = pieces.map(s => ({ s, ...along(s, drawn), same: Math.abs(s.dir[0] * dir[0] + s.dir[1] * dir[1]) }))
             .filter(({ s, t, off, same }) => same > PARALLEL && off < s.thickness / 2 + NEAR && t > -frame.w && t < s.length + frame.w)
-            .sort((p, q) => p.off - q.off);
-        const wall = walls[0];   // a hole left between two walls lies on the line of both
+            .map(w => ({ ...w, past: w.t < 0 || w.t > w.s.length }))
+            .sort((p, q) => p.past - q.past || p.off - q.off);   // the wall it stands in before one that only runs in line with it
+        const wall = walls[0];
         const at = wall ? [wall.s.a[0] + wall.s.dir[0] * wall.t, wall.s.a[1] + wall.s.dir[1] * wall.t] : drawn;
         const { sill, head } = { ...HEIGHTS[frame.kind], ...frame.opts };
         return { frame, kind: frame.kind, at, dir, width: frame.w, thickness: wall ? wall.s.thickness : frame.kind === 'window' ? frame.d : 18, sill, head };

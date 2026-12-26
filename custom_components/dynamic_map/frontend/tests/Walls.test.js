@@ -150,6 +150,14 @@ describe('wall card rendering', () => {
         expect(lines()).toBe('M 95.0 200.0 L 500.0 200.0 L 500.0 605.0');
     });
 
+    it('a door cuts the wall it stands in, not a thicker one that goes on beside it in line', () => {
+        const card = document.createElement('custom-svg-map');
+        Object.assign(card, { imgW: 1000, imgH: 1000, mapRoot: document.createElementNS(svgNS, 'g'), walls: [{ points: [[40, 20], [80, 20]], thickness: 36 }, { points: [[10, 19], [40, 19]], thickness: 10 }] });
+        card.shortcuts = [{ id: 'd', kind: 'door', position: [32, 15], scaleX: 100 / 24, scaleY: 100 / 24, config: {} }];
+        card.buildWalls();
+        expect([...card.mapRoot.querySelectorAll('path')].map(p => p.getAttribute('d'))).toEqual(['M 382.0 200.0 L 818.0 200.0', 'M 95.0 190.0 L 270.0 190.0 M 370.0 190.0 L 405.0 190.0']);
+    });
+
     it('no walls means no layer', () => {
         const card = document.createElement('custom-svg-map');
         card.imgW = 1000;
