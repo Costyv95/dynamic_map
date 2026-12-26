@@ -14,13 +14,12 @@ export function newObject(color) {
 }
 
 /**
- * Scenery-only item: drawn furniture (shared/Furniture.js; a cabinet until
- * another kind is picked), rotates with the plan, never interactive.
+ * Scenery-only item: drawn furniture (shared/Furniture.js), rotates with the plan, never interactive.
  */
-export function newDecor(floorConfig, kind = 'cabinet') {
+export function newDecor(floorConfig, kind) {
     const size = OBJECT_KINDS[kind].size.map(cm => unitsFor(cm, floorConfig));
     return {
-        id: `sc_${Date.now()}`, name: 'New decor', kind, type: 'generic', position: [50, 50], scaleX: size[0] / 24, scaleY: size[1] / 24,
+        id: `sc_${Date.now()}`, name: OBJECT_KINDS[kind].label, kind, type: 'generic', position: [50, 50], scaleX: size[0] / 24, scaleY: size[1] / 24,
         config: { shape: 'rect', color: '#94a3b8', transparent: true, decor: true, autoRotate: true, proportional: false }
     };
 }

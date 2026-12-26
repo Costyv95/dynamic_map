@@ -14,15 +14,14 @@ export const TOUCH_STYLES = `
         .dm-search input { font-size: 16px; padding: 14px 16px; }
         .dm-search-row { min-height: var(--dm-tap); }
         .dm-rp-close { width: var(--dm-tap); height: var(--dm-tap); }
-        .dm-rp-row { min-height: var(--dm-tap); font-size: 14px; }
-        .dm-rp-scene, .dm-rp-btn, .dm-rp-alloff { min-height: var(--dm-tap); padding: 0 16px; font-size: var(--dm-font-size); }
+        .dm-rp-row { min-height: 48px; font-size: 15px; }
+        .dm-rp-scene, .dm-rp-btn, .dm-rp-alloff { min-height: var(--dm-tap); padding: 0 16px; font-size: 14px; }
         .dm-rp-stepper { gap: 8px; }
-        .dm-rp-stepper button { width: var(--dm-tap); height: var(--dm-tap); font-size: 18px; }
+        .dm-rp-stepper button { width: var(--dm-tap); height: var(--dm-tap); }
         .dm-rp-switch { width: 46px; height: 28px; }
         .dm-rp-thumb { width: 24px; height: 24px; }
         .dm-rp-row.dm-on .dm-rp-thumb { left: 20px; }
-        .dm-rp-slider { height: 32px; }
-        .dm-rp-handle { width: 56px; height: 6px; margin-top: 10px; }
+        .dm-rp-slider { height: 40px; }
         .dm-ov-btn, .dm-ov-toggle, .dm-rs-btn, .dm-rs-select { min-height: var(--dm-tap); }
         .dm-ov-switch { width: 46px; height: 28px; }
         .dm-ov-switch .dm-ov-thumb { width: 24px; height: 24px; }

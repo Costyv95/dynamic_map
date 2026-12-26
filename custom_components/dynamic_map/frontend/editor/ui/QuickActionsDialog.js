@@ -1,4 +1,4 @@
-import { el, textInput, checkbox } from './dom.js';
+import { el, button, iconButton, textInput, checkbox } from './dom.js';
 import { openDialog, toast } from './Dialog.js';
 import { ApiManager } from '../../shared/ApiManager.js';
 
@@ -10,14 +10,14 @@ import { ApiManager } from '../../shared/ApiManager.js';
 function row(item = {}) {
     const r = el('div.dm-card', {});
     const name = textInput({ value: item.name || '', placeholder: 'Label, e.g. All off' });
-    const icon = textInput({ value: item.icon || '', placeholder: '🌙' });
+    const icon = textInput({ value: item.icon || '', placeholder: 'Icon' });
     const service = textInput({ value: item.service || '', placeholder: 'Service, e.g. light.turn_off', list: 'serviceList', mono: true });
     const data = textInput({ value: item.data ? JSON.stringify(item.data) : '', placeholder: 'Data JSON, e.g. {"entity_id": "all"}', mono: true });
     const entity = textInput({ value: item.entity || '', placeholder: 'or an entity to toggle (chip lights up while on)', list: 'entityList' });
     const confirm = checkbox('Ask for a second tap', !!item.confirm, () => {});
-    icon.style.flex = '0 0 60px';
+    icon.style.flex = '0 0 76px';
     r.append(
-        el('div.dm-row', {}, icon, name, el('button.danger', { type: 'button', title: 'Remove', onClick: () => r.remove() }, '×')),
+        el('div.dm-row', {}, icon, name, iconButton('trash', 'Remove', () => r.remove())),
         el('div.dm-row', {}, service, data),
         entity, confirm
     );
@@ -44,10 +44,10 @@ export async function openQuickActionsDialog() {
     try { items = await ApiManager.fetchQuickActions(); } catch (e) { toast(e.message, 'error', 5000); return; }
     items.forEach(it => rows.appendChild(row(it)));
     if (!items.length) rows.appendChild(row());
-    const v = await openDialog({ title: 'Quick actions', width: 640, body: [
-        el('p.dm-hint', {}, 'Shown as chips at the bottom of every map card. A service call runs on tap (with a second tap when asked); an entity chip toggles it and lights up while it is on.'),
+    const v = await openDialog({ title: 'Buttons at the bottom', width: 640, body: [
+        el('p.dm-hint', {}, 'On every map, at the bottom. A service runs at a tap; an entity is switched, and its button lights up while it is on.'),
         rows,
-        el('button', { type: 'button', onClick: () => rows.appendChild(row()) }, '＋ Add action')
+        button('Add', () => rows.appendChild(row()), { icon: 'plus' })
     ], buttons: [{ label: 'Cancel', value: 'cancel' }, { label: 'Save', value: 'ok', primary: true }] });
     if (v !== 'ok') return;
     try {

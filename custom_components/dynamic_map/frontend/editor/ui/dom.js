@@ -3,6 +3,8 @@
  * plain elements, so the same code runs in the iframe and in the HA panel.
  */
 
+import { icon } from '../../shared/Icons.js';
+
 /** el('button.primary#save', { onClick, title }, 'Save') */
 export function el(spec, attrs = {}, ...children) {
     const m = /^([a-z0-9-]+)?((?:[.#][\w-]+)*)$/i.exec(spec) || [];
@@ -36,6 +38,16 @@ export function clear(node) {
     return node;
 }
 
+/** A line icon (shared/Icons.js) as an element; what holds it says the words. */
+export function glyph(name, size = 22) {
+    return document.createRange().createContextualFragment(icon(name, size)).firstChild;
+}
+
+/** A button with words, and an icon before them when it has one. */
+export function button(label, onClick, { icon: name, kind = '', title, disabled } = {}) {
+    return el(`button${kind ? '.' + kind : ''}`, { type: 'button', onClick, title, disabled }, name ? glyph(name, 20) : null, label);
+}
+
 /** Labelled control row. `hint` renders a small helper line under it. */
 export function field(label, control, { hint, inline = false, badge } = {}) {
     const lab = el('label.dm-field-label', {}, label, badge || null);
@@ -48,39 +60,32 @@ export function section(title, children, { key, open = true, actions } = {}) {
     const stored = key ? localStorage.getItem(`dm_sec_${key}`) : null;
     const isOpen = stored === null ? open : stored === 'true';
     const body = el('div.dm-section-body', { hidden: !isOpen }, children);
-    const chevron = el('span.dm-chevron', {}, '▾');
-    const head = el('div.dm-section-head', {
-        onClick: (e) => {
-            if (e.target.closest('.dm-section-actions')) return;
+    const toggle = el('button.dm-section-toggle', {
+        type: 'button', 'aria-expanded': String(isOpen),
+        onClick: () => {
             body.hidden = !body.hidden;
-            chevron.classList.toggle('collapsed', body.hidden);
+            toggle.setAttribute('aria-expanded', String(!body.hidden));
             if (key) localStorage.setItem(`dm_sec_${key}`, String(!body.hidden));
         }
-    }, chevron, el('span.dm-section-title', {}, title), actions ? el('span.dm-section-actions', {}, actions) : null);
-    chevron.classList.toggle('collapsed', !isOpen);
-    return el('section.dm-section', {}, head, body);
+    }, el('span.dm-section-title', {}, title), glyph('down', 20));
+    return el('section.dm-section', {}, el('div.dm-section-head', {}, toggle, actions || null), body);
 }
 
 /** Segmented control: options [{value, label, title}], returns the element with .set(value). */
-export function segmented(options, value, onChange, { className = '' } = {}) {
-    const root = el(`div.dm-segmented${className ? '.' + className : ''}`, { role: 'group' });
-    // "🏠 Rooms" renders as icon + text spans so narrow screens can keep the icon only.
-    const parts = (label) => {
-        const m = /^(\S+)\s+(.+)$/.exec(String(label));
-        return m && /[^\w]/.test(m[1]) ? [el('span.dm-seg-ico', {}, m[1]), el('span.dm-seg-txt', {}, m[2])] : [label];
-    };
+export function segmented(options, value, onChange) {
+    const root = el('div.dm-segmented', { role: 'group' });
     const buttons = options.map(o => el('button.dm-seg', {
         type: 'button', title: o.title || o.label, dataset: { value: o.value },
         onClick: () => { root.set(o.value); onChange(o.value); }
-    }, parts(o.label)));
+    }, o.label));
     append(root, buttons);
-    root.set = (v) => buttons.forEach(b => b.classList.toggle('active', b.dataset.value === String(v)));
+    root.set = (v) => buttons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.value === String(v))));
     root.set(value);
     return root;
 }
 
-export function iconButton(icon, title, onClick, extraClass = '') {
-    return el(`button.dm-icon-btn${extraClass ? '.' + extraClass : ''}`, { type: 'button', title, 'aria-label': title, onClick }, icon);
+export function iconButton(name, title, onClick, { kind = '', disabled } = {}) {
+    return el(`button.dm-icon-btn${kind ? '.' + kind : ''}`, { type: 'button', title, 'aria-label': title, onClick, disabled }, glyph(name));
 }
 
 /** Number input bound to get/set; `onInput` fires live, `onChange` on commit. */

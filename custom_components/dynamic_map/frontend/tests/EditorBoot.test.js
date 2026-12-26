@@ -73,8 +73,13 @@ describe('editor boot through the real entry point', () => {
         app.state.selectedShortcutIdx = 0;
         app.canvas.refresh();
         const overlay = document.querySelector('.dm-edit-overlay');
-        expect(overlay.querySelectorAll('[data-handle="N"], [data-handle="SE"], [data-handle="ROT"]').length).toBe(3);
-        expect(overlay.textContent).toContain('Lamp');
+        const handles = () => [...overlay.querySelectorAll('[data-handle]')].map(h => h.dataset.handle).sort();
+        expect(handles()).toEqual(expect.arrayContaining(['NE', 'ROT', 'SE', 'SW']));
+        expect(handles()).not.toContain('N');   // a lamp is too small for handles on its sides: a finger would hit the wrong one
+        app.state.setActiveLayer('decor');
+        app.state.selectedShortcutIdx = 1;
+        app.canvas.refresh();
+        expect(handles()).toContain('ROT');
     });
 
     it('wall drawing renders its preview through the real state -> overlay path (ADR 012)', () => {
@@ -153,11 +158,10 @@ describe('editor boot through the real entry point', () => {
         expect(localStorage.getItem('dm_draft_floor_1')).not.toBe(null);
     });
 
-    it('changing the card rotation from the ⋯ menu marks the floor unsaved (#1738)', async () => {
-        const { openOverflowMenu } = await import('../editor/ui/OverflowMenu.js');
+    it('changing the card rotation under More marks the floor unsaved (#1738)', () => {
         expect(app.dirty.dirty).toBe(false);
-        openOverflowMenu(app, document.body);
-        [...document.querySelectorAll('.dm-menu-item')].find(b => b.textContent.includes('Card rotation')).click();
+        app.ui.show('more');
+        document.querySelector('#inspector [data-value="vertical"]').click();
         expect(app.dirty.dirty).toBe(true);
     });
 

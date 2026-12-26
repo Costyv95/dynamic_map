@@ -2,9 +2,11 @@ import { MapGeometry } from '../../shared/MapGeometry.js';
 import { polygonArea, projectOnSegment } from '../HitTest.js';
 
 /**
- * Rooms: select (Ctrl for multi), drag corners, insert a corner on an
- * edge, Alt/Ctrl-click to delete a corner, Shift-click to draw a new
- * polygon (Enter closes, Escape cancels), right-drag to split.
+ * Rooms: tap to select (Ctrl for multi), drag corners, insert a corner on an
+ * edge, Alt/Ctrl-click to delete a corner. While a room is drawn each tap is a
+ * corner (`finish` or Enter, `cancel` or Escape); Shift-click starts one. A
+ * right-drag splits the chosen room, and so does any drag once `arm` is 'split';
+ * with 'join' the next room tapped is chosen as well.
  */
 export class RoomTool {
     constructor(canvas, state) {
@@ -17,18 +19,13 @@ export class RoomTool {
 
     onDown(e, hit, pt) {
         const state = this.state;
-        if (e.button === 2) {
+        if (state.drawingPolygon) return false;   // a tap drops a corner (onClick), a drag moves the map
+        if (e.button === 2 || state.arm === 'split') {
             if (state.isEditMode && state.selectedRooms.length === 1) {
                 this.mode = 'split';
                 state.splitStart = pt;
                 state.isSplitting = false;
             }
-            return true;
-        }
-        if (e.shiftKey && state.isEditMode) {
-            if (!state.drawingPolygon) state.drawingPolygon = [];
-            state.drawingPolygon.push(this.pct(pt));
-            state.requestDrawCallback();
             return true;
         }
         if (hit.kind === 'handle' && hit.handle === 'vertex') {
@@ -91,11 +88,15 @@ export class RoomTool {
             state.isSplitting = false;
             state.splitStart = null;
             state.splitEnd = null;
+            state.arm = null;
+            state.updateUICallback();
             state.requestDrawCallback();
             return true;
         }
         if (was === 'vertex') {
-            if (this.moved) { state.saveState(); state.updateUICallback(); }
+            if (this.moved) state.saveState();
+            else state.corner = { handle: 'vertex', idx: state.selectedVertex.vertexIdx };
+            state.updateUICallback();
             state.selectedVertex = null;
             state.requestDrawCallback();
             return true;
@@ -103,15 +104,22 @@ export class RoomTool {
         return false;
     }
 
-    /** A tap (no drag) on the map: select the room under it, or clear. */
+    /** A tap (no drag) on the map: the next corner of a room being drawn, else select the room under it, or clear. */
     onClick(e, hit, pt) {
         const state = this.state;
         const pctPos = this.pct(pt);
+        if (state.isEditMode && (state.drawingPolygon || e.shiftKey)) {
+            (state.drawingPolygon ||= []).push(pctPos);
+            state.updateUICallback();
+            state.requestDrawCallback();
+            return;
+        }
+        state.corner = null;
         let idx = -1;
         if (hit.kind === 'room') idx = state.rooms.findIndex(r => String(r.id) === hit.id);
         if (idx === -1) idx = state.rooms.findIndex(r => MapGeometry.isPointInPolygon(pctPos, r.polygon));
         if (idx !== -1) {
-            if (state.isEditMode && (e.ctrlKey || e.metaKey)) {
+            if (state.arm === 'join' || (state.isEditMode && (e.ctrlKey || e.metaKey))) {
                 const i = state.selectedRooms.indexOf(idx);
                 if (i === -1) state.selectedRooms.push(idx); else state.selectedRooms.splice(i, 1);
             } else {
@@ -121,36 +129,35 @@ export class RoomTool {
         } else {
             state.selectedRooms = [];
         }
+        if (state.arm === 'join' && state.selectedRooms.length !== 1) state.arm = null;
         state.updateUICallback();
         state.requestDrawCallback();
     }
 
     onKey(e) {
-        const state = this.state;
-        if (e.key === 'Enter' && state.drawingPolygon && state.drawingPolygon.length > 2) {
-            if (polygonArea(state.drawingPolygon) < 1e-6) {
-                state.drawingPolygon = null;
-                state.requestDrawCallback();
-                return true;
-            }
-            state.rooms.push({
-                id: `room_${Date.now()}`, name: 'New Room', polygon: state.drawingPolygon,
-                color: localStorage.getItem('lastRoomColor') || '#333333'
-            });
-            state.drawingPolygon = null;
-            state.selectedRooms = [state.rooms.length - 1];   // open its panel right away
+        if (!this.state.drawingPolygon) return false;
+        if (e.key === 'Enter' && this.state.drawingPolygon.length > 2) this.finish();
+        else if (e.key === 'Escape') this.cancel();
+        else return false;
+        return true;
+    }
+
+    /** The room as drawn; its panel opens. One without any inside is dropped. */
+    finish() {
+        const state = this.state, polygon = state.drawingPolygon;
+        if (polygonArea(polygon) >= 1e-6) {
+            state.rooms.push({ id: `room_${Date.now()}`, name: 'New room', polygon, color: localStorage.getItem('lastRoomColor') || '#333333' });
+            state.selectedRooms = [state.rooms.length - 1];
             state.selectedShortcutIdx = -1;
             state.saveState();
-            state.updateUICallback();
-            state.requestDrawCallback();
-            return true;
         }
-        if (e.key === 'Escape' && state.drawingPolygon) {
-            state.drawingPolygon = null;
-            state.requestDrawCallback();
-            return true;
-        }
-        return false;
+        this.cancel();
+    }
+
+    cancel() {
+        this.state.drawingPolygon = null;
+        this.state.updateUICallback();
+        this.state.requestDrawCallback();
     }
 
     /** Cut a room in two along the line p1-p2 (map px) with PolyBool. */

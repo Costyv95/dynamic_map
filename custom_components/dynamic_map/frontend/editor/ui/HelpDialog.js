@@ -1,9 +1,9 @@
 import { el } from './dom.js';
 import { openDialog } from './Dialog.js';
 
-/** Keyboard and mouse reference, opened with ? or from the ⋯ menu. */
+/** Keyboard and mouse reference, opened with ? or from More. */
 const GROUPS = [
-    ['Objects & decor', [
+    ['Devices and furniture', [
         [['Shift', 'click'], 'Add to / remove from the selection'],
         [['Drag'], 'Move (snaps to other badges); hold Alt to move freely'],
         [['← → ↑ ↓'], 'Nudge by 1 px, with Shift by 10 px'],
@@ -12,7 +12,7 @@ const GROUPS = [
         [['Esc'], 'Clear the selection']
     ]],
     ['Rooms', [
-        [['Shift', 'click'], 'Draw a room corner by corner; Enter finishes, Esc cancels'],
+        [['Shift', 'click'], 'Draw a room, a corner at a click; Enter finishes, Esc cancels'],
         [['Click edge'], 'Add a corner; Alt-click a corner removes it'],
         [['Right-drag'], 'Split the selected room along the line'],
         [['Ctrl', 'click'], 'Select a second room to merge']
@@ -32,5 +32,5 @@ export function openShortcutsHelp() {
         el('table.dm-help-table', {}, rows.map(([keys, what]) => el('tr', {},
             el('td', {}, keys.flatMap((k, i) => [i ? ' + ' : null, el('kbd', {}, k)])),
             el('td', {}, what))))));
-    return openDialog({ title: 'Keyboard & mouse', body, buttons: [{ label: 'Close', value: 'ok', primary: true }], width: 520 });
+    return openDialog({ title: 'Keyboard and mouse', body, buttons: [{ label: 'Close', value: 'ok', primary: true }], width: 520 });
 }

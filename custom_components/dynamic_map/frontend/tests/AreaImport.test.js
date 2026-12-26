@@ -54,14 +54,14 @@ describe('area import', () => {
         expect(importArea(ctx, room)).toBe(0);
     });
 
-    it('lists every device of the area, asks for ＋ where it goes and jumps to it; placed rows select their badge', async () => {
+    it('lists every device of the area, asks for the kind on adding and jumps to it; placed rows select their badge', async () => {
         const state = { rooms: [room], shortcuts: [{ id: 'sc1', entity_id: 'light.desk', position: [20, 20], config: {} }], activeLayer: 'rooms', selectedShortcutIdx: -1, selectedExtra: [],
             saveState: vi.fn(), requestDrawCallback: vi.fn(), setActiveLayer(l) { this.activeLayer = l; } };
         const ctx = { state, canvas: { _hass: makeHass(), imgW: 1000, imgH: 1000 }, refresh: vi.fn(), select: vi.fn() };
         const sec = renderAreaImport(ctx, room);
         const rows = [...sec.querySelectorAll('.dm-device-list .dm-list-item')];
         expect(rows.map(r => r.title)).toEqual(['light.desk', 'switch.fan', 'sensor.power', 'sensor.temp']);
-        expect(rows[0].textContent).toContain('on map');
+        expect(rows[0].textContent).toContain('On the map');
         expect(rows[2].querySelector('button')).toBeNull();          // plain sensors stay in the card's room panel
         rows[1].querySelector('button').click();                     // add the fan
         [...document.querySelectorAll('.dm-dialog-foot button')].find(b => b.textContent === 'Add').click();
@@ -73,6 +73,6 @@ describe('area import', () => {
         rows[0].click();                                             // jump to the lamp badge
         expect(state.selectedShortcutIdx).toBe(0);
         expect(selectBadge(ctx, 'nope')).toBe(false);
-        expect(sec.querySelector('button.primary').textContent).toContain('Add all 2');
+        expect(sec.textContent).toContain('Add all 2 that are missing');
     });
 });

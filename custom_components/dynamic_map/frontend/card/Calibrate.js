@@ -232,7 +232,7 @@ function render(host) {
     c.panel.replaceChildren();
 
     const head = el('div', 'dm-calib-head');
-    head.append(el('div', 'dm-calib-title', '📍 Calibrate positions'));
+    head.append(el('div', 'dm-calib-title', 'Calibrate positions'));
     const done = el('button', 'dm-calib-done', 'Done');
     done.addEventListener('click', () => stopCalibrate(host));
     head.append(done);

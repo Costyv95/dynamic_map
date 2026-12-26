@@ -1,5 +1,6 @@
 import { choresState, roomChores, levelColor, choreLevel } from './Chores.js';
-import { choresPanelBody } from './ChoresPanel.js';
+import { areaSubhead, choresHeader, choresPanelBody } from './ChoresPanel.js';
+import { panelHead } from '../PanelHead.js';
 
 /**
  * Floor-wide chores: Crumbs rooms that stand for a whole floor ("Second
@@ -98,21 +99,11 @@ export function updateFloorChores(host, hass, dock = () => {}) {
     }
     const nodes = [];
     list.forEach(({ key, entry }, i) => {
-        const [head, ...body] = choresPanelBody(host, hass, { id: `floor:${key}`, name: entry.room || key, area_id: key });
-        if (i === 0) {
-            head.querySelector('.dm-rp-title').textContent = `🏠 ${list.length === 1 ? (entry.room || key) : 'Whole floor'}`;
-            if (list.length > 1) head.querySelector('.dm-rp-count').textContent = '';
-            const close = head.querySelector('.dm-rp-close');
-            close.replaceWith(close.cloneNode(true));   // drop the room panel's zoom-out handler
-            head.querySelector('.dm-rp-close').addEventListener('click', (e) => { e.stopPropagation(); closeFloorChores(host); });
-            nodes.push(head);
-        }
-        if (list.length > 1) {
-            const sub = document.createElement('div');
-            sub.className = 'dm-rp-subhead';
-            sub.textContent = `${entry.emoji ? entry.emoji + ' ' : ''}${entry.room || key}`;
-            nodes.push(sub);
-        }
+        const [, ...body] = choresPanelBody(host, hass, { id: `floor:${key}`, name: entry.room || key, area_id: key });
+        if (i === 0) nodes.push(list.length === 1
+            ? choresHeader(host, { name: entry.room || key }, entry, () => closeFloorChores(host))
+            : panelHead('Whole floor', '', () => closeFloorChores(host)));
+        if (list.length > 1) nodes.push(areaSubhead(entry, key));
         nodes.push(...body);
     });
     panel.replaceChildren(...nodes);

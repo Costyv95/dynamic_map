@@ -25,7 +25,7 @@ const PROBLEMS = {
 const ERRORS = [{ key: 'vacuum_error', label: 'Robot error' }, { key: 'dock_error', id: 'dock_dock_error', label: 'Dock error' }];
 const OK = ['ok', 'none', 'unknown', 'unavailable', ''];
 
-/** Alerts for one vacuum entity id: [{ id, kind: 'vacuum'|'danger', name, icon, action? }]. */
+/** Alerts for one vacuum entity id: [{ id, kind: 'vacuum'|'danger', name, action? }]. */
 export function vacuumAlerts(hass, vacuumId) {
     if (!hass || !hass.states || !vacuumId || !hass.states[vacuumId]) return [];
     const idx = vacuumIndex(hass, vacuumId);
@@ -35,7 +35,7 @@ export function vacuumAlerts(hass, vacuumId) {
     ERRORS.forEach(({ key, id, label }) => {
         const found = idx.find('sensor', key, id);
         const s = found && st(found);
-        if (s && !OK.includes(String(s.state).toLowerCase())) out.push({ id: found, kind: 'danger', name: `${label}: ${String(s.state).replace(/_/g, ' ')}`, icon: '🤖' });
+        if (s && !OK.includes(String(s.state).toLowerCase())) out.push({ id: found, kind: 'danger', name: `${label}: ${String(s.state).replace(/_/g, ' ')}` });
     });
     idx.binarySensors().forEach(id => {
         const s = st(id);
@@ -43,14 +43,14 @@ export function vacuumAlerts(hass, vacuumId) {
         const e = (hass.entities || {})[id] || {};
         const suffix = id.slice(`binary_sensor.${idx.slug}_`.length);
         const label = PROBLEMS[e.translation_key] || PROBLEMS[suffix] || (s.attributes || {}).friendly_name || suffix;
-        out.push({ id, kind: 'vacuum', name: label, icon: '🤖' });
+        out.push({ id, kind: 'vacuum', name: label });
     });
     CONSUMABLES.forEach(({ key, id, label, reset, resetId }) => {
         const found = idx.find('sensor', key, id);
         const s = found && st(found);
         if (!s || !Number.isFinite(Number(s.state)) || Number(s.state) > 0) return;
         const btn = idx.find('button', reset, resetId);
-        out.push({ id: found, kind: 'vacuum', name: label, icon: '🤖', action: btn ? { domain: 'button', service: 'press', data: { entity_id: btn }, label: 'Done' } : null });
+        out.push({ id: found, kind: 'vacuum', name: label, action: btn ? { domain: 'button', service: 'press', data: { entity_id: btn }, label: 'Done' } : null });
     });
     return out.map(a => ({ ...a, robot }));
 }

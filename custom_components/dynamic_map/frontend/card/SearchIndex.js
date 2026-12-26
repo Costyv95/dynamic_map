@@ -1,3 +1,5 @@
+import { entityIcon } from '../shared/EntityIcon.js';
+
 /**
  * Search index over everything the card can jump to: badges and rooms of
  * every floor, plus HA entities of linked areas. Pure functions; the UI
@@ -16,11 +18,11 @@ export function indexFloor(floor, { rooms = [], shortcuts = [] }, hass, floorLab
         const friendly = st && st.attributes && st.attributes.friendly_name;
         const name = sc.name || friendly || (sc.entity_id ? sc.entity_id.split('.')[1].replace(/_/g, ' ') : '');
         if (!name) return;
-        out.push({ kind: 'badge', floor, id: sc.id, entity: sc.entity_id || null, name, sub: [friendly && friendly !== name ? friendly : null, label].filter(Boolean).join(' · '), icon: sc.type === 'sensor' ? '📟' : (sc.config && sc.config.icon && !/^mdi:/.test(sc.config.icon) ? sc.config.icon : '📍') });
+        out.push({ kind: 'badge', floor, id: sc.id, entity: sc.entity_id || null, name, sub: [friendly && friendly !== name ? friendly : null, label].filter(Boolean).join(' · '), icon: sc.entity_id ? entityIcon(sc.entity_id, st?.attributes?.device_class) : (sc.type === 'sensor' ? 'gauge' : 'pin') });
         if (sc.entity_id) seen.add(sc.entity_id);
     });
     rooms.forEach(room => {
-        if (room.name) out.push({ kind: 'room', floor, id: room.id, name: room.name, sub: label, icon: '🏠', areaId: room.area_id || null });
+        if (room.name) out.push({ kind: 'room', floor, id: room.id, name: room.name, sub: label, icon: 'rooms', areaId: room.area_id || null });
     });
     if (hass && hass.entities && hass.states) {
         const devices = hass.devices || {};
@@ -30,7 +32,7 @@ export function indexFloor(floor, { rooms = [], shortcuts = [] }, hass, floorLab
                 const area = ent.area_id || (ent.device_id && devices[ent.device_id] ? devices[ent.device_id].area_id : null);
                 if (area !== room.area_id || !hass.states[id]) continue;
                 const name = (hass.states[id].attributes && hass.states[id].attributes.friendly_name) || id;
-                out.push({ kind: 'entity', floor, id, entity: id, roomId: room.id, name, sub: `${room.name || 'Room'} · ${label}`, icon: '•' });
+                out.push({ kind: 'entity', floor, id, entity: id, roomId: room.id, name, sub: `${room.name || 'Room'} · ${label}`, icon: entityIcon(id, hass.states[id].attributes?.device_class) });
                 seen.add(id);
             }
         });

@@ -1,4 +1,4 @@
-import { el, field, section, textInput, select, checkbox, numberInput } from './dom.js';
+import { el, button, iconButton, field, section, textInput, select, checkbox, numberInput } from './dom.js';
 import { hasFace } from '../../shared/DeviceFace.js';
 import { openMenuLayoutEditor } from './MenuLayoutEditor.js';
 
@@ -19,16 +19,15 @@ export function renderActionsPanel(ctx, sc) {
     const commit = () => { state.saveState(); state.requestDrawCallback(); };
     const cards = cfg.actions.map((act, idx) => renderAction(ctx, sc, act, idx, commit));
     const hasMenu = cfg.actions.some(isMenu);
-    return section('Actions', [
-        el('div.dm-hint', {}, 'Tap actions run on a tap; long-press actions appear in a menu.'),
+    return section('What a tap does', [
         cards.length ? cards : el('div.dm-empty', {}, hasFace(sc) ? 'The usual ones of its device. Add an action to choose your own.' : 'No actions. Tapping does nothing yet.'),
         el('div.dm-row', {},
-            el('button', { type: 'button', onClick: () => {
+            button('Add', () => {
                 cfg.actions.push({ id: `act_${Date.now()}`, name: '', trigger: 'tap', type: 'TOGGLE', action_entity: sc.entity_id || '', _expanded: true });
                 commit(); ctx.refresh();
-            } }, '＋ Add action'),
-            hasMenu ? el('button', { type: 'button', title: 'Arrange the long-press menu visually', onClick: () => openMenuLayoutEditor(ctx, sc) }, '📐 Menu layout') : null)
-    ], { key: 'sc-actions' });
+            }, { icon: 'plus' }),
+            hasMenu ? button('Arrange its menu', () => openMenuLayoutEditor(ctx, sc), { icon: 'grid' }) : null)
+    ], { key: 'sc-actions', open: false });
 }
 
 function renderAction(ctx, sc, act, idx, commit) {
@@ -55,11 +54,10 @@ function renderAction(ctx, sc, act, idx, commit) {
         act._expanded = !(act._expanded === true);
         body.hidden = !act._expanded;
     } },
-    el('span.dm-chevron', { class: `dm-chevron ${act._expanded ? '' : 'collapsed'}` }, '▾'),
     el('strong', {}, title),
-    el('button', { type: 'button', title: 'Move up', disabled: idx === 0, onClick: () => { swap(cfg.actions, idx, idx - 1); rebuild(); } }, '▲'),
-    el('button', { type: 'button', title: 'Move down', disabled: idx === cfg.actions.length - 1, onClick: () => { swap(cfg.actions, idx, idx + 1); rebuild(); } }, '▼'),
-    el('button.danger', { type: 'button', title: 'Remove', onClick: () => { cfg.actions.splice(idx, 1); rebuild(); } }, '✕'));
+    iconButton('up', 'Move up', () => { swap(cfg.actions, idx, idx - 1); rebuild(); }, { disabled: idx === 0 }),
+    iconButton('down', 'Move down', () => { swap(cfg.actions, idx, idx + 1); rebuild(); }, { disabled: idx === cfg.actions.length - 1 }),
+    iconButton('trash', 'Remove', () => { cfg.actions.splice(idx, 1); rebuild(); }));
     return el('div.dm-card', {}, head, body);
 }
 

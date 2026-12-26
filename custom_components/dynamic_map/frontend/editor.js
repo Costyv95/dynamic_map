@@ -5,12 +5,11 @@ import { ToolRouter } from './editor/ToolRouter.js';
 import { EditorUI } from './editor/EditorUI.js';
 import { setupAutocomplete } from './editor/ui/EntityAutocomplete.js';
 import { discoverFloors, loadLists } from './editor/Discovery.js';
-import { openAddFloorDialog } from './editor/ui/FloorDialogs.js';
 import { floorCanvas } from './shared/FloorPlan.js';
 import { loadIconList } from './editor/ui/FloorDialogs.js';
 import { newObject, newDecor } from './editor/ui/Presets.js';
 import { openAddDevice } from './editor/ui/LinkDevice.js';
-import { setUiRoot, confirmDialog } from './editor/ui/Dialog.js';
+import { setUiRoot, confirmDialog, toast } from './editor/ui/Dialog.js';
 import { DirtyTracker, writeDraft, readDraft, clearDraft, draftDiffers } from './editor/Drafts.js';
 import { askDraft, followHouse, saveWithFeedback } from './editor/HouseSync.js';
 import { isTyping } from './editor/Keys.js';
@@ -38,6 +37,7 @@ export class EditorApp {
         this.router = new ToolRouter(this.canvas, this.state);
         this.ui = new EditorUI(this);
         this.floors = [];
+        this.scan = null;   // films this floor, where the device can (ui/ScanDialog.js)
         this.dirty = new DirtyTracker();
         this.dirty.onChange(() => this.ui.toolbar.sync());
         this.state.onRevision = () => { this.dirty.bump(); this.scheduleDraft(); };
@@ -61,7 +61,7 @@ export class EditorApp {
         return {
             app: this, state: this.state, canvas: this.canvas,
             refresh: () => this.ui.refresh(),
-            select: () => { this.ui.refresh(); this.state.requestDrawCallback(); },
+            select: () => this.redraw(),
             syncLists: () => this.ui.refresh()
         };
     }
@@ -127,8 +127,6 @@ export class EditorApp {
         return this.loadFloor(n);
     }
 
-    addFloor() { return openAddFloorDialog(this); }
-
     async loadFloor(floorNum) {
         const state = this.state;
         state.activeFloor = floorNum;
@@ -152,11 +150,7 @@ export class EditorApp {
         state.walls = (src.config && src.config.walls) || (restored ? src.walls : []) || [];
         state.proxies = (src.config && src.config.ble_proxies) || [];
         state.floorName = (data.config && data.config.name) || undefined;
-        state.selectedRooms = [];
-        state.selectedShortcutIdx = -1;
-        state.selectedWallIdx = -1;
-        state.selectedProxyId = null;
-        state.placingProxy = null;
+        state.clearSelection();
         state.previewStateIdx = -1;
         state.historyManager.reset();
         this.dirty.reset();
@@ -203,13 +197,35 @@ export class EditorApp {
         this.state.selectedShortcutIdx = this.state.shortcuts.length - 1;
         this.state.selectedRooms = [];
         this.state.saveState();
+        this.redraw();
+    }
+
+    /** Something new on the open layer: a list to pick from, or the next taps draw it. */
+    add() {
+        const { state, ui } = this;
+        if (state.activeLayer === 'decor') return ui.show('add');
+        if (state.activeLayer === 'objects') return this.addDevice();
+        state.clearSelection();
+        if (state.activeLayer === 'walls') state.drawingWall = []; else state.drawingPolygon = [];
+        ui.inspector.setSheet('peek');
+        this.redraw();
+    }
+
+    addObject() { this.addShortcut({ ...newObject(localStorage.getItem('lastShortcutColor')), position: this.inSight() }, 'objects'); }
+    addDevice() { return openAddDevice(this.ctx()); }
+    addDecor(kind) { this.addShortcut({ ...newDecor(this.canvas.floorConfig, kind), position: this.inSight() }, 'decor'); }
+    inSight() { return this.canvas.middle(this.ui.inspector.covers()); }
+
+    /** Delete what is chosen; Undo is offered with the word that it went. */
+    deleteSelected() {
+        const { state } = this, name = state.shortcuts[state.selectedShortcutIdx]?.name, many = state.selectionIndices().length > 1;
+        if (state.deleteSelection()) toast(many || !name ? 'Deleted.' : `Deleted ${name}.`, 'info', 6000, { label: 'Undo', run: () => state.undo() });
+    }
+
+    redraw() {
         this.ui.refresh();
         this.state.requestDrawCallback();
     }
-
-    addObject() { this.addShortcut(newObject(localStorage.getItem('lastShortcutColor')), 'objects'); }
-    addDevice() { return openAddDevice(this.ctx()); }
-    addDecor() { this.addShortcut(newDecor(this.canvas.floorConfig), 'decor'); }
 
     /** Wraps `input` with an entity dropdown; returns the element to place. */
     attachAutocomplete(input) {
@@ -223,11 +239,6 @@ export class EditorApp {
             e.returnValue = '';
         };
         window.addEventListener('beforeunload', this._onUnload);
-        window.togglePreviewState = (idx) => {
-            const res = this.state.togglePreviewState(idx);
-            window.previewStateIdx = res;
-            return res;
-        };
         this._onKey = (e) => {
             if (!(e.ctrlKey || e.metaKey) || isTyping(e)) return;
             if (e.key === 'z' && !e.shiftKey) { e.preventDefault(); this.state.undo(); }

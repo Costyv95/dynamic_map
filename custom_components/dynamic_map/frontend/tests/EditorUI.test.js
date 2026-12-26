@@ -29,6 +29,8 @@ async function boot() {
 }
 
 const inspector = () => document.getElementById('inspector');
+const tab = (id) => document.querySelector(`#layers [data-tab="${id}"]`);
+const act = (label) => [...inspector().querySelectorAll('.dm-act')].find(b => b.textContent === label);
 const labels = () => [...inspector().querySelectorAll('.dm-field-label')].map(l => l.textContent.trim());
 
 describe('editor UI', () => {
@@ -37,25 +39,70 @@ describe('editor UI', () => {
     // A draft timer left behind writes into the next test, whose boot then waits on "Restore them?" (as in EditorBoot).
     afterEach(() => { clearTimeout(app._draftTimer); vi.restoreAllMocks(); setHass({ fetchWithAuth: (url, init) => globalThis.fetch(url, init) }); });
 
-    it('shows floor chips, layer and layout controls in the toolbar', () => {
-        const tb = document.getElementById('toolbar');
-        expect([...tb.querySelectorAll('[data-floor]')].map(b => b.dataset.floor)).toEqual(['1', '2']);
-        expect(tb.querySelector('[data-value="objects"]').classList.contains('active')).toBe(true);
-        expect(tb.querySelector('[data-value="horizontal"]').classList.contains('active')).toBe(true);
+    it('has the floors on top, and a tab per layer with the open one marked', () => {
+        expect([...document.querySelectorAll('#toolbar [data-floor]')].map(b => b.dataset.floor)).toEqual(['1', '2']);
+        const open = () => [...document.querySelectorAll('#layers [aria-current]')].map(t => t.dataset.tab);
+        expect([...document.querySelectorAll('#layers button')].map(t => t.textContent)).toEqual(['Devices', 'Furniture', 'Rooms', 'Walls', 'More']);
+        expect(open()).toEqual(['objects']);
+        tab('walls').click();
+        expect(open()).toEqual(['walls']);
+        tab('more').click();
+        expect(open()).toEqual(['more']);
+        expect(inspector().textContent).toContain('Turn the map');
+        tab('more').click();
+        expect(open()).toEqual(['walls']);
+    });
+
+    it('every tool is a button in the sheet, so a finger can use it too', () => {
+        const words = () => [...inspector().querySelectorAll('.dm-act')].map(b => b.textContent);
+        app.state.selectedShortcutIdx = 0;
+        app.ui.refresh();
+        expect(words()).toEqual(['Turn', 'Duplicate', 'Pick more', 'Delete']);
+        tab('rooms').click();
+        app.state.selectedRooms = [0];
+        app.ui.refresh();
+        expect(words()).toEqual(['Split', 'Join', 'Drop corner', 'Delete']);
+        expect(act('Drop corner').disabled).toBe(true);   // until one is tapped
+        app.state.corner = { handle: 'vertex', idx: 3 };
+        app.ui.refresh();
+        act('Drop corner').click();
+        expect(app.state.rooms[0].polygon).toHaveLength(3);
+    });
+
+    it('deleting offers to undo it', () => {
+        app.state.selectedShortcutIdx = 0;
+        app.ui.refresh();
+        act('Delete').click();
+        expect(app.state.shortcuts.map(s => s.id)).toEqual(['s2']);
+        const toast = document.querySelector('.dm-toast');
+        expect(toast.textContent).toContain('Deleted Lamp.');
+        toast.querySelector('button').click();
+        expect(app.state.shortcuts.map(s => s.id)).toEqual(['s1', 's2']);
+    });
+
+    it('new furniture is picked from drawings and lands on its own layer', () => {
+        tab('decor').click();
+        app.add();
+        const sofa = [...inspector().querySelectorAll('button')].find(b => /^Sofa/.test(b.textContent));
+        expect(sofa.querySelector('svg')).toBeTruthy();
+        sofa.click();
+        expect(app.state.shortcuts).toHaveLength(3);
+        expect(app.state.shortcuts[2]).toMatchObject({ kind: 'sofa', config: { decor: true } });
+        expect(app.state.selectedShortcutIdx).toBe(2);
     });
 
     it('lists the layer items when nothing is selected and opens the object panel on selection', () => {
         expect(inspector().textContent).toContain('Lamp');
         app.state.selectedShortcutIdx = 0;
         app.ui.refresh();
-        expect(labels()).toEqual(expect.arrayContaining(['Name', 'Entity', 'Type', 'Width', 'Height', 'Rotation °', 'Edits apply to']));
+        expect(labels()).toEqual(expect.arrayContaining(['Name', 'Device', 'Kind', 'Width', 'Height', 'Angle (°)', 'Moves and sizes count for']));
         expect(inspector().querySelector('input').value).toBe('Lamp');
     });
 
     it('the rooms layer turns on room editing and shows the room panel for a selection', () => {
-        app.ui.toolbar.layerSeg.querySelector('[data-value="rooms"]').click();
+        tab('rooms').click();
         expect(app.state.isEditMode).toBe(true);
-        expect(inspector().textContent).toContain('Draw a room');
+        expect(inspector().querySelector('[title="Draw a room"]')).toBeTruthy();
         app.state.selectedRooms = [0];
         app.ui.refresh();
         expect(labels()).toEqual(expect.arrayContaining(['Name', 'Home Assistant area', 'Colour']));
@@ -78,7 +125,7 @@ describe('editor UI', () => {
         inspector().querySelector('[data-value="vertical"]').click();
         expect(app.canvas.linkOrientations).toBe(false);
         expect(app.canvas.activeMode).toBe('vertical');
-        expect(inspector().textContent).toContain('Copy portrait → landscape');
+        expect(inspector().textContent).toMatch(/Use this place and size on .+ too/);
     });
 
     it('previewing a state shows the editing badge and override markers', () => {
@@ -86,16 +133,28 @@ describe('editor UI', () => {
         app.ui.refresh();
         [...inspector().querySelectorAll('button')].find(b => b.textContent.includes('Preview')).click();
         expect(app.state.previewStateIdx).toBe(0);
-        expect(inspector().textContent).toContain('Editing state: On');
+        expect(inspector().textContent).toContain('Editing how it looks when "On"');
         expect(inspector().querySelectorAll('.dm-badge.dm-inherit').length).toBeGreaterThan(0);
         expect(app.canvas.shortcutElements.s1.shape.getAttribute('fill')).toBe('#00ff00');
     });
 
-    it('the walls layer shows the draw button and a status hint over the map', () => {
-        app.ui.toolbar.layerSeg.querySelector('[data-value="walls"]').click();
-        expect(app.state.drawingWall).toEqual([]);
-        expect(document.querySelector('.dm-status').hidden).toBe(false);
-        expect(inspector().textContent).toContain('Cancel drawing');
+    it('a wall is drawn by taps, with the way back, out and on in the sheet', () => {
+        tab('walls').click();
+        expect(app.state.drawingWall).toBeNull();   // opening the layer draws nothing yet
+        app.add();
+        expect([act('Last corner').disabled, act('Finish').disabled]).toEqual([true, true]);
+        app.router.wallTool.onClick({}, { x: 100, y: 100 });
+        app.router.wallTool.onClick({}, { x: 100, y: 500 });
+        expect(inspector().textContent).toContain('2 corners');
+        act('Last corner').click();
+        expect(act('Finish').disabled).toBe(true);
+        app.router.wallTool.onClick({}, { x: 100, y: 700 });
+        act('Finish').click();
+        expect(app.state.walls).toHaveLength(1);
+        expect(inspector().textContent).toContain('Wall 1');
+        app.add();
+        act('Cancel').click();
+        expect([app.state.drawingWall, app.state.walls.length]).toEqual([null, 1]);
     });
 });
 

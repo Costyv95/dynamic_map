@@ -28,7 +28,7 @@ export function alertKinds(config) {
     return ['open', 'danger', 'vacuum'];
 }
 
-/** Alerts for one room: [{ id, kind: 'open'|'danger'|'vacuum'|'unavailable', name, icon?, action? }]. `host` adds the vacuum to-dos. */
+/** Alerts for one room: [{ id, kind: 'open'|'danger'|'vacuum'|'unavailable', name, action? }]. `host` adds the vacuum to-dos. */
 export function roomAlerts(hass, room, kinds = ALL_KINDS, host = null) {
     if (!hass || !hass.states) return [];
     const out = host ? roomVacuumAlerts(host, hass, room, kinds) : [];

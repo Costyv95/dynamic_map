@@ -99,7 +99,8 @@ export class ToolRouter {
         const moved = Math.hypot(e.clientX - cand.x, e.clientY - cand.y) > TAP_SLOP_PX;
         if (moved || e.button === 2) return;
         if (this.state.activeLayer === 'proxies') this.proxyTool.onClick(cand.pt);
-        else if (this.state.activeLayer !== 'walls') this.roomTool.onClick(e, cand.hit, cand.pt);
+        else if (this.state.activeLayer === 'walls') this.wallTool.onClick(e, cand.pt);
+        else if (this.state.arm !== 'several') this.roomTool.onClick(e, cand.hit, cand.pt);
     }
 
     onKeyDown(e) {
@@ -115,12 +116,7 @@ export class ToolRouter {
             return;
         }
         if (e.key === 'Escape' && !this.state.drawingPolygon && !this.state.drawingWall) {
-            this.state.selectedShortcutIdx = -1;
-            this.state.selectedExtra = [];
-            this.state.selectedRooms = [];
-            this.state.selectedWallIdx = -1;
-            this.state.selectedProxyId = null;
-            this.state.placingProxy = null;
+            this.state.clearSelection();
             this.state.updateUICallback();
             this.state.requestDrawCallback();
             return;

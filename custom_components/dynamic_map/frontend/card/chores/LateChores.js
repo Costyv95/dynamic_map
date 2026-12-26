@@ -1,5 +1,6 @@
 import { choresState, roomChores, choreState } from './Chores.js';
-import { choreRow } from './ChoresPanel.js';
+import { areaSubhead, choreRow } from './ChoresPanel.js';
+import { panelHead } from '../PanelHead.js';
 import { chorePeople, selectedPerson } from './ChoreWho.js';
 
 /**
@@ -7,7 +8,7 @@ import { chorePeople, selectedPerson } from './ChoreWho.js';
  * past its due date (Crumbs `state: late`) from every area, floor-wide ones
  * included, in the room panel (docked on wide cards, a sheet on phones),
  * grouped by room, each with its Done button. A room heading that is on
- * the shown floor opens that room. A room tap, ✕ or Lights mode closes it.
+ * the shown floor opens that room. A room tap, Close or Lights mode closes it.
  */
 
 /** [{key, entry, chores}] with late chores, most late first. */
@@ -76,18 +77,11 @@ export function updateLateChores(host, hass, dock = () => {}) {
         return false;
     }
     const n = list.reduce((s, a) => s + a.chores.length, 0);
-    const head = document.createElement('div');
-    head.className = 'dm-rp-head';
-    head.innerHTML = '<span class="dm-rp-title"></span><span class="dm-rp-count"></span><button class="dm-rp-close" title="Close">✕</button>';
-    head.querySelector('.dm-rp-title').textContent = '⚠️ Late chores';
-    head.querySelector('.dm-rp-count').textContent = `${n} late`;
-    head.querySelector('.dm-rp-close').addEventListener('click', (e) => { e.stopPropagation(); closeLateChores(host); });
+    const head = panelHead('Late chores', `${n} late`, () => closeLateChores(host));
     const person = selectedPerson(host, chorePeople(host, hass));
     const nodes = [head];
     list.forEach(({ key, entry, chores }) => {
-        const sub = document.createElement('div');
-        sub.className = 'dm-rp-subhead';
-        sub.textContent = `${entry.emoji ? entry.emoji + ' ' : ''}${entry.room || key}`;
+        const sub = areaSubhead(entry, key);
         const room = roomFor(host, hass, entry);
         if (room && host.onRoomTap) {
             sub.classList.add('dm-rp-link');

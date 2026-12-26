@@ -59,6 +59,7 @@ export class ShortcutTool {
         if (hit.kind === 'handle' && this.sc && HANDLES.includes(hit.handle)) {
             this.mode = hit.handle === 'ROT' ? 'rotate' : 'resize';
             this.handle = hit.handle;
+            this.pad = hit.pad || [0, 0];   // how far outside the frame the handle is drawn (EditOverlay)
             this.moved = false;
             return true;
         }
@@ -68,7 +69,7 @@ export class ShortcutTool {
             const sc = this.state.shortcuts[idx];
             const layer = (sc.config && sc.config.decor) ? 'decor' : 'objects';
             if (layer !== this.state.activeLayer) return false;
-            if (e.shiftKey && typeof this.state.toggleExtraSelection === 'function') { this.state.toggleExtraSelection(idx); return true; }
+            if ((e.shiftKey || this.state.arm === 'several') && typeof this.state.toggleExtraSelection === 'function') { this.state.toggleExtraSelection(idx); return true; }
             const inSelection = this.selection().includes(idx);
             if (!inSelection) this.select(idx);
             else if (idx !== this.state.selectedShortcutIdx) {
@@ -135,8 +136,8 @@ export class ShortcutTool {
         const l = toLocal(f, pt.x, pt.y, this.canvas.isRotated);
         const h = this.handle;
         const patch = {};
-        if (h.includes('E') || h.includes('W')) patch.w = Math.abs(l.x) * 2;
-        if (h.includes('N') || h.includes('S')) patch.h = Math.abs(l.y) * 2;
+        if (h.includes('E') || h.includes('W')) patch.w = Math.max(1, Math.abs(l.x) - this.pad[0]) * 2;
+        if (h.includes('N') || h.includes('S')) patch.h = Math.max(1, Math.abs(l.y) - this.pad[1]) * 2;
         if (f.proportional) {
             const size = patch.w !== undefined ? patch.w : patch.h;
             patch.w = size; patch.h = size;

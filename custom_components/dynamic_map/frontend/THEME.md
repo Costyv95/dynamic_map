@@ -38,7 +38,7 @@ the main button in `--dm-text`.
 | Token | Default |
 |---|---|
 | `--dm-glass` | card background at 72% |
-| `--dm-glass-strong` | card background at 94% (search box) |
+| `--dm-glass-strong` | card background at 94% |
 | `--dm-glass-border` | divider at 45% |
 | `--dm-blur` | `blur(14px) saturate(1.4)` (the backdrop-filter) |
 | `--dm-shadow` | `0 8px 28px rgba(0,0,0,.18)` |
@@ -116,12 +116,12 @@ point them at its own surface.
 | `--dm-page` | HA page background, behind the editor's panels |
 | `--dm-field` | HA secondary background: inputs, resting buttons, list rows |
 | `--dm-accent-soft` | the accent at 12% (focus ring, badges) |
-| `--dm-tap` | `40px` in the editor |
+| `--dm-tap` | `44px` in the editor |
 
 ## Touch
 
 The rows' controls are 44 px everywhere. Under `(pointer: coarse)` every other control grows to `--dm-tap`
 (`card/TouchStyles.js`). Hover tints apply only under `(hover: hover)`. On a
-narrow card (under 600px wide, or an upright card under 900px such as the wall tablet) the room panel and the long-press menu dock to the
+narrow card (under 600px wide, or an upright card under 900px such as the wall tablet) the map's menu, the room panel and the long-press menu dock to the
 bottom edge as sheets. One-finger drags still scroll a dashboard; pinch
 zooms the map. `prefers-reduced-motion` turns transitions off.

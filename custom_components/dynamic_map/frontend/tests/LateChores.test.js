@@ -80,7 +80,7 @@ describe('late chores list', () => {
         expect(host.roomPanel.querySelector('.dm-chore-done').disabled).toBe(true);   // re-rendered busy
     });
 
-    it('a room heading on this floor opens the room; ✕ and Lights mode close it; the floor chip replaces it', () => {
+    it('a room heading on this floor opens the room; Close and Lights mode close it; the floor chip replaces it', () => {
         const host = makeHost(makeHass(), 400);
         lateChip(host).click();
         const subs = [...host.roomPanel.querySelectorAll('.dm-rp-subhead')];
@@ -95,7 +95,7 @@ describe('late chores list', () => {
         expect(other.zoomOutToDefault).not.toHaveBeenCalled();
         lateChip(other).click();
         other.choresLegend.querySelector('.dm-cl-floor:not(.dm-cl-late)').click();
-        expect(other.roomPanel.querySelector('.dm-rp-title').textContent).toBe('🏠 Second floor');
+        expect(other.roomPanel.querySelector('.dm-rp-title').textContent).toBe('Second floor');
         lateChip(other).click();
         setMapMode(other, 'lights');
         expect(panelOpen(other)).toBe(false);

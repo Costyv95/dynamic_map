@@ -39,6 +39,11 @@ export class EditorStateManager {
         this.splitStart = null;
         this.splitEnd = null;
         
+        // Waiting for the next tap or line on the map: 'split' or 'join' the chosen room, or
+        // 'several': taps add things to the selection. `corner` is the one tapped last, { handle, idx }.
+        this.arm = null;
+        this.corner = null;
+
         // Preview states
         this.previewStateIdx = -1;
         this.lastFetchedVacuumOptions = [];
@@ -55,36 +60,22 @@ export class EditorStateManager {
         if (this.onRevision) this.onRevision();
     }
 
-    undo() {
-        const state = this.historyManager.undo();
-        if (state) {
-            this.rooms = state.rooms;
-            this.shortcuts = state.shortcuts;
-            this.walls = state.walls || [];
-            this.proxies = state.proxies || [];
-            this.selectedRooms = [];
-            this.selectedWallIdx = -1;
-            if(this.updateUICallback) this.updateUICallback();
-            if(this.requestDrawCallback) this.requestDrawCallback();
-            // An undo/redo after a save is an unsaved change too (#1738).
-            if (this.onRevision) this.onRevision();
-        }
-    }
+    undo() { this.restore(this.historyManager.undo()); }
+    redo() { this.restore(this.historyManager.redo()); }
 
-    redo() {
-        const state = this.historyManager.redo();
-        if (state) {
-            this.rooms = state.rooms;
-            this.shortcuts = state.shortcuts;
-            this.walls = state.walls || [];
-            this.proxies = state.proxies || [];
-            this.selectedRooms = [];
-            this.selectedWallIdx = -1;
-            if(this.updateUICallback) this.updateUICallback();
-            if(this.requestDrawCallback) this.requestDrawCallback();
-            // An undo/redo after a save is an unsaved change too (#1738).
-            if (this.onRevision) this.onRevision();
-        }
+    restore(state) {
+        if (!state) return;
+        this.rooms = state.rooms;
+        this.shortcuts = state.shortcuts;
+        this.walls = state.walls || [];
+        this.proxies = state.proxies || [];
+        this.selectedRooms = [];
+        this.selectedWallIdx = -1;
+        this.corner = null;
+        if (this.updateUICallback) this.updateUICallback();
+        if (this.requestDrawCallback) this.requestDrawCallback();
+        // An undo/redo after a save is an unsaved change too (#1738).
+        if (this.onRevision) this.onRevision();
     }
 
     togglePreviewState(idx) {
@@ -113,11 +104,6 @@ export class EditorStateManager {
         return copies[0];
     }
 
-    /**
-     * Delete whatever is currently selected — wall, shortcut (object/decor)
-     * or room(s). Keyboard twin of the sidebar 🗑️ buttons.
-     * Returns true if something was removed.
-     */
     /** Primary first, then the extra selection, all valid. */
     selectionIndices() {
         const out = [];
@@ -134,6 +120,21 @@ export class EditorStateManager {
 
     clearExtraSelection() { this.selectedExtra = []; }
 
+    /** Nothing chosen, nothing being drawn. */
+    clearSelection() {
+        this.selectedShortcutIdx = -1;
+        this.selectedExtra = [];
+        this.selectedRooms = [];
+        this.selectedWallIdx = -1;
+        this.selectedProxyId = null;
+        this.placingProxy = null;
+        this.drawingWall = null;
+        this.wallCursor = null;
+        this.drawingPolygon = null;
+        this.arm = null;
+        this.corner = null;
+    }
+
     /** Shift-click: add, or remove when already selected (promoting an extra if the primary goes). */
     toggleExtraSelection(idx) {
         if (idx === this.selectedShortcutIdx) {
@@ -149,6 +150,7 @@ export class EditorStateManager {
         if (this.requestDrawCallback) this.requestDrawCallback();
     }
 
+    /** Delete what is chosen: a wall, things, rooms or a proxy. Returns true if something was removed. */
     deleteSelection() {
         if (this.activeLayer === 'proxies') {
             if (!this.removeProxy(this.selectedProxyId)) return false;
@@ -167,6 +169,8 @@ export class EditorStateManager {
         } else {
             return false;
         }
+        this.arm = null;
+        this.corner = null;
         this.saveState();
         if (this.updateUICallback) this.updateUICallback();
         if (this.requestDrawCallback) this.requestDrawCallback();
@@ -182,14 +186,9 @@ export class EditorStateManager {
         if (this.activeLayer === layer) return;
         this.activeLayer = layer;
         this.isEditMode = layer === 'rooms';
-        this.selectedShortcutIdx = -1;
-        this.selectedExtra = [];
-        this.selectedWallIdx = -1;
-        this.drawingWall = null;
-        this.drawingPolygon = null;
-        this.selectedProxyId = null;
-        this.placingProxy = null;
-        if (layer !== 'rooms') this.selectedRooms = [];
+        const rooms = layer === 'rooms' ? this.selectedRooms : [];
+        this.clearSelection();
+        this.selectedRooms = rooms;
         if (this.updateUICallback) this.updateUICallback();
         if (this.requestDrawCallback) this.requestDrawCallback();
     }

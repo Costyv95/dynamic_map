@@ -66,7 +66,6 @@ export const CARD_STYLES = `
         width: 24px;
         height: 24px;
         border-radius: 50%;
-        font-size: 12px;
         background: var(--dm-fill);
         transition: background var(--dm-duration) var(--dm-ease);
     }

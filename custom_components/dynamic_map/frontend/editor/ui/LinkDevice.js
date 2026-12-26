@@ -60,15 +60,15 @@ export async function openAddDevice(ctx, entityId = '') {
     const list = el('div.dm-list.dm-object-choice', { role: 'radiogroup', 'aria-label': 'Where it goes' });
     const choice = (value, name, hint) => el('label.dm-list-item', {},
         el('input', { type: 'radio', name: 'dm-object', value, checked: value === to, onChange: () => { to = value; } }),
-        el('span', { style: { flex: '1' } }, name), el('span.dm-hint', {}, hint));
+        el('span', {}, name, hint ? el('span.dm-hint', {}, hint) : null));
     const show = () => {
         const found = id.includes('.') ? objectsFor(id, state, canvas._hass).slice(0, 40) : [];
         to = NEW;
-        list.replaceChildren(choice(NEW, 'A new object', 'its own badge'), ...found.map(({ sc, room }) =>
+        list.replaceChildren(choice(NEW, 'On its own', ''), ...found.map(({ sc, room }) =>
             choice(sc.id, sc.name || OBJECT_KINDS[kindOf(sc)].label, [OBJECT_KINDS[kindOf(sc)].label, room?.name].filter(Boolean).join(' · '))));
     };
-    const pick = textInput({ value: id, placeholder: 'e.g. media_player.living_room', onInput: (v) => { id = v.trim(); show(); } });
-    const body = [entityId ? null : field('Device', app.attachAutocomplete(pick)), field('It belongs to', list)];
+    const pick = textInput({ value: id, placeholder: 'Type its name', onInput: (v) => { id = v.trim(); show(); } });
+    const body = [entityId ? null : field('Device', app.attachAutocomplete(pick)), field('Where it goes', list)];
     show();
     const answer = await openDialog({ title: 'Add a device', body, buttons: [{ label: 'Cancel', value: 'cancel' }, ...(entityId ? [] : [{ label: 'Without a device', value: 'blank' }]), { label: 'Add', value: 'ok', primary: true }] });
     if (answer === 'blank') { app.addObject(); return null; }

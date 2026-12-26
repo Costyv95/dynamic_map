@@ -1,4 +1,4 @@
-import { el, textInput } from './dom.js';
+import { el, button, iconButton, textInput } from './dom.js';
 import { openDialog, toast } from './Dialog.js';
 import { ApiManager } from '../../shared/ApiManager.js';
 
@@ -7,16 +7,15 @@ import { ApiManager } from '../../shared/ApiManager.js';
  * (temperature, pollen, weather…) at the top of the card.
  */
 function row(item = {}) {
-    const r = el('div.outside-row', { style: { display: 'flex', gap: '5px', alignItems: 'center' } },
+    const r = el('div.outside-row', {},
         textInput({ value: item.entity_id || '', placeholder: 'entity_id, e.g. sensor.outdoor_temp', list: 'entityList' }),
-        textInput({ value: item.icon || '', placeholder: '🌡️' }),
+        textInput({ value: item.icon || '', placeholder: 'Icon' }),
         textInput({ value: item.name || '', placeholder: 'Label' }),
         textInput({ value: item.unit !== undefined ? item.unit : '', placeholder: 'Unit' }),
-        textInput({ value: item.attribute || '', placeholder: 'Attr' }),
-        el('button.danger', { type: 'button', title: 'Remove', onClick: () => r.remove() }, '×'));
+        textInput({ value: item.attribute || '', placeholder: 'Attribute' }),
+        iconButton('trash', 'Remove', () => r.remove()));
     const [entity, icon, name, unit, attr] = r.querySelectorAll('input');
     entity.classList.add('o-entity'); icon.classList.add('o-icon'); name.classList.add('o-name'); unit.classList.add('o-unit'); attr.classList.add('o-attr');
-    entity.style.flex = '3'; icon.style.flex = '0 0 52px'; name.style.flex = '2'; unit.style.flex = '0 0 60px'; attr.style.flex = '0 0 72px';
     return r;
 }
 
@@ -46,10 +45,10 @@ export async function openOutsideDialog() {
     try { items = await ApiManager.fetchOutside(); } catch (e) { toast(e.message, 'error', 5000); return; }
     items.forEach(it => rows.appendChild(row(it)));
     if (!items.length) rows.appendChild(row());
-    const v = await openDialog({ title: 'Outside dashboard', width: 720, body: [
-        el('p.dm-hint', {}, 'Shown as a fixed bar at the top of the card. Weather entities show a condition icon and the temperature; leave the label empty to show just the value; "Attr" reads an attribute instead of the state.'),
+    const v = await openDialog({ title: 'Weather and readings on top', width: 720, body: [
+        el('p.dm-hint', {}, 'A weather entity shows its icon and temperature. Without a label only the value shows. Attribute reads that instead of the state.'),
         rows,
-        el('button', { type: 'button', onClick: () => rows.appendChild(row()) }, '＋ Add item')
+        button('Add', () => rows.appendChild(row()), { icon: 'plus' })
     ], buttons: [{ label: 'Cancel', value: 'cancel' }, { label: 'Save', value: 'ok', primary: true }] });
     if (v !== 'ok') return;
     const out = collectRows(rows);

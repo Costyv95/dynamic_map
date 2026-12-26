@@ -47,7 +47,7 @@ class DynamicMapPanel extends HTMLElement {
         this.app = new EditorApp(this.shadowRoot);
         if (this.hosted) this.app.ui.toolbar.addMenuButton(() => this.leave(), { back: true });
         else this.app.ui.toolbar.addMenuButton(() => this.dispatchEvent(new CustomEvent('hass-toggle-menu', { bubbles: true, composed: true })));
-        if (this.scan) { this.app.scan = this.scan; this.app.ui.toolbar.addScanButton(); }
+        if (this.scan) this.app.scan = this.scan;
         this.app.openOn = this.floor;
         this.app.start();
         if (this._hass) this.app.setHass(this._hass);

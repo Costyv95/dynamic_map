@@ -1,4 +1,4 @@
-import { el, section } from './dom.js';
+import { el, button, glyph, iconButton, section } from './dom.js';
 import { toast } from './Dialog.js';
 import { layerOf } from './binding.js';
 import { openAddDevice } from './LinkDevice.js';
@@ -103,18 +103,18 @@ export function renderAreaImport(ctx, room) {
     return section('Devices in this area', [
         rows.length ? el('div.dm-list.dm-device-list', {}, rows) : el('div.dm-hint', {}, 'No devices in this area.'),
         all.length > 40 ? el('div.dm-hint', {}, `…and ${all.length - 40} more`) : null,
-        unplaced.length ? el('button.primary', { type: 'button', onClick: () => importArea(ctx, room) }, `＋ Add all ${unplaced.length} missing as objects`) : null
-    ], { key: 'area-import' });
+        unplaced.length ? button(`Add all ${unplaced.length} that are missing`, () => importArea(ctx, room), { icon: 'plus' }) : null
+    ], { key: 'area-import', open: false });
 }
 
 function deviceRow(ctx, d, isPlaced, canAdd) {
     const tail = isPlaced
-        ? el('span.dm-hint', { title: 'Already on the map: click to select it' }, '✓ on map')
+        ? el('span.dm-hint', {}, glyph('check', 18), 'On the map')
         : canAdd
-            ? el('button', { type: 'button', title: 'Put it on an object in the house, or add it as a new one', onClick: (e) => { e.stopPropagation(); openAddDevice(ctx, d.id); } }, '＋')
+            ? iconButton('plus', `Put ${d.name} on the map`, (e) => { e.stopPropagation(); openAddDevice(ctx, d.id); })
             : el('span.dm-hint', { title: 'Sensors and diagnostics are shown in the card\'s room panel, not as objects' }, d.value);
     const row = el('div.dm-list-item', { title: d.id, onClick: () => { if (isPlaced) selectBadge(ctx, d.id); } },
-        el('span', {}, d.icon), el('span', { style: { flex: '1' } }, d.name), tail);
+        el('span', {}, d.name), tail);
     row.classList.toggle('dm-placed', isPlaced);
     return row;
 }

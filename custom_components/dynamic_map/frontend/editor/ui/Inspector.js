@@ -5,120 +5,79 @@ import { renderWallPanel } from './WallPanel.js';
 import { renderProxyPanel } from './ProxyPanel.js';
 import { renderLayerList } from './LayerList.js';
 import { renderMultiPanel } from './MultiPanel.js';
+import { renderMorePanel } from './MorePanel.js';
+import { renderAddPanel } from './AddPanel.js';
+import { drawHead, headFor } from './SheetHead.js';
+import { bindSheetDrag, bindWidthDrag } from './SheetDrag.js';
 import { isPhone } from '../EditorCanvas.js';
 
+const SETTLE_MS = 220;   // its own movement (editor.css)
+/** What a field on a phone needs the keyboard for: the sheet then takes the screen. */
+const TYPED = 'textarea, input:not([type=checkbox], [type=radio], [type=range], [type=color])';
+
 /**
- * Contextual side panel: shows what is selected on the active layer. On
- * narrow screens it is a bottom sheet with a drag handle (collapsed /
- * half / expanded).
+ * What is chosen, or the list to choose from. Beside the map on a wide screen;
+ * on a phone a sheet over it, as high as `sheet` says: 'peek' (its head only),
+ * 'half' or 'full'.
  */
 export class Inspector {
     constructor(root, app) {
         this.root = root;
         this.app = app;
         this.state = app.state;
-        this.handle = el('div.dm-inspector-handle', { onClick: () => this.cycle() }, el('span.dm-inspector-title', {}, 'Inspector'));
+        this.head = el('div.dm-head');
         this.body = el('div.dm-inspector-body');
         this.resizer = el('div.dm-inspector-resizer', { title: 'Drag to resize the panel' });
-        root.append(this.resizer, this.handle, this.body);
-        // On a phone the map gets the screen: the sheet starts as a handle and opens on a selection.
-        if (isPhone()) root.classList.add('dm-collapsed');
-        this.bindSheetDrag();
-        this.bindWidthDrag();
+        root.append(this.resizer, this.head, this.body);
+        this.setSheet('peek');
+        bindSheetDrag(this);
+        bindWidthDrag(this);
+        this.body.addEventListener('focusin', (e) => { if (isPhone() && e.target.matches(TYPED)) this.setSheet('full'); });
     }
 
-    /** Desktop: drag the panel's left edge to change its width (remembered). */
-    bindWidthDrag() {
-        const appRoot = this.root.closest('.dm-app') || this.root.parentElement;
-        const saved = parseInt(localStorage.getItem('dm_inspector_w'));
-        if (saved >= 260 && appRoot) appRoot.style.setProperty('--dm-inspector-w', `${saved}px`);
-        let start = null;
-        this.resizer.addEventListener('pointerdown', (e) => {
-            start = { x: e.clientX, w: this.root.getBoundingClientRect().width };
-            this.resizer.setPointerCapture(e.pointerId);
-            e.preventDefault();
-        });
-        this.resizer.addEventListener('pointermove', (e) => {
-            if (!start || !appRoot) return;
-            const w = Math.max(260, Math.min(window.innerWidth * 0.6, start.w - (e.clientX - start.x)));
-            appRoot.style.setProperty('--dm-inspector-w', `${Math.round(w)}px`);
-        });
-        this.resizer.addEventListener('pointerup', (e) => {
-            if (!start) return;
-            start = null;
-            this.resizer.releasePointerCapture(e.pointerId);
-            localStorage.setItem('dm_inspector_w', String(Math.round(this.root.getBoundingClientRect().width)));
-            this.app.canvas.layout();
-        });
+    setSheet(height) {
+        this.sheet = height;
+        this.root.dataset.sheet = height;
+        this.root.style.removeProperty('--sheet');
+        if (!this.lastKey) return;
+        this.drawHead();
+        // Once it has settled, what is chosen shows beside it.
+        clearTimeout(this.settling);
+        if (height !== 'full') this.settling = setTimeout(() => this.app.canvas.reveal(this.covers()), SETTLE_MS);
     }
 
-    cycle() {
-        const r = this.root;
-        if (r.classList.contains('dm-collapsed')) { r.classList.remove('dm-collapsed'); }
-        else if (r.classList.contains('dm-expanded')) { r.classList.remove('dm-expanded'); r.classList.add('dm-collapsed'); }
-        else { r.classList.add('dm-expanded'); }
-        setTimeout(() => this.app.canvas.layout(), 220);
+    toggle() { this.setSheet(this.sheet === 'peek' ? 'half' : 'peek'); }
+
+    drawHead() {
+        drawHead(this.head, headFor(this.app.ctx(), this.app.ui.panel), { open: !isPhone() || this.sheet !== 'peek', toggle: () => this.toggle() });
     }
 
-    /** Swipe the handle up/down to expand/collapse the sheet. */
-    bindSheetDrag() {
-        let startY = null;
-        this.handle.addEventListener('pointerdown', (e) => { startY = e.clientY; });
-        this.handle.addEventListener('pointerup', (e) => {
-            if (startY === null) return;
-            const dy = e.clientY - startY;
-            startY = null;
-            if (Math.abs(dy) < 24) return;
-            const r = this.root;
-            if (dy < 0) { r.classList.remove('dm-collapsed'); if (!r.classList.contains('dm-expanded')) r.classList.add('dm-expanded'); }
-            else { r.classList.remove('dm-expanded'); r.classList.add('dm-collapsed'); }
-            setTimeout(() => this.app.canvas.layout(), 220);
-        });
+    /** How much of the map the sheet covers beyond its resting strip, in pixels. */
+    covers() {
+        const map = this.app.container.getBoundingClientRect();
+        return isPhone() ? Math.max(0, map.bottom - this.root.getBoundingClientRect().top) : 0;
     }
 
-    /** Open the sheet when something gets selected on a phone. */
-    reveal() {
-        if (this.root.classList.contains('dm-collapsed')) {
-            this.root.classList.remove('dm-collapsed');
-            setTimeout(() => this.app.canvas.layout(), 220);
-        }
-    }
-
-    titleFor() {
-        const { state } = this;
-        if (state.selectedShortcutIdx !== -1 && state.selectionIndices().length > 1) return `${state.selectionIndices().length} objects`;
-        if (state.selectedShortcutIdx !== -1 && state.shortcuts[state.selectedShortcutIdx]) return state.shortcuts[state.selectedShortcutIdx].name || 'Object';
-        if (state.activeLayer === 'walls') return state.selectedWallIdx !== -1 ? `Wall ${state.selectedWallIdx + 1}` : 'Walls';
-        if (state.selectedRooms.length === 1) return state.rooms[state.selectedRooms[0]]?.name || 'Room';
-        if (state.selectedRooms.length > 1) return `${state.selectedRooms.length} rooms`;
-        return { rooms: 'Rooms', objects: 'Devices', decor: 'Furniture', proxies: 'Bluetooth proxies' }[state.activeLayer] || 'Inspector';
+    content(ctx) {
+        const { state } = this, { panel } = this.app.ui, sc = state.shortcuts[state.selectedShortcutIdx];
+        if (panel === 'more') return renderMorePanel(ctx);
+        if (panel === 'add') return renderAddPanel(ctx);
+        if (sc) return state.selectionIndices().length > 1 ? renderMultiPanel(ctx) : renderShortcutPanel(ctx, sc);
+        if (state.activeLayer === 'walls') return renderWallPanel(ctx);
+        if (state.activeLayer === 'proxies') return renderProxyPanel(ctx);
+        if (state.selectedRooms.length) return renderRoomPanel(ctx);
+        return state.activeLayer === 'rooms' ? renderRoomsOverview(ctx) : renderLayerList(ctx, state.activeLayer);
     }
 
     render() {
-        const { state, app } = this;
-        const ctx = app.ctx();
-        // Keep the scroll position across re-renders of the same selection.
-        const key = `${state.activeLayer}:${state.selectedShortcutIdx}:${state.selectedRooms.join(',')}:${state.selectedWallIdx}:${state.selectedProxyId}`;
+        const { state } = this;
+        // The same thing drawn again keeps its place in the list.
+        const key = [this.app.ui.panel, state.activeLayer, state.selectedShortcutIdx, state.selectedRooms, state.selectedWallIdx, state.selectedProxyId].join(':');
         const scroll = this.lastKey === key ? this.body.scrollTop : 0;
         this.lastKey = key;
+        this.drawHead();
         clear(this.body);
-        this.handle.querySelector('.dm-inspector-title').textContent = this.titleFor();
-
-        let content;
-        if (state.selectedShortcutIdx !== -1 && state.shortcuts[state.selectedShortcutIdx] && state.selectionIndices().length > 1) {
-            content = renderMultiPanel(ctx);
-        } else if (state.selectedShortcutIdx !== -1 && state.shortcuts[state.selectedShortcutIdx]) {
-            content = renderShortcutPanel(ctx, state.shortcuts[state.selectedShortcutIdx]);
-        } else if (state.activeLayer === 'walls') {
-            content = renderWallPanel(ctx);
-        } else if (state.activeLayer === 'proxies') {
-            content = renderProxyPanel(ctx);
-        } else if (state.activeLayer === 'rooms') {
-            content = state.selectedRooms.length ? renderRoomPanel(ctx) : renderRoomsOverview(ctx);
-        } else {
-            content = renderLayerList(ctx, state.activeLayer);
-        }
-        append(this.body, content);
+        append(this.body, this.content(this.app.ctx()));
         this.body.scrollTop = scroll;
     }
 }

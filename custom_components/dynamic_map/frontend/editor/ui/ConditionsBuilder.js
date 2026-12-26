@@ -1,4 +1,4 @@
-import { el, textInput, select } from './dom.js';
+import { el, button, iconButton, textInput, select } from './dom.js';
 
 const OPS = ['==', '!=', '<', '<=', '>', '>=', 'between'].map(v => ({ value: v, label: v }));
 
@@ -37,15 +37,15 @@ function firstLeaf(g) {
 function renderGroup(group, parent, h) {
     const rules = group.rules || (group.rules = []);
     const opSwitch = el('div.dm-segmented', {}, ['AND', 'OR'].map(op => el('button.dm-seg', {
-        type: 'button', class: `dm-seg ${(group.type || 'AND') === op ? 'active' : ''}`, onClick: () => { group.type = op; h.onStructure(); }
+        type: 'button', 'aria-pressed': String((group.type || 'AND') === op), onClick: () => { group.type = op; h.onStructure(); }
     }, op === 'AND' ? 'All of' : 'Any of')));
     const head = el('div', { style: { display: 'flex', alignItems: 'center', gap: '8px' } }, opSwitch,
-        parent ? el('button.ghost', { type: 'button', title: 'Remove group', onClick: () => { parent.rules.splice(parent.rules.indexOf(group), 1); h.onStructure(); } }, '✕') : null);
+        parent ? iconButton('trash', 'Remove group', () => { parent.rules.splice(parent.rules.indexOf(group), 1); h.onStructure(); }) : null);
     const rows = rules.length ? rules.map((rule, idx) => rule.rules ? renderGroup(rule, group, h) : renderLeaf(rule, rules, idx, h))
         : [el('div.dm-empty', {}, 'No rules: this state never matches.')];
     const controls = el('div.dm-row', {},
-        el('button', { type: 'button', onClick: () => { rules.push({ state_entity: '', operator: '==', value: '' }); h.onStructure(); } }, '＋ Rule'),
-        el('button', { type: 'button', onClick: () => { rules.push({ type: 'AND', rules: [{ state_entity: '', operator: '==', value: '' }] }); h.onStructure(); } }, '＋ Group'));
+        button('Rule', () => { rules.push({ state_entity: '', operator: '==', value: '' }); h.onStructure(); }, { icon: 'plus' }),
+        button('Group', () => { rules.push({ type: 'AND', rules: [{ state_entity: '', operator: '==', value: '' }] }); h.onStructure(); }, { icon: 'plus' }));
     return el('div.dm-card', {}, head, el('div', { style: { display: 'flex', flexDirection: 'column', gap: '4px', paddingLeft: '6px', borderLeft: '2px solid var(--dm-border)' } }, rows), controls);
 }
 
@@ -58,5 +58,5 @@ function renderLeaf(rule, rules, idx, h) {
     op.style.flex = '0 0 96px';
     val.style.flex = '0 0 90px';
     return el('div', { style: { display: 'flex', gap: '4px', alignItems: 'center' } }, entity, op, val,
-        el('button.ghost', { type: 'button', title: 'Remove rule', onClick: () => { rules.splice(idx, 1); h.onStructure(); } }, '✕'));
+        iconButton('trash', 'Remove rule', () => { rules.splice(idx, 1); h.onStructure(); }));
 }

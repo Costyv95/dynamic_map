@@ -1,9 +1,9 @@
 import { snapWallPoint, WALL_DEFAULT_THICKNESS, WALL_DEFAULT_COLOR } from '../../shared/WallGeometry.js';
 
 /**
- * Walls layer: click to drop corners while drawing (axis-snapped unless
- * Shift; Enter commits, Escape cancels), drag a corner handle to reshape,
- * drag the body to move, click to select.
+ * Walls layer: taps drop corners while drawing (axis-snapped unless
+ * Shift; `finish` or Enter, `cancel` or Escape), drag a corner handle to reshape,
+ * drag the body to move, tap to select.
  */
 export class WallTool {
     constructor(canvas, state) {
@@ -20,13 +20,7 @@ export class WallTool {
 
     onDown(e, hit, pt) {
         const state = this.state;
-        if (state.drawingWall) {
-            const raw = this.pct(pt);
-            const prev = state.drawingWall[state.drawingWall.length - 1];
-            state.drawingWall.push(this.snapped(prev, raw, e));
-            state.requestDrawCallback();
-            return true;
-        }
+        if (state.drawingWall) return false;   // a tap drops a corner (onClick), a drag moves the map
         if (hit.kind === 'handle' && hit.handle === 'wall-vertex') {
             this.mode = 'vertex';
             this.vertexIdx = hit.vertexIdx;
@@ -37,6 +31,7 @@ export class WallTool {
             state.selectedWallIdx = hit.wallIdx;
             state.selectedShortcutIdx = -1;
             state.selectedRooms = [];
+            state.corner = null;
             this.mode = 'body';
             this.last = pt;
             this.moved = false;
@@ -44,12 +39,21 @@ export class WallTool {
             state.requestDrawCallback();
             return true;
         }
-        if (state.selectedWallIdx !== -1) {
-            state.selectedWallIdx = -1;
-            state.updateUICallback();
-            state.requestDrawCallback();
-        }
         return false;
+    }
+
+    /** A tap on the map: the next corner, or nothing chosen. */
+    onClick(e, pt) {
+        const state = this.state, wall = state.drawingWall;
+        if (wall) {
+            wall.push(this.snapped(wall[wall.length - 1], this.pct(pt), e));
+        } else {
+            if (state.selectedWallIdx === -1) return;
+            state.selectedWallIdx = -1;
+            state.corner = null;
+        }
+        state.updateUICallback();
+        state.requestDrawCallback();
     }
 
     onHover(e, pt) {
@@ -90,34 +94,39 @@ export class WallTool {
         const was = this.mode;
         this.mode = null;
         if (!was) return false;
-        if (this.moved) {
-            this.state.saveState();
-            this.state.updateUICallback();
-        }
+        if (this.moved) this.state.saveState();
+        else if (was === 'vertex') this.state.corner = { handle: 'wall-vertex', idx: this.vertexIdx };
+        this.state.updateUICallback();
         this.state.requestDrawCallback();
         return true;
     }
 
     onKey(e) {
+        if (!this.state.drawingWall || !['Enter', 'Escape'].includes(e.key)) return false;
+        if (e.key === 'Enter') this.finish(); else this.cancel();
+        return true;
+    }
+
+    /** The wall as drawn, when it has two corners or more. */
+    finish() {
         const state = this.state;
-        if (!state.drawingWall) return false;
-        if (e.key === 'Enter') {
-            if (state.drawingWall.length >= 2) {
-                state.walls.push({
-                    id: `wall_${Date.now()}`, points: state.drawingWall,
-                    thickness: state.lastWallThickness || WALL_DEFAULT_THICKNESS,
-                    color: state.lastWallColor || WALL_DEFAULT_COLOR
-                });
-                state.selectedWallIdx = state.walls.length - 1;
-                state.saveState();
-            }
-        } else if (e.key !== 'Escape') {
-            return false;
+        if (state.drawingWall.length >= 2) {
+            state.walls.push({
+                id: `wall_${Date.now()}`, points: state.drawingWall,
+                thickness: state.lastWallThickness || WALL_DEFAULT_THICKNESS,
+                color: state.lastWallColor || WALL_DEFAULT_COLOR
+            });
+            state.selectedWallIdx = state.walls.length - 1;
+            state.saveState();
         }
+        this.cancel();
+    }
+
+    cancel() {
+        const state = this.state;
         state.drawingWall = null;
         state.wallCursor = null;
         state.updateUICallback();
         state.requestDrawCallback();
-        return true;
     }
 }

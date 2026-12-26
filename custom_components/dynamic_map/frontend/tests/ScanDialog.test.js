@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { openScanDialog } from '../editor/ui/ScanDialog.js';
-import { Toolbar } from '../editor/ui/Toolbar.js';
+import { renderMorePanel } from '../editor/ui/MorePanel.js';
 import { setUiRoot } from '../editor/ui/Dialog.js';
 
 /** A phone that films: its recordings, and what it was asked. */
@@ -67,13 +67,9 @@ describe('filming the house from the editor', () => {
         expect(document.querySelector('.dm-toast').textContent).toBe('Portal may not use the camera.');
     });
 
-    it('has a button only where the host can film', () => {
-        const root = document.createElement('div');
-        const state = { activeLayer: 'rooms', historyManager: { canUndo: () => false, canRedo: () => false } };
-        const bar = new Toolbar(root, { ...app(phone()), state, canvas: { activeMode: 'horizontal' } });
-        expect(root.textContent).not.toContain('Scan');
-        bar.addScanButton();
-        bar.addScanButton();
-        expect(root.querySelectorAll('[title^="Film the house"]')).toHaveLength(1);
+    it('is offered only where the host can film', () => {
+        const canvas = { activeMode: 'horizontal', rotationMode: 'auto', flips: {} };
+        const more = (scan) => renderMorePanel({ app: app(scan), canvas, state: {} }).filter(Boolean).map(part => part.textContent).join();
+        expect([more(null), more(phone())].map(text => text.includes('Scan a room'))).toEqual([false, true]);
     });
 });

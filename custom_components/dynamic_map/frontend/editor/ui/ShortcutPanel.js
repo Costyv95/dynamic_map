@@ -1,11 +1,11 @@
-import { el, field, section, textInput, select, checkbox, colorInput, numberInput } from './dom.js';
-import { OBJECT_KINDS, drawnKind, isDrawnKind, kindOf } from '../../shared/ObjectKinds.js';
+import { el, button, field, section, textInput, select, checkbox, colorInput, numberInput } from './dom.js';
+import { OBJECT_KINDS, drawnKind, isDrawnKind } from '../../shared/ObjectKinds.js';
 import { withParts } from '../../shared/ObjectParts.js';
-import { confirmDialog, toast } from './Dialog.js';
+import { toast } from './Dialog.js';
 import { readProp, writeProp, overrideBadge, previewState, layerOf } from './binding.js';
 import { SHORTCUT_TYPES } from './Presets.js';
 import { applyTypePreset } from '../../shared/DeviceBadge.js';
-import { renderSizePanel } from './SizePanel.js';
+import { renderLayoutFields, renderSizePanel } from './SizePanel.js';
 import { renderActionsPanel } from './ActionsPanel.js';
 import { renderStatesPanel } from './StatesPanel.js';
 import { renderVacuumPanel } from './VacuumPanel.js';
@@ -13,26 +13,23 @@ import { unitsFor } from '../../shared/FloorPlan.js';
 import { ApiManager } from '../../shared/ApiManager.js';
 import { openRawJson } from './RawJsonDialog.js';
 
-/** The inspector for a selected object or decor item. */
+/** The inspector for a chosen thing: what it is and its size first, then what is changed seldom, folded. */
 export function renderShortcutPanel(ctx, sc) {
     const { state } = ctx;
     if (!sc.config) sc.config = {};
-    const decor = layerOf(sc) === 'decor';
-    const st = previewState(sc, state);
-    const parts = [
-        st ? el('div.dm-badge', { style: { alignSelf: 'flex-start' } }, `Editing state: ${st.name || 'state'}`,
-            el('button', { type: 'button', onClick: () => { state.togglePreviewState(state.previewStateIdx); ctx.refresh(); } }, '× stop')) : null,
+    const decor = layerOf(sc) === 'decor', st = previewState(sc, state);
+    return [
+        st ? el('div.dm-note', {}, `Editing how it looks when "${st.name || 'this state'}".`,
+            button('Stop', () => { state.togglePreviewState(state.previewStateIdx); ctx.refresh(); })) : null,
         renderIdentity(ctx, sc, decor),
-        decor ? renderFurniture(ctx, sc) : null,
-        decor && drawnKind(sc) ? null : renderLook(ctx, sc),
         renderSizePanel(ctx, sc),
+        decor && drawnKind(sc) ? null : renderLook(ctx, sc),
         sc.type === 'sensor' && !decor ? renderSensorFields(ctx, sc) : null,
         sc.type === 'vacuum' && !decor ? renderVacuumPanel(ctx, sc) : null,
         !decor || sc.entity_id ? renderActionsPanel(ctx, sc) : null,
         !decor || sc.entity_id ? renderStatesPanel(ctx, sc) : null,
-        renderFooter(ctx, sc)
+        renderAdvanced(ctx, sc, decor)
     ];
-    return parts;
 }
 
 const kindOptions = (keep) => Object.entries(OBJECT_KINDS).filter(([k, v]) => keep(k) && v.group !== 'clutter').map(([value, { label }]) => ({ value, label }));
@@ -46,31 +43,41 @@ function wholes(state, sc) {
 function renderIdentity(ctx, sc, decor) {
     const { state, app } = ctx;
     const commit = () => { state.saveState(); state.requestDrawCallback(); };
-    const entity = textInput({ value: sc.entity_id || '', placeholder: 'e.g. light.desk_lamp', list: 'entityList',
+    const device = textInput({ value: sc.entity_id || '', placeholder: decor ? 'None. Type a name to find one' : 'Type a name to find one',
         onInput: (v) => { retargetEntity(sc, v); state.requestDrawCallback(); }, onChange: () => { commit(); ctx.refresh(); } });
-    const entityField = app.attachAutocomplete(entity);
-    const parents = [{ value: 'home', label: 'Home (global)' }, { value: `floor_${state.activeFloor}`, label: `This floor (Floor ${state.activeFloor})` },
-        ...state.rooms.map(r => ({ value: r.id, label: `Room: ${r.name || 'Unnamed'}` }))];
-    return section('Object', [
+    return section('What it is', [
         field('Name', textInput({ value: sc.name || '', placeholder: 'e.g. Desk lamp', onInput: (v) => { sc.name = v; state.requestDrawCallback(); }, onChange: () => { commit(); ctx.syncLists(); } })),
-        field('Entity', entityField, { hint: decor ? 'A Home Assistant device that belongs to this: its state then shows on it, and a tap works what is safe to tap (never a lock or a valve).' : 'The Home Assistant entity this badge shows and controls.' }),
-        decor ? null : field('What it is', select([{ value: '', label: 'Not said' }, ...kindOptions(k => !isDrawnKind(k))], sc.kind || '', (v) => { if (v) sc.kind = v; else delete sc.kind; commit(); ctx.refresh(); })),
-        field('Part of', select(wholes(state, sc), sc.part_of || '', (v) => { if (v) sc.part_of = v; else delete sc.part_of; commit(); }), { hint: 'A part moves and turns with what it belongs to.' }),
-        decor ? null : field('Type', select(SHORTCUT_TYPES, sc.type || 'generic', (v) => { applyTypePreset(sc, v); commit(); ctx.refresh(); }),
-            { hint: 'Picking a type fills in sensible states and actions once; you can change them below.' }),
-        decor ? null : field('Belongs to', select(parents, sc.parent || 'home', (v) => { sc.parent = v; commit(); })),
-        decor ? null : field('Availability entity (optional)', textInput({ value: sc.config.availability_entity || '', placeholder: 'e.g. button.desk_lamp_identify', list: 'entityList',
-            onChange: (v) => writeProp(ctx, sc, 'availability_entity', v || undefined) }),
-            { hint: 'Greys the badge out when this entity is unavailable.' })
-    ], { key: 'sc-identity' });
+        decor ? drawingFields(ctx, sc) : null,
+        field(decor ? 'Device in it' : 'Device', app.attachAutocomplete(device), { hint: decor && !sc.entity_id ? 'With one, it shows whether that is on, and a tap switches what is safe to switch.' : null }),
+        decor ? null : field('Kind', select([{ value: '', label: 'Not said' }, ...kindOptions(k => !isDrawnKind(k))], sc.kind || '', (v) => { if (v) sc.kind = v; else delete sc.kind; commit(); ctx.refresh(); }))
+    ], { key: 'sc-what' });
+}
+
+/** What nearly nobody needs: how it hangs together with other things, the two layouts, its inner picture, its data. */
+function renderAdvanced(ctx, sc, decor) {
+    const { state } = ctx;
+    const commit = () => { state.saveState(); state.requestDrawCallback(); };
+    const parents = [{ value: 'home', label: 'The whole home' }, { value: `floor_${state.activeFloor}`, label: ctx.app.floorLabel(state.activeFloor) },
+        ...state.rooms.map(r => ({ value: r.id, label: r.name || 'Unnamed room' }))];
+    return section('Advanced', [
+        field('Part of', select(wholes(state, sc), sc.part_of || '', (v) => { if (v) sc.part_of = v; else delete sc.part_of; commit(); }), { hint: 'It then moves and turns with that.' }),
+        decor ? null : [
+            field('Type', select(SHORTCUT_TYPES, sc.type || 'generic', (v) => { applyTypePreset(sc, v); commit(); ctx.refresh(); }), { hint: 'Another type fills in its usual looks and actions.' }),
+            field('Belongs to', select(parents, sc.parent || 'home', (v) => { sc.parent = v; commit(); })),
+            field('Greyed out while this is unavailable', textInput({ value: sc.config.availability_entity || '', placeholder: 'e.g. button.desk_lamp_identify', list: 'entityList',
+                onChange: (v) => writeProp(ctx, sc, 'availability_entity', v || undefined) }))
+        ],
+        renderLayoutFields(ctx, sc),
+        button('Edit as JSON', () => openRawJson(ctx, sc), { icon: 'code' })
+    ], { key: 'sc-advanced', open: false });
 }
 
 /**
  * Decor drawn by shared/Furniture.js: pick a kind (or a picture), plus the
- * few knobs that change how a kind draws. Picking a kind on a fresh item
- * sizes it to that kind's usual size.
+ * few knobs that change how a kind draws. An item still at its kind's usual
+ * size takes that of the new one.
  */
-function renderFurniture(ctx, sc) {
+function drawingFields(ctx, sc) {
     const { state } = ctx;
     const cfg = sc.config;
     const opts = () => (cfg.furniture_opts = cfg.furniture_opts || {});
@@ -90,7 +97,7 @@ function renderFurniture(ctx, sc) {
             sc.kind = v;
             cfg.shape = 'rect'; cfg.transparent = true; cfg.proportional = false;
             if (untouched) { [sc.scaleX, sc.scaleY] = usual(v).map(u => u / 24); }
-            if (sc.name === 'New decor' || !sc.name || (prev && sc.name === OBJECT_KINDS[prev].label)) sc.name = OBJECT_KINDS[v].label;
+            if (!sc.name || (prev && sc.name === OBJECT_KINDS[prev].label)) sc.name = OBJECT_KINDS[v].label;
         } else {
             delete sc.kind; delete cfg.furniture_opts;
         }
@@ -99,9 +106,8 @@ function renderFurniture(ctx, sc) {
     const kind = drawnKind(sc) || '';
     const o = cfg.furniture_opts || {};
     const isDoor = kind === 'door' || kind === 'double_door';
-    return section('Drawing', [
-        field('Draw as', select([{ value: '', label: 'Picture / texture' }, ...kindOptions(isDrawnKind)], kind, pick),
-            { hint: 'Furniture, doors and windows are drawn from their size, in the floor\'s colours. Rotate them with the size handles.' }),
+    return [
+        field('Drawn as', select([{ value: '', label: 'Its own picture' }, ...kindOptions(isDrawnKind)], kind, pick)),
         kind ? checkbox(isDoor ? 'Hinge on the right' : 'Mirror', !!o.mirror, (on) => setOpt('mirror', on || undefined)) : null,
         isDoor ? field('Cut the wall (thickness)', numberInput({ value: o.cut, min: 0, step: 1, placeholder: '0 = the wall already has a gap', onChange: (v) => setOpt('cut', v > 0 ? v : undefined) }),
             { hint: 'Paints the wall under the doorway away, so a door can sit on an unbroken wall.' }) : null,
@@ -110,7 +116,7 @@ function renderFurniture(ctx, sc) {
         kind === 'sofa' ? field('Seats', numberInput({ value: o.seats, min: 1, max: 6, step: 1, placeholder: 'auto', onChange: (v) => setOpt('seats', v) })) : null,
         kind === 'dining_table' ? field('Chairs per long side', numberInput({ value: o.per_side, min: 1, max: 6, step: 1, placeholder: 'auto', onChange: (v) => setOpt('per_side', v) })) : null,
         kind === 'table' || kind === 'dining_table' || kind === 'rug' ? checkbox('Round', !!o.round, (on) => setOpt('round', on || undefined)) : null
-    ], { key: 'sc-furniture' });
+    ];
 }
 
 /** Changing the entity also re-points states/actions that followed the old one. */
@@ -125,7 +131,7 @@ function renderLook(ctx, sc) {
     const { state } = ctx;
     const badge = (prop) => overrideBadge(ctx, sc, prop);
     const tilingVal = readProp(sc, state, 'image_tiling', undefined);
-    const genBtn = el('button', { type: 'button', onClick: () => generateTexture(ctx, sc, genBtn) }, '✨ Generate texture from description');
+    const genBtn = button('Make a picture from the description', () => generateTexture(ctx, sc, genBtn));
     return section('Look', [
         el('div.dm-row', {},
             field('Shape', select([{ value: 'circle', label: 'Circle' }, { value: 'rect', label: 'Rectangle' }], readProp(sc, state, 'shape', sc.shape || 'circle'),
@@ -134,7 +140,7 @@ function renderLook(ctx, sc) {
                 (v) => { writeProp(ctx, sc, 'color', v, { commit: false }); localStorage.setItem('lastShortcutColor', v); },
                 (v) => { writeProp(ctx, sc, 'color', v); ctx.refresh(); }), { badge: badge('color') })),
         el('div.dm-row', {},
-            field('Icon', textInput({ value: readProp(sc, state, 'icon', ''), placeholder: '💡, mdi:lamp or empty', list: 'iconList',
+            field('Icon', textInput({ value: readProp(sc, state, 'icon', ''), placeholder: 'mdi:lamp, or empty', list: 'iconList',
                 onInput: (v) => writeProp(ctx, sc, 'icon', v, { commit: false }), onChange: (v) => { writeProp(ctx, sc, 'icon', v); ctx.refresh(); } }), { badge: badge('icon') }),
             field('Image', textInput({ value: readProp(sc, state, 'image', ''), placeholder: '/local/img.png (beats the icon)', list: 'iconList',
                 onInput: (v) => writeProp(ctx, sc, 'image', v, { commit: false }), onChange: (v) => { writeProp(ctx, sc, 'image', v); ctx.refresh(); } }), { badge: badge('image') })),
@@ -148,7 +154,7 @@ function renderLook(ctx, sc) {
         field('Description for texture generation', textInput({ value: sc.description || '', placeholder: 'e.g. a pink flamingo-shaped table lamp',
             onInput: (v) => { sc.description = v; }, onChange: () => state.saveState() })),
         genBtn
-    ], { key: 'sc-look' });
+    ], { key: 'sc-look', open: false });
 }
 
 async function generateTexture(ctx, sc, btn) {
@@ -157,7 +163,7 @@ async function generateTexture(ctx, sc, btn) {
     const st = previewState(sc, ctx.state);
     btn.disabled = true;
     const label = btn.textContent;
-    btn.textContent = '⏳ Generating… this can take a minute';
+    btn.textContent = 'Drawing it. This can take a minute…';
     try {
         const result = await ApiManager.generateTexture(description, {
             stateDescription: st?.description || undefined,
@@ -187,17 +193,5 @@ function renderSensorFields(ctx, sc) {
             onChange: (v) => writeProp(ctx, sc, 'humidity_entity', v || undefined) }), { badge: badge('humidity_entity'), hint: 'Tap the pill on the dashboard to switch between the two readings.' }),
         field('Value template', textInput({ value: readProp(sc, state, 'value_template', ''), placeholder: "{states('sensor.entity')}°C", mono: true,
             onChange: (v) => writeProp(ctx, sc, 'value_template', v || undefined) }), { badge: badge('value_template') })
-    ], { key: 'sc-sensor' });
-}
-
-function renderFooter(ctx, sc) {
-    const { state } = ctx;
-    return el('div.dm-row', {},
-        el('button', { type: 'button', title: 'Duplicate next to the original', onClick: () => { state.duplicateSelection(); ctx.select(); } }, '⧉ Duplicate'),
-        el('button', { type: 'button', onClick: () => openRawJson(ctx, sc) }, '{ } JSON'),
-        el('button.danger', { type: 'button', onClick: async () => {
-            if (!(await confirmDialog('Delete object', `Delete "${sc.name || 'this object'}"? Undo is available afterwards.`, { okLabel: 'Delete', danger: true }))) return;
-            state.deleteSelection();
-            ctx.select();
-        } }, '🗑 Delete'));
+    ], { key: 'sc-sensor', open: false });
 }

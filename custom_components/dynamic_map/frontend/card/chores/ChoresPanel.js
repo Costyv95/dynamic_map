@@ -1,5 +1,6 @@
 import { roomChores, sortedChores, lastDoneText, choreStatus } from './Chores.js';
 import { chorePeople, selectedPerson } from './ChoreWho.js';
+import { panelHead } from '../PanelHead.js';
 
 /**
  * Room panel body in Chores mode: one row per Crumbs chore with its
@@ -12,15 +13,19 @@ import { chorePeople, selectedPerson } from './ChoreWho.js';
  */
 const BUSY_MS = 15000;
 
-export function choresHeader(host, room, entry) {
-    const h = document.createElement('div');
-    h.className = 'dm-rp-head';
-    h.innerHTML = `<span class="dm-rp-title"></span><span class="dm-rp-count"></span><button class="dm-rp-close" title="Close">✕</button>`;
-    h.querySelector('.dm-rp-title').textContent = `${entry && entry.emoji ? entry.emoji + ' ' : ''}${room.name || (entry && entry.room) || 'Room'}`;
+const titled = (entry, name) => `${entry && entry.emoji ? entry.emoji + ' ' : ''}${name}`;   // the emoji is the person's own, from Crumbs
+
+export function choresHeader(host, room, entry, onClose = () => host.zoomOutToDefault()) {
     const n = entry ? (Number(entry.overdue) || 0) + (Number(entry.due) || 0) : 0;
-    h.querySelector('.dm-rp-count').textContent = n ? `${n} to do` : '';
-    h.querySelector('.dm-rp-close').addEventListener('click', () => host.zoomOutToDefault());
-    return h;
+    return panelHead(titled(entry, room.name || (entry && entry.room) || 'Room'), n ? `${n} to do` : '', onClose);
+}
+
+/** The heading of one area in a house-wide list. */
+export function areaSubhead(entry, key) {
+    const sub = document.createElement('div');
+    sub.className = 'dm-rp-subhead';
+    sub.textContent = titled(entry, entry.room || key);
+    return sub;
 }
 
 /** The panel's nodes after the grip: header, then the chore list or a hint. */
@@ -92,7 +97,7 @@ export function choreRow(host, chore, person, now = new Date()) {
     if (person || busy) {
         const b = document.createElement('button');
         b.className = 'dm-rp-btn dm-chore-done';
-        b.textContent = busy ? `✓ ${busy.name || 'Done'}` : `Done · ${person.name}`;
+        b.textContent = busy ? `Done by ${busy.name || 'you'}` : `Done · ${person.name}`;
         b.title = person ? `${person.name} did "${chore.title}"` : '';
         b.disabled = !!busy;
         b.classList.toggle('dm-on', !!busy);

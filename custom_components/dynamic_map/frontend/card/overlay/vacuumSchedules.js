@@ -1,3 +1,5 @@
+import { icon } from '../../shared/Icons.js';
+
 /**
  * Vacuum cleaning schedules: a bottom sheet listing the vacuum's schedules
  * (switch on/off, edit, delete) with a form to add or change one. HA owns
@@ -73,7 +75,7 @@ export function showSchedulesSheet(mapContext, target, act = {}) {
     const ui = h('div', 'dm-room-select dm-sched');
     mapContext.schedulesUI = ui;
     const call = (service, data) => mapContext._hass.callService('dynamic_map', service, data)
-        .catch(err => { status.textContent = `⚠ ${err?.message || err}`; throw err; });
+        .catch(err => { status.textContent = `${err?.message || err}`; throw err; });
     const status = h('div', 'dm-sc-status');
     let seen = null, editing = false;
     const close = () => { clearInterval(timer); ui.remove(); mapContext.schedulesUI = null; };
@@ -81,7 +83,8 @@ export function showSchedulesSheet(mapContext, target, act = {}) {
     const header = () => {
         const top = h('div', 'dm-rs-row dm-sc-head');
         top.appendChild(h('div', 'dm-rs-title', editing ? 'Schedule' : 'Cleaning schedules'));
-        const x = h('button', 'dm-rs-btn dm-sc-x', '✕');
+        const x = h('button', 'dm-rs-btn dm-sc-x');
+        x.innerHTML = icon('close', 18);
         x.type = 'button'; x.title = 'Close'; x.onclick = close;
         top.appendChild(x);
         return top;
@@ -94,7 +97,7 @@ export function showSchedulesSheet(mapContext, target, act = {}) {
         if (!available) list.appendChild(h('div', 'dm-sc-empty', 'Schedules need the Dynamic Map integration update.'));
         else if (!schedules.length) list.appendChild(h('div', 'dm-sc-empty', 'No schedules yet.'));
         schedules.forEach(s => list.appendChild(row(s)));
-        const add = h('button', 'dm-rs-btn dm-rs-start dm-ready', '＋ Add schedule');
+        const add = h('button', 'dm-rs-btn dm-rs-start dm-ready', 'Add schedule');
         add.type = 'button';
         add.onclick = () => renderForm({ time: '10:00', days: [0, 1, 2, 3, 4, 5, 6], rooms: [], mode: 'vac_mop', repeat: 1 });
         ui.replaceChildren(header(), list, status, add);
@@ -115,7 +118,8 @@ export function showSchedulesSheet(mapContext, target, act = {}) {
         text.appendChild(h('div', 'dm-sc-when', `${s.time} · ${daysLabel(s.days)}${s.name ? ` · ${s.name}` : ''}`));
         text.appendChild(h('div', 'dm-sc-what', scheduleSummary(s)));
         text.onclick = () => renderForm(s);
-        const del = h('button', 'dm-rs-btn dm-sc-del', '🗑');
+        const del = h('button', 'dm-rs-btn dm-sc-del');
+        del.innerHTML = icon('trash', 18);
         del.type = 'button'; del.title = 'Delete';
         del.onclick = () => {
             if (!del.classList.contains('dm-ov-armed')) { del.classList.add('dm-ov-armed'); del.title = 'Tap again to delete'; return; }

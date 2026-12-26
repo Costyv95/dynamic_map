@@ -142,6 +142,26 @@ export class EditorCanvas {
         this.refresh();
     }
 
+    /** Move the map just enough that what is chosen shows, above the lowest `covered` pixels. */
+    reveal(covered = 0) {
+        const all = [...this.overlay.root.querySelectorAll('.dm-chosen')].map(g => g.getBoundingClientRect());
+        if (!all.length || !this.viewport) return;
+        const pane = this.container.getBoundingClientRect(), scale = this.pxPerUnit(), GAP = 12;
+        const shift = (from, to, low, high) => (to > high - GAP ? Math.min(to - high + GAP, from - low - GAP) : from < low + GAP ? from - low - GAP : 0) / scale;
+        const dx = shift(Math.min(...all.map(r => r.left)), Math.max(...all.map(r => r.right)), pane.left, pane.right);
+        const dy = shift(Math.min(...all.map(r => r.top)), Math.max(...all.map(r => r.bottom)), pane.top, pane.bottom - covered);
+        if (!dx && !dy) return;
+        this.vb.x += dx;
+        this.vb.y += dy;
+        this.updateViewBox();
+    }
+
+    /** The middle of what is in sight, in percent of the floor: where something new lands. */
+    middle(covered = 0) {
+        const r = this.container.getBoundingClientRect(), at = this.clientToMap(r.left + r.width / 2, r.top + (r.height - covered) / 2);
+        return this.toPercent(at.x, at.y).map(v => (Number.isFinite(v) ? Math.round(Math.max(2, Math.min(98, v)) * 100) / 100 : 50));
+    }
+
     calculateAutoCrop() { this.layout(); }
     resizeCanvas() { this.layout(); }
 

@@ -32,7 +32,7 @@ describe('vacuum alerts', () => {
             'danger:Dock error: water tank missing', 'vacuum:Add water to the robot', 'vacuum:Empty the dock\'s dirty water tank', 'vacuum:Clean the sensors'
         ]);
         expect(alerts[3].action).toMatchObject({ domain: 'button', service: 'press', data: { entity_id: 'button.saros_reset_sensor_consumable' } });
-        expect(alerts.every(a => a.robot === 'Saros 20X' && a.icon === '🤖')).toBe(true);
+        expect(alerts.every(a => a.robot === 'Saros 20X')).toBe(true);
         expect(vacuumAlerts(makeHass(), 'vacuum.nope')).toEqual([]);
     });
 

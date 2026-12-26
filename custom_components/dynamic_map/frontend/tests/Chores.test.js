@@ -141,7 +141,7 @@ describe('chores panel', () => {
         const again = document.createElement('div');
         again.append(...choresPanelBody(host, hass, rooms[0], NOW));
         const btn = again.querySelectorAll('.dm-chore-row')[0].querySelector('.dm-chore-done');
-        expect([btn.textContent, btn.disabled]).toEqual(['✓ Diana', true]);
+        expect([btn.textContent, btn.disabled]).toEqual(['Done by Diana', true]);
     });
 
     it('shows a refusal under the chore and frees the buttons', async () => {

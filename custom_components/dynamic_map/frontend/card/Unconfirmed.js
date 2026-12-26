@@ -3,6 +3,7 @@ import { canEdit } from './Editing.js';
 import { withParts } from '../shared/ObjectParts.js';
 import { setHass } from '../shared/HassApi.js';
 import { readHouseFile, saveHouseFiles } from '../shared/HouseFiles.js';
+import { icon } from '../shared/Icons.js';
 import { shortcutFrame } from '../shared/ShortcutGeometry.js';
 
 /**
@@ -92,8 +93,9 @@ function ask(host, sc) {
             buttons.forEach(b => { b.disabled = false; });
         }
     }
-    el.append(words, ...buttons, button('✕', 'dm-ask-close', () => close(host)));
+    el.append(words, ...buttons, button('', 'dm-ask-close', () => close(host)));
     el.lastChild.setAttribute('aria-label', 'Close');
+    el.lastChild.innerHTML = icon('close', 20);
     host.frame.stage.append(el);
     host._asking = { id: sc.id, el };
     buttons[1].focus({ preventScroll: true });
