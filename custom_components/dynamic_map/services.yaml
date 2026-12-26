@@ -246,6 +246,24 @@ object_history:
       default: 20
       selector:
         number: {min: 1, max: 500}
+house_scale:
+  name: Are the map's metres real
+  description: Tells from the things of a standard size (kitchen counters, doors, a bathtub) how much too large or small the map is, and corrects all floors together when asked. Everything keeps its place on the drawing.
+  fields:
+    correct:
+      name: Correct it
+      default: false
+      selector:
+        boolean:
+    measured:
+      name: Measured stretch
+      description: How many of the map's metres one real metre is, from a scanned room. It is used when the things agree with it, and refused when not.
+      selector:
+        number: {min: 0.2, max: 5, step: 0.0001, mode: box}
+    by:
+      name: By
+      selector:
+        text:
 undo_object_change:
   name: Take a change back
   description: Undo what one save did to the objects, or to one of them. Refused when the object was changed again since.

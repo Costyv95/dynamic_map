@@ -39,7 +39,7 @@ Every look, the 3D file, the chores and the services read it. One record per thi
 | `entity_id`, `entities` | the entity that shows and works it, and more that belong to it. Neither is needed |
 | `part_of` | the object this is a part of; a part moves and turns with it |
 | `position`, `scaleX`, `scaleY`, `rotation` | in the units of the drawing, like walls and rooms, so correcting the floor's scale moves everything together |
-| `above`, `tall`, `size` | metres: height over the floor, own height, and the real size of a thing shown as a badge |
+| `above`, `tall`, `size` | metres: height over the floor, own height (both also in the 3D drawing), and the real size of a thing shown as a badge |
 | `scanned` | the time of the last scan that saw it. Without it no scan ever did, and it takes more than a scan to remove it |
 | `matched` | `{entity_id, why, unconfirmed?}`: the new-device rule linked that entity, and why; `unconfirmed` until a person agrees |
 | `source`, `unconfirmed` | `agent` or `scan` when no person put it there; `unconfirmed` until a person says it is right |
@@ -92,6 +92,9 @@ Before that, `scan_fit.py` lays the scanned walls onto the map: which room, whic
 metres one real metre is (`stretch`). A map whose scale was a guess gets the measured one (`metres_per_unit`) first: things keep their place on the
 drawing, and only then their sizes can be compared. One scale is wrong for all floors alike, as they stand on each other. `sure` is False when another
 room or way round fits nearly as well.
+`house_scale.py` checks that scale with the things in the house: a counter, a door or a bathtub is made in a `standard` size (`object_kinds.json`), so
+together they say how far off the map is, and which of them do not fit the rest. The service `dynamic_map.house_scale` tells it to any agent, and with
+`correct: true` puts all floors right in one save; a scan's `measured` stretch is used when the things agree with it and refused when they contradict it.
 Not connected yet: the program that finds the things in a recording (#7666) calls both.
 
 **Who did what.** The app compares every save with the one before and logs each object that changed in

@@ -3,9 +3,9 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 /** How a picture is drawn: cut low, so the rooms stay visible. The 3D file has its own (shell.js). */
-const CUT = { tall: 1.7, rise: 1.2, smooth: 2 };
+export const CUT = { tall: 1.7, rise: 1.2, smooth: 2 };
 
-/** `sizes`: `tall` a wardrobe's height, `rise` how high a flight of stairs goes, `smooth` the steps of a rounded edge. */
+/** `sizes`: `own` how tall this very piece was measured, `tall` a wardrobe's height, `rise` how high a flight of stairs goes, `smooth` the steps of a rounded edge. */
 export function solids(group, material, sizes = CUT) {
     const add = (geometry, name, x, y, z) => {
         const mesh = new THREE.Mesh(geometry, material(name));

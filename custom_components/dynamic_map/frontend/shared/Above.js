@@ -26,7 +26,7 @@ export function aboveKey({ config, rooms, shortcuts }) {
         (config.walls || []).map(w => pick(w, ['points', 'thickness'])),
         (rooms || []).map(r => pick(r, ['polygon', 'color'])),
         withFaces(shortcuts).filter(s => drawnKind(s) || isLamp(s))
-            .map(s => ({ ...pick(s, place), ...pick({ ...s.config, furniture: drawnKind(s), above: s.above }, ['furniture', 'furniture_opts', 'image', 'above']) }))
+            .map(s => ({ ...pick(s, place), ...pick({ ...s.config, furniture: drawnKind(s), above: s.above, tall: s.tall }, ['furniture', 'furniture_opts', 'image', 'above', 'tall']) }))
     ])));
 }
 

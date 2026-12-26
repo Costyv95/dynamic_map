@@ -95,7 +95,7 @@ describe('what an object is', () => {
 
     it('every kind has a name, a size and the devices it takes', () => {
         Object.entries(OBJECT_KINDS).forEach(([id, k]) => {
-            expect(id).toMatch(/^[a-z_]+$/);
+            expect(id).toMatch(/^[a-z][a-z0-9_]*$/);
             expect(k).toMatchObject({ label: expect.any(String), group: expect.stringMatching(/^(furniture|opening|device|clutter)$/), size: [expect.any(Number), expect.any(Number)], takes: expect.any(Array) });
         });
     });

@@ -4,6 +4,7 @@ dynamic_map.list_objects            what is where, in metres; open to any signed
 dynamic_map.change_objects          a list of operations, saved together or not at all
 dynamic_map.object_history          who changed what, newest first
 dynamic_map.undo_object_change      takes one save back, for all its objects or for one
+dynamic_map.house_scale             whether the map's metres are real ones, told by its things; corrects them when asked
 
 Writing needs an admin or a user of `dynamic_map: shortcut_writers:` (house_service.check_writer).
 """
@@ -20,7 +21,7 @@ from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv, entity_registry as er
 
-from . import storage
+from . import house_scale, storage
 from .const import DATA_DIR, DOMAIN
 from .house_link import HouseConflict, HouseError
 from .house_service import check_writer
@@ -39,21 +40,33 @@ HISTORY = vol.Schema({vol.Optional("id"): cv.string, vol.Optional("limit", defau
 UNDO = vol.Schema({vol.Required("revision"): vol.Coerce(int), vol.Optional("id"): cv.string, vol.Optional("by"): cv.string})
 
 
+SCALE = vol.Schema({vol.Optional("correct", default=False): cv.boolean, vol.Optional("by"): cv.string,
+                    vol.Optional("measured"): vol.All(vol.Coerce(float), vol.Range(min=0.2, max=5))})
+
+
+def _read(data_dir, name):
+    """(a file's content, its sha256), or (None, None) without that file."""
+    try:
+        with open(os.path.join(data_dir, name), "rb") as fh:
+            data = fh.read()
+    except FileNotFoundError:
+        return None, None
+    return json.loads(data), hashlib.sha256(data).hexdigest()
+
+
 def read_floors(data_dir, kinds):
     """(the floors, {shortcuts file: sha256 as read, or None when there is none})."""
-    def read(name):
-        try:
-            with open(os.path.join(data_dir, name), "rb") as fh:
-                data = fh.read()
-        except FileNotFoundError:
-            return None, None
-        return json.loads(data), hashlib.sha256(data).hexdigest()
-
     floors, base = [], {}
     for n in storage.discover_floors(data_dir):
-        items, base[f"shortcuts_floor{n}.json"] = read(f"shortcuts_floor{n}.json")
-        floors.append(Floor(n, items or [], read(f"rooms_floor{n}.json")[0], read(f"config_floor{n}.json")[0], kinds))
+        items, base[f"shortcuts_floor{n}.json"] = _read(data_dir, f"shortcuts_floor{n}.json")
+        floors.append(Floor(n, items or [], _read(data_dir, f"rooms_floor{n}.json")[0], _read(data_dir, f"config_floor{n}.json")[0], kinds))
     return floors, base
+
+
+def read_configs(data_dir):
+    """({config file: content}, {config file: sha256 as read})"""
+    every = {(name := f"config_floor{n}.json"): _read(data_dir, name) for n in storage.discover_floors(data_dir)}
+    return {n: c for n, (c, _) in every.items() if c}, {n: sha for n, (_, sha) in every.items()}
 
 
 def with_neighbours(floors, described, ids):
@@ -74,6 +87,7 @@ class ObjectServices:
         reg(DOMAIN, "list_objects", self.async_list, LIST, supports_response=SupportsResponse.ONLY)
         reg(DOMAIN, "change_objects", self.async_change, CHANGE, supports_response=SupportsResponse.OPTIONAL)
         reg(DOMAIN, "object_history", self.async_history, HISTORY, supports_response=SupportsResponse.ONLY)
+        reg(DOMAIN, "house_scale", self.async_scale, SCALE, supports_response=SupportsResponse.OPTIONAL)
         reg(DOMAIN, "undo_object_change", self.async_undo, UNDO, supports_response=SupportsResponse.OPTIONAL)
 
     @property
@@ -147,3 +161,20 @@ class ObjectServices:
             return await self.house.async_undo(call.data["revision"], call.data.get("id"), by)
         except HouseError as err:
             raise ServiceValidationError(str(err)) from err
+
+    async def async_scale(self, call: ServiceCall):
+        """What the things say of the map's scale, and with `correct` all floors' scale put right in one save: things keep their place on the drawing."""
+        who = await self._who(call) if call.data["correct"] else None
+        floors, _ = await self.async_floors()
+        found, measured = house_scale.of_house(floors), call.data.get("measured")
+        out = {"stretch": round(found.stretch, 4), "give": round(found.give, 4), "true": found.true_scale, "told_by": found.by, "odd": found.odd} if found else {"told_by": []}
+        if not who:
+            return out
+        try:
+            factor = 1 / house_scale.best(found, measured)
+            configs, base = await self.hass.async_add_executor_job(read_configs, self.hass.config.path(DATA_DIR))
+            files = {name: {**config, "metres_per_unit": round(config["metres_per_unit"] * factor, 6)} for name, config in configs.items() if config.get("metres_per_unit")}
+            await self.house.async_save(files, by=who, base={n: base[n] for n in files}, how="scan" if measured else "agent")
+        except (ValueError, HouseError) as err:
+            raise ServiceValidationError(str(err)) from err
+        return {**out, "corrected_by": round(factor, 4), "revision": self.house.revision}
