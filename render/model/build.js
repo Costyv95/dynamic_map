@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { readPlan } from './plan.js';
 import { floorColor, makeMaterials } from './materials.js';
+import { findOpenings, standing, straights } from '/fe/shared/Openings.js';
 import { makeFurniture } from './furniture/index.js';
 import { findLamps } from './lamps.js';
 import { mergeByMaterial } from './merge.js';
@@ -33,13 +34,13 @@ function ground(plan, material) {
 
 function walls(plan, height, material) {
     const group = new THREE.Group();
-    for (const { points, thickness } of plan.walls) {
-        const t = plan.m(thickness), p = points.map(q => plan.at(...q));
-        for (let i = 1; i < p.length; i++) {
-            const [ax, , az] = p[i - 1], [bx, , bz] = p[i];
-            const wall = new THREE.Mesh(new THREE.BoxGeometry(Math.hypot(bx - ax, bz - az) + t, height, t), material);
-            wall.position.set((ax + bx) / 2, height / 2, (az + bz) / 2);
-            wall.rotation.y = -Math.atan2(bz - az, bx - ax);
+    const openings = findOpenings(plan);
+    for (const straight of straights(plan.walls)) {
+        const { a, dir, thickness } = straight;
+        for (const [from, to] of standing(straight, openings)) {
+            const wall = new THREE.Mesh(new THREE.BoxGeometry(plan.m(to - from), height, plan.m(thickness)), material), mid = (from + to) / 2;
+            wall.position.set(...plan.at(a[0] + dir[0] * mid, a[1] + dir[1] * mid, height / 2));
+            wall.rotation.y = -Math.atan2(dir[1], dir[0]);
             group.add(wall);
         }
     }

@@ -4,7 +4,7 @@
  * is) is estimated here, until the scan of the house (#7666) measures it.
  */
 import * as THREE from 'three';
-import { findOpenings, standing, straights } from './openings.js';
+import { findOpenings, standing, straights } from '/fe/shared/Openings.js';
 import { solids } from './solids.js';
 import { inside } from './plan.js';
 

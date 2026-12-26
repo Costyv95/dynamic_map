@@ -6,6 +6,7 @@
  */
 import * as THREE from 'three';
 import { isLamp } from '/fe/shortcuts/ShortcutMark.js';
+import { isLampKind } from '/fe/shared/Glyphs.js';
 import { intoRoom } from './plan.js';
 
 const KINDS = [   // height in metres, power beside a ceiling lamp's 1.4, size of the source in metres
@@ -34,20 +35,20 @@ function spread(frame, kind, plan) {
     });
 }
 
-/** `solid` is everything that stands on the floor: a lamp drawn on a shelf stands on it, not in it. */
-export function findLamps(plan, solid) {
+/** `solid` is everything that stands on the floor: a lamp drawn on a shelf stands on it, not in it. `unlinked`: also the lamps no device is linked to, which give no light. */
+export function findLamps(plan, solid, { unlinked = false } = {}) {
     const down = new THREE.Raycaster();
     const top = ([x, , z]) => {
         down.set(new THREE.Vector3(x, 5, z), new THREE.Vector3(0, -1, 0));
         const hit = down.intersectObject(solid, true)[0];
         return hit ? hit.point.y : 0;
     };
-    return plan.frames.filter(f => isLamp(f.sc)).map(f => {
+    return plan.frames.filter(f => isLamp(f.sc) || (unlinked && isLampKind(f.sc.kind))).map(f => {
         const kind = lampKind(f.sc.config?.image || f.sc.kind), height = Number(f.sc.above) || kind.height;
         const points = spread(f, kind, plan).map(p => {
             const [x, , z] = plan.at(...intoRoom(p, plan.rooms, FROM_WALL / plan.scale));
             return [x, Math.max(height, top([x, 0, z]) + ABOVE), z];
         });
-        return { id: f.sc.id, power: kind.power, size: kind.size, points };
+        return { id: f.sc.id, power: isLamp(f.sc) ? kind.power : 0, size: kind.size, points };
     });
 }

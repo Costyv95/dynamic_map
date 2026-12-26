@@ -46,7 +46,7 @@ function lampParts(plan, furniture, material) {
     const stands = new THREE.Group();
     stands.add(...furniture.map(f => f.group.clone()));
     stands.updateMatrixWorld(true);
-    return findLamps(plan, stands).map(({ id, power, points }) => {
+    return findLamps(plan, stands, { unlinked: true }).map(({ id, power, points }) => {
         const group = new THREE.Group(), s = solids(group, material), [x, y, z] = points[0];
         group.position.set(x, y, z);
         for (const p of points) s.ball('shade', points.length > 1 ? SHADE / 2 : SHADE, p[0] - x, p[1] - y, p[2] - z);

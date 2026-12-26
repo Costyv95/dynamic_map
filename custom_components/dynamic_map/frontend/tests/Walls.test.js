@@ -130,11 +130,24 @@ describe('wall card rendering', () => {
         expect(layer.style.pointerEvents).toBe('none');
         const paths = layer.querySelectorAll('path');
         expect(paths.length).toBe(2);
-        expect(paths[0].getAttribute('d')).toBe('M 100.0 200.0 L 500.0 200.0 L 500.0 600.0');
+        expect(paths[0].getAttribute('d')).toBe('M 94.0 200.0 L 500.0 200.0 L 500.0 606.0'   /* its ends reach half a thickness out */);
         expect(paths[0].getAttribute('stroke')).toBe('#0f172a');
         expect(paths[0].getAttribute('stroke-width')).toBe('12');
         expect(paths[0].getAttribute('stroke-linejoin')).toBe('miter');
         expect(paths[1].getAttribute('stroke-width')).toBe('8');
+    });
+
+    it('a wall makes room for a door or window where it is now, and closes again when it is gone', () => {
+        const card = document.createElement('custom-svg-map'), lines = () => { card.wallsLayer?.remove(); card.buildWalls(); return card.mapRoot.querySelector('path').getAttribute('d'); };
+        Object.assign(card, { imgW: 1000, imgH: 1000, mapRoot: document.createElementNS(svgNS, 'g'), walls: [{ points: [[10, 20], [50, 20], [50, 60]], thickness: 10 }] });
+        // The door's swing is above the wall, its opening along the lower edge; the window lies in the wall's second part.
+        const door = { id: 'd', kind: 'door', position: [30, 14.5], scaleX: 100 / 24, scaleY: 100 / 24, config: {} };
+        card.shortcuts = [door, { id: 'w', kind: 'window', position: [50, 45], rotation: 90, scaleX: 80 / 24, scaleY: 10 / 24, config: {} }];
+        expect(lines()).toBe('M 95.0 200.0 L 250.0 200.0 M 350.0 200.0 L 500.0 200.0 L 500.0 410.0 M 500.0 490.0 L 500.0 605.0');
+        door.position = [20, 14.5];
+        expect(lines()).toContain('M 95.0 200.0 L 150.0 200.0 M 250.0 200.0 L 500.0 200.0');
+        card.shortcuts = [];
+        expect(lines()).toBe('M 95.0 200.0 L 500.0 200.0 L 500.0 605.0');
     });
 
     it('no walls means no layer', () => {

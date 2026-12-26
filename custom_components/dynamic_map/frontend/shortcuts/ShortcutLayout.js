@@ -46,7 +46,7 @@ function sensorLayout(host, matchedState, hass, scaleX, scaleY) {
 /**
  * A furniture / door / window drawing (shared/Furniture.js) in the floor's
  * tone. `config.furniture_colors` overrides the greys; `floor` follows the
- * floor colour so a door's cut and a window match the plate.
+ * floor colour.
  */
 function furnitureLayout(host, kind, scaleX, scaleY) {
     const config = host.config;

@@ -12,9 +12,8 @@ import { KINDS } from './FurnitureKinds.js';
  *
  * Doors: the box is the swing. The opening lies along the bottom edge (the
  * wall face), the hinge at its left end; `mirror` moves the hinge right.
- * `cut` (map units) paints the wall under the opening away, so a door can
- * be dropped onto an unbroken wall. Windows: the box is the opening in the
- * wall (h = the wall's thickness).
+ * Windows: the box is the opening in the wall (h = the wall's thickness).
+ * The walls make room for both by themselves (Openings.js).
  *
  * Colours come in as `colors` { fill, line, soft, floor } (already toned by
  * the caller); greys only, so the floor tone maps them like the walls.

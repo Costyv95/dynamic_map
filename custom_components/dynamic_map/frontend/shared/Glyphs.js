@@ -18,6 +18,9 @@ export const GLYPHS = {
 const LAMPS = /_(lamp|light|light_strip|string_lights|outdoor_lantern)$/;   // a lamp nobody linked yet, by its kind
 const BY_DOMAIN = { light: 'bulb', vacuum: 'robot', media_player: 'tv', climate: 'air', fan: 'air', valve: 'water' };
 
+/** A lamp by its kind, with a device or without. */
+export const isLampKind = (kind) => LAMPS.test(`_${kind}`);
+
 /** { id, d, lamp } for a device's picture path and entity id. */
 export function glyphFor(picture, entityId, isLamp = false) {
     const file = String(picture || '').split('/').pop().toLowerCase();
