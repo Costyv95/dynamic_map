@@ -88,7 +88,11 @@ placed or kept moves or goes only with a yes, and all sure moves of such things 
 light is never missed, nor is anything whose place was out of view. What has a device is always asked about before it goes, and its parts stay.
 The scope is the house, `{floor}`, `{room}`, or `{id}` for one object or one part; `checked()` applies a plan and refuses any change outside of it.
 `worth_filming()` lists what the next scan should look at. `like` in `object_kinds.json` says which kinds a scan easily takes for each other.
-Not connected yet: the program that finds the things in a recording (#7666) calls it.
+Before that, `scan_fit.py` lays the scanned walls onto the map: which room, which way round (doors and windows decide), and how many of the map's
+metres one real metre is (`stretch`). A map whose scale was a guess gets the measured one (`metres_per_unit`) first: things keep their place on the
+drawing, and only then their sizes can be compared. One scale is wrong for all floors alike, as they stand on each other. `sure` is False when another
+room or way round fits nearly as well.
+Not connected yet: the program that finds the things in a recording (#7666) calls both.
 
 **Who did what.** The app compares every save with the one before and logs each object that changed in
 `/opt/data/house/objects.jsonl` (`house_app/object_log.py`): when, who, and how (`hand`, `agent`, `scan`, `system`, `undo`).
