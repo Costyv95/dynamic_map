@@ -105,12 +105,9 @@ function drawingFields(ctx, sc) {
     };
     const kind = drawnKind(sc) || '';
     const o = cfg.furniture_opts || {};
-    const isDoor = kind === 'door' || kind === 'double_door';
     return [
         field('Drawn as', select([{ value: '', label: 'Its own picture' }, ...kindOptions(isDrawnKind)], kind, pick)),
-        kind ? checkbox(isDoor ? 'Hinge on the right' : 'Mirror', !!o.mirror, (on) => setOpt('mirror', on || undefined)) : null,
-        isDoor ? field('Cut the wall (thickness)', numberInput({ value: o.cut, min: 0, step: 1, placeholder: '0 = the wall already has a gap', onChange: (v) => setOpt('cut', v > 0 ? v : undefined) }),
-            { hint: 'Paints the wall under the doorway away, so a door can sit on an unbroken wall.' }) : null,
+        kind ? checkbox(kind === 'door' || kind === 'double_door' ? 'Hinge on the right' : 'Mirror', !!o.mirror, (on) => setOpt('mirror', on || undefined)) : null,
         kind === 'stairs' ? field('Steps', numberInput({ value: o.steps, min: 2, step: 1, placeholder: 'auto', onChange: (v) => setOpt('steps', v) })) : null,
         kind === 'stairs' ? checkbox('Arrow points the other way', !!o.down, (on) => setOpt('down', on || undefined)) : null,
         kind === 'sofa' ? field('Seats', numberInput({ value: o.seats, min: 1, max: 6, step: 1, placeholder: 'auto', onChange: (v) => setOpt('seats', v) })) : null,

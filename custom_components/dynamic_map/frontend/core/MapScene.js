@@ -2,6 +2,7 @@ import { ShortcutFactory } from '../shortcuts/ShortcutFactory.js';
 import { MapGeometry } from '../shared/MapGeometry.js';
 import { labelTransform } from './Viewport.js';
 import { WALL_DEFAULT_THICKNESS, WALL_DEFAULT_COLOR } from '../shared/WallGeometry.js';
+import { findOpenings, placed, wallLines } from '../shared/Openings.js';
 import { applyRoomLabel, roomBox } from './RoomLabels.js';
 import { toneColor } from '../card/FloorTone.js';
 import { platePad } from '../shared/FloorPlan.js';
@@ -151,18 +152,18 @@ export function buildWalls(host) {
     layer.classList.add('dm-walls');
     layer.style.pointerEvents = 'none';
     const rule = (host.look && host.look.wall) || {};
+    const walls = host.walls.map(({ id, points = [], thickness }) => ({ id, points: points.map(([x, y]) => [(x / 100) * host.imgW, (y / 100) * host.imgH]),
+        thickness: (Number(thickness) > 0 ? thickness : WALL_DEFAULT_THICKNESS) * (rule.scale || 1) }));
+    const openings = findOpenings({ walls, frames: (host.shortcuts || []).map(sc => placed(sc, { mode: host.activeMode, imgW: host.imgW, imgH: host.imgH, hass: host._hass })) });
     host.walls.forEach((wall, idx) => {
-        const pts = wall.points || [];
-        if (pts.length < 2) return;
+        const lines = wallLines(walls[idx], openings);
+        if (!lines.length) return;
         const path = document.createElementNS(host.svgNS, 'path');
-        const d = pts.map((pt, i) =>
-            `${i === 0 ? 'M' : 'L'} ${((pt[0] / 100) * host.imgW).toFixed(1)} ${((pt[1] / 100) * host.imgH).toFixed(1)}`
-        ).join(' ');
-        path.setAttribute('d', d);
+        path.setAttribute('d', lines.map(line => `M ${line.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join(' L ')}`).join(' '));
         path.setAttribute('fill', 'none');
         path.setAttribute('stroke', toneColor(host.floorTone, rule.color || wall.color || WALL_DEFAULT_COLOR));
-        path.setAttribute('stroke-width', (Number(wall.thickness) > 0 ? wall.thickness : WALL_DEFAULT_THICKNESS) * (rule.scale || 1));
-        path.setAttribute('stroke-linecap', 'square');
+        path.setAttribute('stroke-width', walls[idx].thickness);
+        path.setAttribute('stroke-linecap', 'butt');   // wallLines reaches out to the corners itself
         path.setAttribute('stroke-linejoin', 'miter');
         path.dataset.wallIdx = String(idx);
         layer.appendChild(path);

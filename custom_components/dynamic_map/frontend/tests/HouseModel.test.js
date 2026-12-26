@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { buildReal } from '../../../../render/model/real.js';
-import { findOpenings, standing, straights } from '../../../../render/model/openings.js';
+import { findOpenings, standing, straights } from '../shared/Openings.js';
 import { readPlan } from '../../../../render/model/plan.js';
 
 /** A 10 x 6 m floor, 1 unit = 1 cm: a room on the left, a terrace on the right, a wall with a door between them. */
@@ -45,6 +45,15 @@ describe('openings', () => {
     it('leaves the walls across it and further away whole', () => {
         const plan = readPlan(floor({}, [DOOR])), [door] = findOpenings(plan);
         for (const s of straights(plan.walls).filter(w => w.wall === 'around')) expect(standing(s, [door])).toHaveLength(1);
+    });
+});
+
+describe('lamps', () => {
+    it('stands a lamp without a device in the 3D file, unlit', () => {
+        const lamp = { ...piece('l', undefined, 250, 300, 30, 30), kind: 'floor_lamp', config: {} };
+        const { power } = node(floor({}, [lamp]), 'lamp_l').userData;
+        expect(power).toBe(0);
+        expect(node(floor({}, [{ ...lamp, entity_id: 'light.l', type: 'light' }]), 'lamp_l').userData.power).toBeGreaterThan(0);
     });
 });
 

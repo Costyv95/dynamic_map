@@ -158,6 +158,7 @@ class CustomSvgMap extends HTMLElement {
         buildFocusPill(this);
         buildRoomPanelEl(this);
         resumeCalibrate(this);
+        if (this._hass) this.updateLiveFeatures(this._hass);   // not only when the next device changes
 
         if (this.camera) this.camera.destroy();
         this.camera = new Camera(this.svg, this, { bindPointers: true });

@@ -266,7 +266,6 @@ def('rug', (p, w, h, c, o) => {
 });
 
 def('door', (p, w, h, c, o) => {
-    if (o.cut > 0) p.rect(-w / 2, h / 2 - 0.5, w, o.cut + 1, { fill: c.floor, stroke: 'none' });
     // Hinge bottom-left; the leaf stands open along the left edge.
     const leaf = Math.max(2, Math.min(w, h) * 0.035);
     p.rect(-w / 2, -h / 2, leaf, h, { fill: c.fill });
@@ -274,7 +273,6 @@ def('door', (p, w, h, c, o) => {
 });
 
 def('double_door', (p, w, h, c, o) => {
-    if (o.cut > 0) p.rect(-w / 2, h / 2 - 0.5, w, o.cut + 1, { fill: c.floor, stroke: 'none' });
     const leaf = Math.max(2, Math.min(w, h) * 0.035);
     p.rect(-w / 2, -h / 2, leaf, h, { fill: c.fill });
     p.rect(w / 2 - leaf, -h / 2, leaf, h, { fill: c.fill });

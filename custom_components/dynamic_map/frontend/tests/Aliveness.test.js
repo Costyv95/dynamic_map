@@ -61,6 +61,14 @@ describe('ambient day/night tint', () => {
         expect(Number(card.ambientTint.getAttribute('opacity'))).toBeCloseTo(0.3, 2);
     });
 
+    it('is there as soon as a floor is built, before the next device changes', () => {
+        const card = makeCard();
+        Object.assign(card, { walls: [], shortcuts: [], shortcutElements: {}, _hass: hassAt(-30) });
+        card.buildSVG('');
+        expect(Number(card.ambientTint.getAttribute('opacity'))).toBeCloseTo(0.3, 2);
+        card.disconnectedCallback();
+    });
+
     it('can be disabled and survives a missing sun entity', () => {
         const off = makeCard({ ambient_tint: false });
         off.buildAmbientTint();

@@ -41,6 +41,6 @@ export const TOUCH_STYLES = `
     }
     @keyframes dm-sheet-in { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
     @media (prefers-reduced-motion: reduce) {
-        .dm-render-root * { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+        .dm-render-root * { transition: none !important; animation-duration: 0.01ms !important; }
     }
 `;

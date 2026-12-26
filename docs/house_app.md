@@ -142,6 +142,10 @@ Anything else a host would need to know about the map belongs in the card or the
 
 The map can be drawn in more than one way: Pictures (each device's own artwork), Drawing (ink lines, one round icon per device, a room yellow while a lamp in it is on) and From above (the floor in 3D seen from the ceiling, lit by the lamps that are on). The button on the map switches; each screen keeps its own choice, and `look: drawing` in the card's config sets the first one. A look is a set of drawing rules in `frontend/core/Looks.js`; taps, chores, people and alerts are the same in all of them.
 
+### Walls, doors and windows
+
+A wall is saved unbroken. A door or window is a piece of furniture standing in it, and every look (Pictures, Drawing, From above, the 3D files) cuts the wall where the piece is now: `shared/Openings.js`. So a door is moved, added or deleted like any other piece, and nobody draws gaps. A door cuts only a wall it runs along and lies within about 25 cm of.
+
 ### From above
 
 `render/` builds each floor in 3D from its walls, rooms, furniture and lamps, and draws two pictures: the colours without light, and a sheet with one grey picture per light (sky, sun, each lamp) of how much of it arrives where. Light adds up, so the card (`core/AboveCanvas.js`) makes any evening from them on the graphics card, with each lamp's real colour and brightness, and redraws only when a lamp or the sun changes.

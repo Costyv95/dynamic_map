@@ -39,11 +39,6 @@ describe('parametric furniture', () => {
         expect(new Set(ys).size).toBe(3);
     });
 
-    it('a door with cut paints the wall under its opening in the floor colour', () => {
-        const g = drawFurniture(svgNS, { kind: 'door', width: 90, height: 90, colors: { ...FURNITURE_COLORS, floor: '#123456' }, opts: { cut: 18 } });
-        expect([...g.querySelectorAll('rect')].some(r => r.getAttribute('fill') === '#123456')).toBe(true);
-    });
-
     it('a decor shortcut with config.furniture draws that kind at its frame size, through the real badge', () => {
         const sc = new MapShortcut({
             id: 'fur_sofa', type: 'generic', position: [50, 50], scaleX: 10, scaleY: 4,

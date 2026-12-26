@@ -20,7 +20,7 @@ const STUCK_MS = 10 * 60 * 1000;   // without one more light drawn: a busy machi
 /** The drawing code itself: changed code draws every floor again. */
 function drawnBy() {
     const here = fileURLToPath(new URL('.', import.meta.url)), hash = createHash('sha256');
-    for (const f of globSync(['*.js', 'model/**/*.js'], { cwd: here }).sort()) hash.update(f).update(readFileSync(here + f));
+    for (const f of [...globSync(['*.js', 'model/**/*.js'], { cwd: here }).sort(), '../custom_components/dynamic_map/frontend/shared/Openings.js']) hash.update(f).update(readFileSync(here + f));
     return hash.digest('hex').slice(0, 12);
 }
 
