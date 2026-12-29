@@ -7,11 +7,17 @@ TARGETS = ("id", "ids", "room", "floor")
 
 
 class Several(ObjectError):
-    """A name that more than one object has; `each`: (its name, its room's or floor's) of them."""
+    """A name that more than one object has; `found`: (floor, object) of them, `each`: (its name, its room's or floor's)."""
 
-    def __init__(self, message, each):
+    def __init__(self, message, each, found):
         super().__init__(message)
-        self.each = each
+        self.each, self.found = each, found
+
+
+def _forms(said):
+    """What was said, then what it may be the plural of: windows, couches, shelves."""
+    ends = (("ves", "f"), ("es", ""), ("s", ""))
+    return [said, *(said[:-len(end)] + one for end, one in ends if said.endswith(end) and len(said) > len(end) + 2)]
 
 
 def number(value, what, low=None):
@@ -47,18 +53,18 @@ class Targets:
     def one(self, wanted, room=None):
         """(floor, object) for an id, or for a name or kind only one object has; `room` says where to look."""
         where, inside = room_named(self.floors, room) if room else (None, None)
-        here = [(f, o) for f in self.floors for o in f.items if inside is None or (f is where and f.room_of(o) is inside)]
-        said = str(wanted).strip().casefold()
+        here = [(f, o) for f in self.floors for o in f.items if inside is None or (f is where and f.stands_in(o, inside))]
         named = lambda f, o: str(o.get("name") or "").strip().casefold()
         kind = lambda f, o: (f.kind(o), f.kinds.get(f.kind(o), {}).get("label", "").casefold())
-        for same in (lambda f, o: o["id"] == wanted, lambda f, o: named(f, o) == said, lambda f, o: said in kind(f, o), lambda f, o: said in named(f, o)):
-            found = [(f, o) for f, o in here if same(f, o)] if said else []
+        ways = (lambda f, o, _: o["id"] == wanted, lambda f, o, said: named(f, o) == said, lambda f, o, said: said in kind(f, o), lambda f, o, said: said in named(f, o))
+        for said, same in ((said, same) for said in _forms(str(wanted).strip().casefold()) for same in ways):
+            found = [(f, o) for f, o in here if same(f, o, said)] if said else []
             if len(found) == 1:
                 return found[0]
             if found:
                 names = [(o.get("name") or f.kind(o), (f.room_of(o) or {}).get("name") or f.name) for f, o in found]
                 each = ", ".join(f"{name} in {where} ({o['id']})" for (name, where), (_, o) in zip(names[:8], found))
-                raise Several(f"Several objects are {wanted!r}: {each}. Say which one by its id", names)
+                raise Several(f"Several objects are {wanted!r}: {each}. Say which one by its id", names, found)
         raise ObjectError(f"No object {wanted!r}{f' in {room}' if room else ''}")
 
     def chosen(self, op):

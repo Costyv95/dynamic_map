@@ -76,7 +76,9 @@ five rectangles on the house map, `vacuum_align.py` lays that map over the robot
 the last fit is kept (`.storage/dynamic_map.vacuum_align`); when the map's rooms or zero point changed, the next real
 request is refused once, says so, and the new fit is used from then on. `dry_run: true` moves nothing and answers with
 the rectangles, `ready` or `why_not`, and a picture. The robot gets `app_zoned_clean` with `[x0, y0, x1, y1, passes]`
-in its millimetres, the same command the Xiaomi vacuum map card sends for Roborock.
+in its millimetres, the same command the Xiaomi vacuum map card sends for Roborock. "The side of the living room by the windows"
+is the half of the room at that wall; a window or a door belongs to every room whose wall it is in (`Floor.stands_in`), a plural finds the thing, and
+several at the same side need no question (#8854).
 
 ## Data
 Everything lives in `<config>/dynamic_map_data/`: `rooms_floorN.json`,

@@ -5,7 +5,8 @@
     near, where     around (default), under, front, behind, left or right of a thing; sides as in placing.py
     near, other     the floor between two things
     room            the whole room, also one the robot does not know by name
-    room, near, where: side or corner     the side or corner of the room that is closest to near: a thing, or a room next to it
+    room, near, where: side or corner     the side or corner of the room that is closest to near: a thing, several at the
+                    same side ("the windows"), or a room next to it. A side is the half of the room unless reach says less
 
 What is asked for is laid over the floor in small squares. Those that count are inside a room, not on stairs, and
 reached from the thing without crossing a wall: so an area goes on into the open room next door and never through
@@ -18,16 +19,17 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
-from .objects import ObjectError, _inside, middle, room_named, rotate
-from .placing import SIDES, _distance, _nearest_room, corners, outline, size_of
+from .objects import ObjectError, _inside, from_line, middle, room_named, rotate
+from .object_targets import Several
+from .placing import SIDES, _nearest_room, corners, outline, size_of
 
 CELL = 0.05                      # metres
 AT = 0.15                        # this close to a thing is at it
 MOST = 5                         # rectangles
 SLIVER = 0.25                    # metres: what is narrower is left out
-REACH = {"around": 0.7, "under": 0.1, "side": 1.0, "corner": 1.5, **dict.fromkeys(SIDES, 1.0)}
+REACH = {"around": 0.7, "under": 0.1, "corner": 1.5, **dict.fromkeys(SIDES, 1.0)}
 SAID = {"front": "in front of", "left": "left of", "right": "right of"}
-WHERE = (*REACH,)
+WHERE = (*REACH, "side")
 
 
 @dataclass
@@ -64,7 +66,7 @@ class Grid:
 
         def free(x, y):
             return (shape(x, y) and any(_inside(x, y, r) for r in rooms) and not any(_inside(x, y, s) for s in stairs)
-                    and all(_distance((x, y), a, b) > half for a, b, half in walls))
+                    and all(from_line((x, y), a, b) > half for a, b, half in walls))
 
         self.cells = {(i, j) for i in range(self.w) for j in range(self.h) if free(*self.at(i, j))}
 
@@ -166,20 +168,29 @@ def _between(floor, a, b):
 
 
 def _of_room(floor, room, where, reach, near):
-    """The whole room, or its side or corner closest to `near`: (x, y, name)."""
+    """The whole room, or its side or corner closest to `near`: what _spots gives."""
     walls, name = outline(floor, room), str(room.get("name")).strip().lower()
     if where is None:
         return Grid(floor, _bounds(walls), lambda _x, _y: True, room), f"the {name}"
     if near is None:
         raise ObjectError(f"which {where} of the {name}: say what is there")
-    *p, by = near
+    points, by, which = near
     if where == "corner":
-        x0, y0 = min(walls, key=lambda q: math.dist(p, q))
-        shape = lambda x, y: abs(x - x0) <= reach and abs(y - y0) <= reach
+        ends = {min(walls, key=lambda q: math.dist(p, q)) for p in points}
     else:
         long = [(a, b) for a, b in zip(walls, walls[1:] + walls[:1]) if math.dist(a, b) > 2 * SLIVER]
-        a, b = min(long, key=lambda e: _distance(p, *e))
-        shape = lambda x, y: _distance((x, y), a, b) <= reach
+        ends = {min(long, key=lambda e: from_line(p, *e)) for p in points}
+    if len(ends) > 1:
+        raise which
+    end, = ends
+    if where == "corner":
+        reach = reach or REACH["corner"]
+        shape = lambda x, y: abs(x - end[0]) <= reach and abs(y - end[1]) <= reach
+    else:
+        (ax, ay), (bx, b_y) = end
+        deep = lambda x, y: abs((bx - ax) * (y - ay) - (b_y - ay) * (x - ax)) / math.dist(*end)   # from the line the wall is on
+        reach = reach or max(deep(*q) for q in walls) / 2
+        shape = lambda x, y: deep(x, y) <= reach
     return Grid(floor, _bounds(walls), shape, room), f"the {where} of the {name} by the {by}"
 
 
@@ -191,7 +202,7 @@ def find_area(targets, near=None, other=None, room=None, where=None, reach=None)
         if not room:
             raise ObjectError(f"which room's {where}?")
         floor, inside = room_named(targets.floors, room)
-        grid, said = _of_room(floor, inside, where, reach or REACH[where], near and _spot(targets, floor, near, room))
+        grid, said = _of_room(floor, inside, where, reach, near and _spots(targets, floor, near, room))
     elif near:
         floor, thing = targets.one(near, room)
         if other:
@@ -211,18 +222,20 @@ def find_area(targets, near=None, other=None, room=None, where=None, reach=None)
     return Area(floor, rects, said)
 
 
-def _spot(targets, floor, near, room):
-    """Where `near` is: a thing, in this room if there is one, or the room next door."""
-    for within in (room, None):
-        try:
-            on, thing = targets.one(near, within)
-        except ObjectError as err:
-            wrong = err
-            continue
-        if on is floor:
-            return *floor.at(thing), called(floor, thing)
+def _spots(targets, floor, near, room):
+    """Where `near` is, as (points, name, the question to ask if they differ): the room next door of that name, things in
+    this room, or one elsewhere on the floor."""
     try:
         _, next_door = room_named([floor], near)
+        return [middle(outline(floor, next_door))], str(next_door["name"]).strip().lower(), None
     except ObjectError:
-        raise wrong from None
-    return *middle(outline(floor, next_door)), str(next_door["name"]).strip().lower()
+        pass
+    try:
+        _, thing = targets.one(near, room)
+    except Several as which:
+        return [floor.at(o) for _, o in which.found], near, which
+    except ObjectError:
+        on, thing = targets.one(near)
+        if on is not floor:
+            raise
+    return [floor.at(thing)], called(floor, thing), None

@@ -16,7 +16,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
-from .objects import Floor, ObjectError, _inside, middle, room_named, rotate
+from .objects import Floor, ObjectError, _inside, from_line, middle, room_named, rotate
 from .object_targets import degrees
 
 GAP, STEP, REACH = 0.05, 0.1, 1.0     # metres: beside a thing, between two tries, and still "beside" it
@@ -84,7 +84,7 @@ def fits(box, walls):
 
 def _nearest_room(floor, thing):
     """A door or a window stands in the wall, so in no room: the one it is closest to."""
-    away = lambda r: min(_distance(floor.at(thing), a, b) for w in [outline(floor, r)] for a, b in zip(w, w[1:] + w[:1]))
+    away = lambda r: min(from_line(floor.at(thing), a, b) for w in [outline(floor, r)] for a, b in zip(w, w[1:] + w[:1]))
     return min((r for r in floor.rooms if len(r.get("polygon") or ()) > 2), key=away, default=None)
 
 
@@ -231,7 +231,7 @@ def beside(floor, obj, most=3, within=1.5):
             continue
         (cx, cy), (w, d) = floor.at(o), size_of(floor, o)
         box = corners(cx, cy, (w, d), floor.turn_of(o))
-        away = 0.0 if overlap(mine, box) else min(_distance(p, q, r) for one, two in ((mine, box), (box, mine)) for p in one for q, r in zip(two, two[1:] + two[:1]))
+        away = 0.0 if overlap(mine, box) else min(from_line(p, q, r) for one, two in ((mine, box), (box, mine)) for p in one for q, r in zip(two, two[1:] + two[:1]))
         if away > within:
             continue
         near = {"id": o["id"], "name": o.get("name") or "", "away": round(away, 2)}
@@ -241,10 +241,3 @@ def beside(floor, obj, most=3, within=1.5):
             near["side"] = ("left" if lx < cx else "right") if ex > ey else "front" if ly > cy else "behind"
         out.append(near)
     return sorted(out, key=lambda n: n["away"])[:most]
-
-
-def _distance(p, a, b):
-    """From a point to a piece of line."""
-    dx, dy = b[0] - a[0], b[1] - a[1]
-    t = max(0.0, min(1.0, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / ((dx * dx + dy * dy) or 1)))
-    return math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy)
