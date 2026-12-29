@@ -70,7 +70,7 @@ class Floor:
         config, canvas = config or {}, (config or {}).get("canvas") or {}
         self.scale = float(config.get("metres_per_unit") or 0) or NO_SCALE
         self.width, self.height = (float(canvas.get(k) or 1000) * self.scale for k in ("w", "h"))
-        self.name = config.get("name") or f"Floor {number}"
+        self.name, self.walls = config.get("name") or f"Floor {number}", config.get("walls") or []
         self.kinds = kinds or load_kinds()
 
     # --- reading ----------------------------------------------------------------

@@ -126,6 +126,57 @@ run_vacuum_schedule:
       required: true
       selector:
         text:
+clean_area:
+  name: Clean a part of the floor
+  description: >-
+    Sends a robot vacuum to a place said in words: around a thing on the map, at one side of it, between two things,
+    or to a room or its side or corner. Things are used where they stand now. Refused when the robot's own map
+    changed since the last time or does not fit the house map; asking again then uses the new one.
+  fields:
+    entity_id:
+      name: Vacuum
+      required: true
+      selector:
+        entity:
+          domain: vacuum
+          integration: roborock
+    near:
+      name: Thing
+      description: A thing on the map, by name, kind or id. With where side or corner it says which one, and may be a room next door.
+      example: dining table
+      selector:
+        text:
+    other:
+      name: Second thing
+      description: Clean between the two.
+      selector:
+        text:
+    room:
+      name: Room
+      description: Alone, the whole room; with a thing, where to look for it.
+      selector:
+        text:
+    where:
+      name: Where
+      default: around
+      selector:
+        select: {options: [around, under, front, behind, left, right, side, corner]}
+    reach:
+      name: How far
+      description: Metres from the thing, the wall or the corner.
+      selector:
+        number: {min: 0.2, max: 3, step: 0.1, mode: box}
+    repeat:
+      name: Passes
+      default: 1
+      selector:
+        number: {min: 1, max: 3}
+    dry_run:
+      name: Only show it
+      description: The robot stays where it is; the answer has the area and a picture of it.
+      default: false
+      selector:
+        boolean:
 save:
   name: Save house files
   description: >-

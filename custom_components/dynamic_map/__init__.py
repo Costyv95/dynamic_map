@@ -18,6 +18,7 @@ from .device_pickup import DevicePickup
 from .house_link import HouseLink
 from .object_services import ObjectServices
 from .position import PositionManager
+from .vacuum_clean import VacuumCleaner
 from .vacuum_schedules import VacuumScheduler
 from .const import (
     CONF_ASK,
@@ -88,6 +89,7 @@ async def async_setup(hass: HomeAssistant, config: dict):
     data_feed.async_setup(hass)
     objects = ObjectServices(hass, conf.get(CONF_SHORTCUT_WRITERS))
     objects.async_start()
+    VacuumCleaner(hass, objects).async_start()
     DevicePickup(hass, objects, conf.get(CONF_ASK), conf.get(CONF_HOUSE_WRITERS)).async_start()
     house_service.async_setup(hass, conf.get(CONF_HOUSE_WRITERS))
 

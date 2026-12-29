@@ -3,11 +3,14 @@
 Free of Home Assistant imports: the house app (house_app/) runs on it too.
 """
 import json
+import logging
 import os
 import re
 import shutil
 import tempfile
 import threading
+
+_LOGGER = logging.getLogger(__name__)
 
 # Floors are drawn (config_floorN.json carries the canvas, walls and plate);
 # a bg_floorN.png left from a scanned floor is still found, shown and deleted
@@ -206,3 +209,13 @@ def floor_names(data_dir):
         if isinstance(name, str) and name.strip():
             names[floor] = name.strip()
     return names
+
+
+def write_media(folder, name, data):
+    """Keep a picture where the phones' app and the browsers fetch it, signed in as their user; its address, or None."""
+    try:
+        write_bytes_atomic(os.path.join(folder, name), data)
+    except OSError as err:
+        _LOGGER.warning("The picture %s could not be kept: %s", name, err)
+        return None
+    return f"/media/local/{os.path.basename(folder)}/{name}"

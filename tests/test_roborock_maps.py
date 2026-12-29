@@ -141,3 +141,29 @@ class TestSnapshot:
         robot = roborock_maps.discover(make_hass([make_coordinator()]))[0]
         robot.coordinator = make_coordinator(**kwargs)
         assert roborock_maps.snapshot(robot) is None
+
+
+class TestActive:
+    """The map a vacuum entity's robot is on (#8832)."""
+
+    @staticmethod
+    def on(current, **kwargs):
+        coordinator = make_coordinator(**kwargs)
+        coordinator.properties_api.maps = types.SimpleNamespace(current_map=current)
+        return make_hass([coordinator])
+
+    def test_the_current_one_of_several(self):
+        hass = self.on(1, flags=(0, 1))
+        assert roborock_maps.active(hass, "saros_20x").flag == 1
+        assert roborock_maps.active(hass, "another_robot") is None
+
+    def test_an_unknown_current_map_is_no_guess(self):
+        assert roborock_maps.active(self.on(None, flags=(0, 1)), "saros_20x") is None
+        assert roborock_maps.active(self.on(7, flags=(0, 1)), "saros_20x") is None
+        assert roborock_maps.active(self.on(None), "saros_20x").flag == 0
+
+    def test_no_go_zones_come_as_boxes_whatever_corner_is_first(self):
+        robot = roborock_maps.active(self.on(0), "saros_20x")
+        area = types.SimpleNamespace(x0=300, y0=900, x1=700, y1=900, x2=700, y2=100, x3=300, y3=100)
+        robot.coordinator.properties_api.home.home_map_content[0].map_data.no_go_areas = [area]
+        assert roborock_maps.snapshot(robot).closed == [(300, 100, 700, 900)]
