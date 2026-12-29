@@ -46,6 +46,8 @@ class Snapshot:
     references: list[Reference]
     rooms: dict[str, dict] = field(default_factory=dict)
     updated: datetime | None = None
+    closed: list[tuple] = field(default_factory=list)
+    """The no-go zones set in the robot's app, as (x0, y0, x1, y1)."""
 
 
 def _home(coordinator: Any) -> Any:
@@ -87,6 +89,27 @@ def discover(hass: Any) -> list[RobotMap]:
     return maps
 
 
+def active(hass: Any, slug: str) -> RobotMap | None:
+    """The map the robot of this vacuum entity (its unique id) is on now."""
+    mine = [m for m in discover(hass) if getattr(m.coordinator, "duid_slug", None) == slug]
+    try:
+        flag = mine[0].coordinator.properties_api.maps.current_map if mine else None
+    except Exception as err:  # another integration's internals
+        _LOGGER.debug("No current Roborock map: %s", err)
+        flag = None
+    if flag is None:
+        return mine[0] if len(mine) == 1 else None
+    return next((m for m in mine if m.flag == flag), None)
+
+
+def _closed(data: Any) -> list[tuple]:
+    areas = []
+    for a in getattr(data, "no_go_areas", None) or []:
+        xs, ys = (a.x0, a.x1, a.x2, a.x3), (a.y0, a.y1, a.y2, a.y3)
+        areas.append((min(xs), min(ys), max(xs), max(ys)))
+    return areas
+
+
 def snapshot(robot: RobotMap) -> Snapshot | None:
     """The rendered map plus its calibration references, or None."""
     try:
@@ -107,11 +130,12 @@ def snapshot(robot: RobotMap) -> Snapshot | None:
             if name := names.get(int(number)):
                 box["name"] = name
             rooms[str(number)] = box
+        closed = _closed(data)
     except Exception as err:  # another integration's internals
         _LOGGER.debug("No usable Roborock map for %s: %s", robot.key, err)
         return None
     if not image or len(references) < 3:
         return None
     return Snapshot(
-        image, references, rooms, getattr(robot.coordinator, "last_home_update", None)
+        image, references, rooms, getattr(robot.coordinator, "last_home_update", None), closed
     )

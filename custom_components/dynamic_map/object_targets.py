@@ -6,6 +6,14 @@ from .objects import ObjectError, room_named
 TARGETS = ("id", "ids", "room", "floor")
 
 
+class Several(ObjectError):
+    """A name that more than one object has; `each`: (its name, its room's or floor's) of them."""
+
+    def __init__(self, message, each):
+        super().__init__(message)
+        self.each = each
+
+
 def number(value, what, low=None):
     if isinstance(value, bool) or not isinstance(value, (int, float)) or value != value or abs(value) > 1000 or (low is not None and value < low):
         raise ObjectError(f"{what} must be a number{'' if low is None else f' of at least {low}'}, in metres")
@@ -48,8 +56,9 @@ class Targets:
             if len(found) == 1:
                 return found[0]
             if found:
-                each = ", ".join(f"{o.get('name') or f.kind(o)} in {(f.room_of(o) or {}).get('name') or f.name} ({o['id']})" for f, o in found[:8])
-                raise ObjectError(f"Several objects are {wanted!r}: {each}. Say which one by its id")
+                names = [(o.get("name") or f.kind(o), (f.room_of(o) or {}).get("name") or f.name) for f, o in found]
+                each = ", ".join(f"{name} in {where} ({o['id']})" for (name, where), (_, o) in zip(names[:8], found))
+                raise Several(f"Several objects are {wanted!r}: {each}. Say which one by its id", names)
         raise ObjectError(f"No object {wanted!r}{f' in {room}' if room else ''}")
 
     def chosen(self, op):

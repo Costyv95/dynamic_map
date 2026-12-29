@@ -68,6 +68,16 @@ per orientation; `OrientationProps.js` the low-level oriented read/write;
 `SensorPill.js`, `WallGeometry.js`, `ProgressBar.js`, `Color.js`,
 `MapGeometry.js`, `ActionRunner.js`, `ApiManager.js`.
 
+### Cleaning a place said in words
+`dynamic_map.clean_area` (#8832) sends a Roborock to "around the dining table", "between the sofa and the TV", "the
+corner of the office by the piano" or a room the robot has no name for. `vacuum_area.py` turns the words into at most
+five rectangles on the house map, `vacuum_align.py` lays that map over the robot's by the rooms both know by name, and
+`vacuum_clean.py` is the service. Nothing about furniture is kept: it is read at each request. Of the robot's map only
+the last fit is kept (`.storage/dynamic_map.vacuum_align`); when the map's rooms or zero point changed, the next real
+request is refused once, says so, and the new fit is used from then on. `dry_run: true` moves nothing and answers with
+the rectangles, `ready` or `why_not`, and a picture. The robot gets `app_zoned_clean` with `[x0, y0, x1, y1, passes]`
+in its millimetres, the same command the Xiaomi vacuum map card sends for Roborock.
+
 ## Data
 Everything lives in `<config>/dynamic_map_data/`: `rooms_floorN.json`,
 `shortcuts_floorN.json`, `config_floorN.json` (canvas, floor colour,

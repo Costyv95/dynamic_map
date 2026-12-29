@@ -158,16 +158,7 @@ class DevicePickup:
         """Where the phone's app fetches the picture, signed in as its user; None without one."""
         media, run = self.hass.config.media_dirs.get("local"), self.hass.async_add_executor_job
         drawn = await run(draw, self.hass.config.path(DATA_DIR), await self.floors(), marks) if media else None
-        if not drawn:
-            return None
-        folder = os.path.join(media, DOMAIN)
-        try:
-            await run(lambda: os.makedirs(folder, exist_ok=True))
-            await run(storage.write_bytes_atomic, os.path.join(folder, f"{device_id}.jpg"), drawn)
-        except OSError as err:
-            _LOGGER.warning("No picture with the question about %s: %s", device_id, err)
-            return None
-        return f"/media/local/{DOMAIN}/{device_id}.jpg"
+        return await run(storage.write_media, os.path.join(media, DOMAIN), f"{device_id}.jpg", drawn) if drawn else None
 
     async def _send(self, message):
         for phone in self.phones:
