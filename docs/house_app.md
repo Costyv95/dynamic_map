@@ -79,7 +79,7 @@ are open at a time (`new_devices.py`). Things a scan found are candidates like a
 `dynamic_map.new_devices` lists what waits and the things that look like a device and have none; `dynamic_map.answer_device` answers for a person.
 Without `ask:` nothing of this runs. Android shows only the first three buttons: use an iPhone. The first start takes every device as known.
 `ha_tests/` tries it in a real Home Assistant, in a venv of its own: `uv venv --python 3.14 V && uv pip install --python V/bin/python
-pytest-homeassistant-custom-component pillow && V/bin/python -m pytest --asyncio-mode=auto ha_tests`.
+pytest-homeassistant==<the house's HA version> habluetooth numpy pillow && V/bin/python -m pytest --asyncio-mode=auto ha_tests`.
 
 **Scanned again.** A scan is compared with the house, never written over it (`rescan.py`, #7749). `compare(floors, found, clear, scan, scope)` takes what
 a scan found (kind, place and size in metres, already lined up with the house) and which places it saw well, and answers with a plan: clear changes,

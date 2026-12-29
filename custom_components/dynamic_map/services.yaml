@@ -142,7 +142,7 @@ clean_area:
           integration: roborock
     near:
       name: Thing
-      description: A thing on the map, by name, kind or id. With where side or corner it says which one, and may be a room next door.
+      description: A thing on the map, by name, kind or id. With where side or corner it says which one, and may be a room next door or several things there (windows).
       example: dining table
       selector:
         text:
@@ -163,7 +163,7 @@ clean_area:
         select: {options: [around, under, front, behind, left, right, side, corner]}
     reach:
       name: How far
-      description: Metres from the thing, the wall or the corner.
+      description: Metres from the thing, the wall or the corner. Without it a room's side is half the room.
       selector:
         number: {min: 0.2, max: 3, step: 0.1, mode: box}
     repeat:

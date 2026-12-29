@@ -83,11 +83,40 @@ def test_under_and_between():
 
 def test_a_whole_room_its_side_and_its_corner():
     assert area(room="Dining Room").rects == [[3, 0, 5.95, 3.95]]
-    assert area(room="living room", where="side", near="telly").rects == [[0, 3, 3, 3.95]]
-    assert area(room="living room", where="side", near="dining room").rects == [[2, 0, 3, 3.95]]
+    assert area(room="living room", where="side", near="telly").rects == [[0, 2, 3, 3.95]]
+    assert area(room="living room", where="side", near="dining room").rects == [[1.5, 0, 3, 3.95]]
+    assert area(room="living room", where="side", near="telly", reach=1).rects == [[0, 3, 3, 3.95]]
     assert covers(area(room="office", where="corner", near="daybed"), 0.1, 7.9)
     with pytest.raises(ob.ObjectError, match="which corner of the office"):
         area(room="office", where="corner")
+
+
+def window(oid, x, y):
+    return thing(oid, "window", x, y, 1, 0.2)
+
+
+def test_a_window_is_found_from_the_rooms_whose_wall_it_is_in():
+    glass = window("glass", 1.5, -0.1), window("pane", 9, -0.1), window("skylight", 2, 8.1)
+    side = area(*glass, room="living room", where="side", near="window")
+    assert side.said == "the side of the living room by the glass" and side.rects == [[0, 0, 3, 2]]
+    hatch = thing("hatch", "door", 3, 2, 0.8, 0.1)          # between two rooms: in both
+    assert area(hatch, room="living room", where="side", near="door").rects == area(hatch, room="living room", where="side", near="dining room").rects
+    named = {**hatch, "name": "Kitchen door"}               # the room itself comes before what is named after it
+    assert area(named, room="dining room", where="side", near="kitchen").rects == area(room="dining room", where="side", near="kitchen").rects
+    assert area(hatch, room="dining room", where="side", near="door").rects == [[3, 0, 4.5, 3.95]]
+
+
+def test_several_at_one_side_mean_that_side_and_at_two_they_are_a_question():
+    row = window("one", 0.7, -0.1), window("two", 2.3, -0.1), window("far", 9, -0.1)
+    assert area(*row, room="living room", where="side", near="windows").rects == [[0, 0, 3, 2]]
+    with pytest.raises(tg.Several) as err:
+        area(*row, window("west", -0.1, 3), room="living room", where="side", near="windows")
+    assert [name for name, _ in err.value.each] == ["One", "Two", "West"]
+
+
+@pytest.mark.parametrize("many", ["couches", "Couchs", "sofas"])
+def test_a_plural_finds_the_thing(many):
+    assert area(near=many, room="living room").said == "around the couch"
 
 
 def test_stairs_are_never_part_of_it():

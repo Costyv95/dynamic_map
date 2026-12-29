@@ -32,6 +32,7 @@ import time
 KINDS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "frontend", "object_kinds.json")
 UNIT = 24                 # a scale of 1 is this many map units (frontend/shared/ShortcutGeometry.js)
 LEGS = ("horizontal", "vertical")
+IN_WALL = 0.3             # metres from a room's side: in its wall
 NO_SCALE = 0.01           # metres per map unit of a floor that never got its scale
 
 
@@ -105,6 +106,14 @@ class Floor:
         named = next((r for r in self.rooms if r.get("id") == obj.get("parent")), None)
         x, y = _legs(obj.get("position"), [50, 50])["horizontal"]
         return named or next((r for r in self.rooms if _inside(x, y, r.get("polygon") or [])), None)
+
+    def stands_in(self, obj, room):
+        """A door or a window belongs to every room whose wall it is in; anything else to its one room."""
+        if self.room_of(obj) is room:
+            return True
+        walls = [(x / 100 * self.width, y / 100 * self.height) for x, y in room.get("polygon") or ()]
+        return (self.kinds.get(self.kind(obj), {}).get("group") == "opening"
+                and any(from_line(self.at(obj), a, b) <= IN_WALL for a, b in zip(walls, walls[1:] + walls[:1])))
 
     def entities(self, obj):
         cfg = obj.get("config") or {}
@@ -197,6 +206,13 @@ def search(floors, floor=None, room=None, kind=None, name=None, entity_id=None, 
                 continue
             out.append(d)
     return out
+
+
+def from_line(p, a, b):
+    """From a point to a piece of line."""
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    t = max(0.0, min(1.0, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / ((dx * dx + dy * dy) or 1)))
+    return math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy)
 
 
 def middle(points):
